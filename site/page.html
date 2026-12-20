@@ -134,7 +134,23 @@
     <h2>{{.T "How it works"}}</h2>
     <p class="lead">{{.T "Orrery is all you open. It installs the rest, tells you when there's an update, and walks you through every device you add."}}</p>
     <div class="diagram">{{.Picture "parts"}}</div>
-    <div class="diagram tall">{{.Picture "parts-tall"}}</div>
+    <div class="flow">
+      <div class="zone pc"></div><div class="zone device"></div>
+      <b class="where">Studio PC</b>
+      <div class="part ai"><b>{{.T "Your AI"}}</b>{{.T "Claude Code, Codex, Cursor and more"}}</div>
+      <i class="arrow ask"></i>
+      <div class="part core"><b>Orrery</b>{{.T "Setup, permissions, approvals,"}}<br>{{.T "display modes, diagnostics"}}</div>
+      <div class="lane"><i></i><span>{{.T "Add-ons: only what you approved"}}</span><i class="arrow"></i></div>
+      <i class="arrow r5"></i>
+      <div class="part r6"><b>{{.T "Streaming engine"}}</b>Vibepollo</div>
+      <i class="r7"></i>
+      <span class="r8">{{.T "Picture, sound and input"}}</span>
+      <div class="part ways r9"><b>{{.T "Local network"}}</b><b>Tailscale</b></div>
+      <i class="arrow r10"></i>
+      <div class="part system"><b>{{.T "Its system"}}</b>{{.T "Apps and settings"}}</div>
+      <div class="part r11"><b>Moonlight</b>{{.T "Shows the Studio PC"}}</div>
+      <b class="where last">{{.T "Each device"}}</b>
+    </div>
   </section>
 
   <section id="security">
