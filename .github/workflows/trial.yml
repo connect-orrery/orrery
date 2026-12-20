@@ -1,0 +1,30 @@
+name: Trial
+on:
+  push:
+    branches: [engine-check]
+permissions:
+  contents: read
+jobs:
+  early:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: ./.github/actions/engine-check
+        with:
+          engine: '{"version":"2.24.41","file":"VibepolloSetup.exe","sha256":"5500376162f93a2d2388d46f5695901796cf395ac9265d48e40a2cf007a3fc89","orrery":"0.5.0"}'
+          orrery: 0.5.0
+      - if: always()
+        shell: pwsh
+        run: |
+          query session
+          Get-Process | Where-Object Name -match "sunshine|orrery" | Format-Table Name, Id, StartTime, SessionId
+          Get-ChildItem "C:\Program Files\Apollo" -Recurse -Include *.log, *.conf | ForEach-Object { "=== $_"; Get-Content $_ -Tail 120 }
+          Get-ChildItem C:\Windows\Temp -Filter sunshine* | ForEach-Object { "=== $_"; Get-Content $_ -Tail 80 }
+          Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message

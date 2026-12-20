@@ -764,13 +764,14 @@ func waitForSettings(ctx context.Context, observe func(context.Context) (Host, e
 }
 
 func waitForEngine(ctx context.Context, port int) error {
-	deadline := time.Now().Add(30 * time.Second)
+	// A slow PC takes a while to try out its graphics card.
+	deadline := time.Now().Add(90 * time.Second)
 	for {
 		if _, err := engine.Probe(ctx, port); err == nil {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return errors.New("the engine did not come back within 30 seconds")
+			return errors.New("the engine did not come back within 90 seconds")
 		}
 		select {
 		case <-ctx.Done():
