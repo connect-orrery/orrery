@@ -34,7 +34,7 @@
   <g class="near"><path d="M274 326V388" marker-end="url(#to)"/><path d="M454 428H524C566 428 548 376 586 376" marker-start="url(#to)"/><path d="M524 428C566 428 548 464 586 464"/><path d="M796 376C840 376 826 420 868 420H900" marker-end="url(#to)"/><path d="M796 464C840 464 826 420 868 420"/></g>
 
   <rect class="part" x="94" y="94" width="360" height="68" rx="14"/><text class="name" x="274" y="123">내 AI</text><text class="with" x="274" y="147">Claude Code, Codex, Cursor 등</text>
-  <rect class="part core" x="94" y="212" width="360" height="114" rx="16"/><text class="title" x="274" y="256">Orrery</text><text class="with" x="274" y="283">설치, 권한, 승인,</text><text class="with" x="274" y="305">화면 방식, 진단</text>
+  <rect class="part core" x="94" y="212" width="360" height="114" rx="16"/><text class="title" x="274" y="256">Orrery</text><text class="with" x="274" y="283">설치, 권한, 승인,</text><text class="with" x="274" y="305">표시 방식, 진단</text>
   <rect class="part" x="94" y="392" width="360" height="72" rx="14"/><text class="name" x="274" y="422">스트리밍 엔진</text><text class="with" x="274" y="447">Vibepollo, 내 그래픽 카드 사용</text>
 
   <rect class="part" x="588" y="346" width="208" height="60" rx="14"/><text class="name" x="692" y="382">로컬 네트워크</text>

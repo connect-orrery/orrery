@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="Studio PC と、家、リモートワーク、別の家、スマホの画面に映るその画面">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="Studio PC と、その画面を映す家の中のデバイス、リモートワーク先、別の家、スマホ">
 <style>
   .zone { fill: url(#glass); stroke: url(#edge); stroke-width: 2; }
   .frame { fill: #ffffff; stroke: #7d838d; stroke-width: 3; }

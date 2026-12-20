@@ -69,9 +69,9 @@ Aucune autorisation ne donne accès au presse-papiers, au transfert de fichiers 
 
 </details>
 
-### Quelle rapidité ?
+### Est-ce rapide ?
 
-Votre carte graphique encode l’image en matériel, puis l’envoie à l’écran. À 120 images par seconde, chacune dispose de 8,3 ms. En encoder une en 4K prend environ :
+Votre carte graphique se charge de l’encodage matériel, puis envoie l’image à l’écran. À 120 images par seconde, chacune dispose de 8,3 ms. En encoder une en 4K prend environ :
 
 | Carte graphique | Une image 4K | Idéal pour |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ Ou choisissez **Confier à votre IA** dans Orrery.
 1. **Elle fait le point.** Combien de mémoire et de stockage il reste, et quelles applications sont installées.
 2. **Elle demande ce que vous utilisez.** Celles-là restent. Pour les autres, elle explique à quoi elles servent et ce qui vous manquerait.
 3. **Vous approuvez la liste.** 10 applications au plus par tour, chacune citée par son nom.
-4. **Elle vérifie tout.** L’écran d’accueil, le clavier et le streaming doivent fonctionner avant le tour suivant.
+4. **Elle vérifie une dernière fois.** L’écran d’accueil, le clavier et le streaming doivent fonctionner avant le tour suivant.
 
 À la fin, il reste les applications que vous avez choisies et de la mémoire à revendre. Les autres sont seulement désactivées, pas supprimées : chacune peut revenir.
 

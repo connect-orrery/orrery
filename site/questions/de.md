@@ -41,7 +41,7 @@ Der PC muss an und wach sein. Orrery kann ihn wach halten, aber keinen schlafend
 
 ### Kann ein Freund meinen PC an seinem Fernseher nutzen?
 
-Ja. Teile den PC mit seinem eigenen Tailscale-Konto, das diesen PC erreicht und sonst nichts von dir. Orrery zeigt die Schritte. Erlaube seinem Fernseher nur ein Gamepad und wähle den Tag, an dem der Zugang endet.
+Ja. Teile den PC mit seinem eigenen Tailscale-Konto. Er erreicht damit diesen PC und keines deiner anderen Geräte. Orrery zeigt die Schritte. Erlaube seinem Fernseher nur ein Gamepad und wähle den Tag, an dem der Zugang endet.
 
 ### Kann mein Handy Tastatur und Maus des PCs sein?
 
@@ -67,7 +67,7 @@ Nach jeder Runde prüft Claude Code, ob Startbildschirm und Tastatur noch funkti
 
 ### Kann mein Fernseher dabei kaputtgehen?
 
-Alles ist so gemacht, dass es sich rückgängig machen lässt. Apps werden abgeschaltet, nicht gelöscht, und Orrery kann jede wieder einschalten. Der Fernseher wird nicht gerootet. Orrery weigert sich, abzuschalten, was der Fernseher braucht, etwa Startbildschirm und Tastatur. Nichts ändert sich, bevor du es genehmigst.
+Jeder Schritt lässt sich rückgängig machen. Apps werden abgeschaltet, nicht gelöscht, und Orrery kann jede wieder einschalten. Der Fernseher wird nicht gerootet. Orrery weigert sich, abzuschalten, was der Fernseher braucht, etwa Startbildschirm und Tastatur. Nichts ändert sich, bevor du es genehmigst.
 
 ### Welche KI kann ich nutzen?
 

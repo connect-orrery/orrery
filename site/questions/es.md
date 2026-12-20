@@ -37,11 +37,11 @@ Sí. Instala Moonlight, añade el dispositivo en Orrery y elige **Una pantalla m
 
 Elige **En casa y fuera** al instalar Orrery, o actívalo después en los ajustes. Tus dispositivos llegan al PC por Tailscale, una red privada cifrada. No abres ningún puerto del router.
 
-El PC tiene que estar encendido y despierto. Orrery puede mantenerlo despierto, pero no puede despertar un PC en reposo.
+El PC tiene que estar encendido y no en suspensión. Orrery puede mantenerlo activo, pero no puede reactivar un PC suspendido.
 
 ### ¿Puede un amigo usar mi PC en su TV?
 
-Sí. Comparte el PC con su propia cuenta de Tailscale, que llega a este PC y a nada más tuyo. Orrery muestra los pasos. Permite a su TV solo un mando y elige el día en que termina el acceso.
+Sí. Comparte el PC con su propia cuenta de Tailscale. Así llega a este PC y a ninguno de tus otros dispositivos. Orrery muestra los pasos. Permite a su TV solo un mando y elige el día en que termina el acceso.
 
 ### ¿Puede mi móvil ser el teclado y el ratón del PC?
 
@@ -67,7 +67,7 @@ Después de cada ronda, Claude Code comprueba que la pantalla de inicio y el tec
 
 ### ¿Puede estropear mi TV?
 
-Está hecho para poder deshacerse. Las apps se desactivan, no se borran, y Orrery puede volver a activar cada una. La TV no se rootea. Orrery se niega a desactivar lo que la TV necesita, como la pantalla de inicio y el teclado, y nada cambia antes de que lo apruebes.
+Cada paso se puede deshacer. Las apps se desactivan, no se borran, y Orrery puede volver a activar cada una. La TV no se rootea. Orrery se niega a desactivar lo que la TV necesita, como la pantalla de inicio y el teclado, y nada cambia antes de que lo apruebes.
 
 ### ¿Qué IA puedo usar?
 

@@ -1,6 +1,6 @@
 <p align="center"><a href="https://connect-orrery.github.io/orrery/de/"><img src="../../docs/images/hero.svg" alt="Orrery"></a></p>
 <h1 align="center">Orrery</h1>
-<p align="center"><b>Der PC bleibt, der Desktop reist. Und jeder Bildschirm glänzt wie neu.</b><br>Wo du bist, ist dein Studio. Hinter jedem Bildschirm: dein bester PC und deine KI.</p>
+<p align="center"><b>Der PC bleibt zu Hause. Alles darauf kommt mit. Und jeder Bildschirm glänzt wie neu.</b><br>Wo du bist, ist dein Studio. Hinter jedem Bildschirm: dein bester PC und deine KI.</p>
 <h3 align="center"><a href="https://connect-orrery.github.io/orrery/de/">Zur Website →</a></h3>
 <p align="center">
   <a href="../../README.md">English</a> ·
@@ -81,7 +81,7 @@ Deine Grafikkarte encodiert das Bild in Hardware und schickt es dann zum Bildsch
 
 Innerhalb einer Generation ist eine günstige Karte dabei etwa so schnell wie das Spitzenmodell. Netzwerk und Bildschirm bringen jeweils etwas Verzögerung mit. Und wenn das Bild doch einmal ruckelt, sagt dir Orrery, woran es liegt: am PC, am Netzwerk oder am Gerät. Kein Server speichert oder wandelt das Bild unterwegs um.
 
-## Deine KI kann mehr als nur den PC
+## Deine KI reicht über den PC hinaus
 
 Deine KI ist auf deinem Studio PC zu Hause, und du erreichst sie von jedem Bildschirm aus. Mit Add-ons kann sie in andere Geräte hineinsehen und dort etwas ändern. Android braucht dafür kein Root, und nichts ändert sich ohne deine Zustimmung.
 

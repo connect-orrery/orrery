@@ -1,6 +1,6 @@
 <p align="center"><a href="https://connect-orrery.github.io/orrery/pt/"><img src="../../docs/images/hero.svg" alt="Orrery"></a></p>
 <h1 align="center">Orrery</h1>
-<p align="center"><b>O PC fica, o desktop vai. E toda tela fica novinha em folha.</b><br>Onde você está, seu Studio está. Por trás de cada tela, seu melhor PC e sua IA.</p>
+<p align="center"><b>O PC fica, o resto vai com você. E toda tela fica novinha em folha.</b><br>Onde você estiver, lá está seu Studio. Por trás de cada tela, seu melhor PC e sua IA.</p>
 <h3 align="center"><a href="https://connect-orrery.github.io/orrery/pt/">Visite o site →</a></h3>
 <p align="center">
   <a href="../../README.md">English</a> ·
@@ -104,7 +104,7 @@ Os complementos são abertos a todos, para qualquer plataforma. [Escreva o seu](
 
 Muitas TVs saem da caixa cheias de apps que você nunca pediu: lojas, demonstrações, versões de teste. Eles abrem sozinhos e enchem a pouca memória que existe. Conecte a TV e diga à sua IA:
 
-> Ajude-me a limpar minha TV com o Orrery.
+> Me ajude a limpar minha TV com o Orrery.
 
 Ou escolha **Passar para sua IA** no Orrery.
 

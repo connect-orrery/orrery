@@ -37,11 +37,11 @@ Oui. Installez-y Moonlight, ajoutez l’appareil dans Orrery et choisissez **Un 
 
 Choisissez **À la maison et ailleurs** en installant Orrery, ou activez-le plus tard dans les réglages. Vos appareils atteignent alors le PC par Tailscale, un réseau privé chiffré. Vous n’ouvrez aucun port sur votre routeur.
 
-Le PC doit être allumé et éveillé. Orrery peut le garder éveillé, mais ne peut pas réveiller un PC en veille.
+Le PC doit être allumé et ne pas être en veille. Orrery peut l’empêcher de se mettre en veille, mais ne peut pas le réveiller.
 
 ### Un ami peut-il utiliser mon PC sur sa télé ?
 
-Oui. Partagez le PC avec son propre compte Tailscale, qui atteint ce PC et rien d’autre chez vous. Orrery montre les étapes. N’autorisez à sa télé qu’une manette, et choisissez le jour où l’accès prend fin.
+Oui. Partagez le PC avec son propre compte Tailscale. Il accède ainsi à ce PC et à aucun autre de vos appareils. Orrery montre les étapes. N’autorisez à sa télé qu’une manette, et choisissez le jour où l’accès prend fin.
 
 ### Mon téléphone peut-il servir de clavier et de souris au PC ?
 
@@ -67,7 +67,7 @@ Après chaque étape, Claude Code vérifie que l’écran d’accueil et le clav
 
 ### Cela peut-il abîmer ma télé ?
 
-Tout est fait pour pouvoir être annulé. Les applications sont désactivées, pas supprimées, et Orrery peut réactiver chacune d’elles. La télé n’est pas rootée. Orrery refuse de désactiver ce dont la télé a besoin, comme l’écran d’accueil et le clavier, et rien ne change avant votre accord.
+Chaque étape peut être annulée. Les applications sont désactivées, pas supprimées, et Orrery peut réactiver chacune d’elles. La télé n’est pas rootée. Orrery refuse de désactiver ce dont la télé a besoin, comme l’écran d’accueil et le clavier, et rien ne change avant votre accord.
 
 ### Quelle IA puis-je utiliser ?
 

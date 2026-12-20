@@ -25,7 +25,7 @@ const (
 	repository = "https://github.com/connect-orrery/orrery"
 )
 
-//go:embed page.html questions.html shared.html style.css install.md images words pictures questions
+//go:embed page.html questions.html shared.html style.css install.md google*.html images words pictures questions
 var files embed.FS
 
 // page is what the template knows about one language's page.
@@ -293,7 +293,7 @@ func build(out string, repo fs.FS) error {
 		glob string
 		to   string
 	}{
-		{files, "style.css", ""}, {files, "install.md", ""}, {files, "images/*", "images"},
+		{files, "style.css", ""}, {files, "install.md", ""}, {files, "google*.html", ""}, {files, "images/*", "images"},
 		{repo, "docs/images/*", "images"}, {repo, "core/server/icon.png", "images"}, {repo, "core/server/sky-*.webp", "images"},
 	}
 	for _, c := range copies {

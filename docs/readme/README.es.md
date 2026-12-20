@@ -30,7 +30,7 @@ El Studio PC es tu mejor ordenador con Windows. Como pantalla sirve casi cualqui
 
 | Ejemplo | Qué ocurre |
 | --- | --- |
-| **Noche de juegos en pantalla grande** | Abre Steam en la tele y ahí está toda tu biblioteca. Coge un mando, siéntate y a jugar. |
+| **Noche de juegos en pantalla grande** | Abre Steam en la tele y ahí está toda tu biblioteca. Agarra un mando, siéntate y a jugar. |
 | **Un segundo monitor, sin cables** | Pon una tableta junto a tu monitor y tu escritorio se ensancha. Un portátil viejo también sirve. |
 | **De viaje, con el portátil ligero** | La tarjeta gráfica, los programas y los archivos te esperan en casa. Cuanto más ligero el portátil, mejor. |
 | **Compártelo con un amigo** | Que juegue desde la tele de su casa. Dale solo el mando, y el domingo el acceso se acaba solo. |
@@ -69,9 +69,9 @@ Ningún permiso da acceso al portapapeles, a la transferencia de archivos ni a c
 
 </details>
 
-### ¿Qué rapidez tiene?
+### ¿Es rápido?
 
-Tu tarjeta gráfica codifica la imagen por hardware y la envía a la pantalla. A 120 imágenes por segundo, cada una dispone de 8,3 ms. Codificar una en 4K lleva más o menos:
+Tu tarjeta gráfica codifica la imagen por hardware y la envía a la pantalla. A 120 fotogramas por segundo, cada uno dispone de 8,3 ms. Codificar uno en 4K lleva más o menos:
 
 | Tarjeta gráfica | Un fotograma en 4K | Ideal para |
 | --- | --- | --- |
@@ -104,11 +104,11 @@ Los complementos están abiertos a todo el mundo y a cualquier plataforma. [Escr
 
 Muchas teles salen de la caja llenas de apps que nunca pediste: tiendas, demos, versiones de prueba. Se abren solas y llenan la poca memoria que hay. Conecta la tele y dile a tu IA:
 
-> Ayúdame a limpiar mi TV con Orrery.
+> Ayúdame a limpiar mi tele con Orrery.
 
 O elige **Dárselo a tu IA** en Orrery.
 
-1. **Echa un vistazo.** Cuánta memoria y almacenamiento quedan, y qué apps hay instaladas.
+1. **La IA echa un vistazo.** Cuánta memoria y almacenamiento quedan, y qué apps hay instaladas.
 2. **Pregunta qué usas.** Esas se quedan. De las demás, te explica para qué sirve cada una y qué echarías de menos.
 3. **Tú apruebas la lista.** Como mucho 10 apps por ronda, cada una con su nombre.
 4. **Lo comprueba todo.** La pantalla de inicio, el teclado y el streaming tienen que funcionar antes de la siguiente ronda.
@@ -116,7 +116,7 @@ O elige **Dárselo a tu IA** en Orrery.
 Al final quedan las apps que elegiste y memoria de sobra. Las demás solo están desactivadas, no borradas, y cualquiera puede volver.
 
 <p align="center">
-  <img src="../../docs/images/addons-light.es.webp" width="720" alt="El informe de una TV con poca memoria libre y el complemento que la limpia">
+  <img src="../../docs/images/addons-light.es.webp" width="720" alt="El informe de una tele con poca memoria libre y el complemento que la limpia">
 </p>
 <p align="center">
   <img src="../../docs/images/approve-light.es.webp" width="720" alt="Un cambio que pide la IA, a la espera de aprobación">

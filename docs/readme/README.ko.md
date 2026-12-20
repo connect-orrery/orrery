@@ -1,6 +1,6 @@
 <p align="center"><a href="https://connect-orrery.github.io/orrery/ko/"><img src="../../docs/images/hero.svg" alt="Orrery"></a></p>
 <h1 align="center">Orrery</h1>
-<p align="center"><b>머무는 PC, 따라나서는 데스크톱. 닿는 화면마다, 새것처럼.</b><br>내가 있는 곳이 곧 Studio. 모든 화면 뒤에는, 가장 좋은 PC와 AI.</p>
+<p align="center"><b>PC는 집에, 모든 것은 내 곁에. 닿는 화면마다, 새것처럼.</b><br>내가 있는 곳이 곧 Studio. 모든 화면 뒤에, 나의 가장 좋은 PC와 AI.</p>
 <h3 align="center"><a href="https://connect-orrery.github.io/orrery/ko/">공식 웹사이트 둘러보기 →</a></h3>
 <p align="center">
   <a href="../../README.md">English</a> ·
@@ -24,7 +24,7 @@ Orrery는 PC 화면을 TV, 태블릿, 노트북, 휴대폰으로 실시간 전�
 
 Studio PC는 집에서 가장 좋은 Windows 컴퓨터를 말합니다. 화면은 이미 가진 것이면 거의 무엇이든 좋습니다.
 
-<p align="center"><img src="../../docs/images/screens.ko.svg" alt="Studio PC와, 집, 원격 근무, 다른 집, 휴대폰 화면에 나오는 그 화면"></p>
+<p align="center"><img src="../../docs/images/screens.ko.svg" alt="Studio PC와 그 화면을 보여 주는 집 안의 기기, 원격 근무지, 다른 집, 휴대폰"></p>
 
 ## 할 수 있는 일
 
@@ -33,9 +33,9 @@ Studio PC는 집에서 가장 좋은 Windows 컴퓨터를 말합니다. 화면�
 | **거실이 오락실로** | TV에서 Steam을 열면 라이브러리가 통째로 눈앞에. 게임패드를 들고 소파에 앉기만 하면 됩니다. |
 | **선 없는 두 번째 모니터** | 모니터 옆에 태블릿을 세워 두면 바탕 화면이 넓어집니다. 오래된 노트북도 좋습니다. |
 | **나갈 때는 가벼운 노트북만** | 그래픽 카드, 프로그램, 파일은 집에서 기다립니다. 노트북은 가벼울수록 좋습니다. |
-| **친구와 나누기** | 친구는 자기 집 TV로 즐깁니다. 게임패드만 건네면, 일요일에 저절로 끝납니다. |
+| **친구와 나누기** | 친구는 자기 집 TV로 플레이합니다. 게임패드 권한만 주면 되고, 일요일이 되면 접속은 저절로 끝납니다. |
 | **TV가 왜 느린지 AI에게 물어보기** | 메모리, 저장 공간, 앱을 하나하나 살펴보고 무엇이 문제인지 알려 줍니다. |
-| **[Google TV를 가볍게](#claude-code로-google-tv-대청소)** | 한 번도 열지 않은 기본 앱을 AI가 찾아냅니다. 동의하면 끄고, 그만큼 메모리가 비워집니다. |
+| **[Google TV를 가볍게](#claude-code로-google-tv-대청소)** | 한 번도 열지 않은 기본 설치 앱을 AI가 찾아냅니다. 동의하면 앱을 끄고, 그만큼 메모리를 비웁니다. |
 
 <img src="../../docs/images/home-light.ko.webp" alt="Orrery의 기기 목록">
 
@@ -79,7 +79,7 @@ Studio PC는 집에서 가장 좋은 Windows 컴퓨터를 말합니다. 화면�
 | RTX 3060 | 4–5 ms | 4K 120프레임 |
 | GTX 1060 | 7–8 ms | 4K 60프레임 또는 1440p 120프레임 |
 
-같은 세대라면 저렴한 카드도 이 일만큼은 최상위 카드와 비슷하게 빠릅니다. 네트워크와 화면도 저마다 조금씩 지연을 더합니다. 화면이 끊기면 PC, 네트워크, 기기 중 어디가 문제인지 Orrery가 알려 줍니다. 중간에 화면을 저장하거나 변환하는 서버는 없습니다.
+같은 세대라면 저렴한 카드도 인코딩만큼은 최상위 카드와 속도가 비슷합니다. 네트워크와 화면도 저마다 조금씩 지연을 더합니다. 화면이 끊기면 PC, 네트워크, 기기 중 어디가 문제인지 Orrery가 알려 줍니다. 중간에 화면을 저장하거나 변환하는 서버는 없습니다.
 
 ## AI의 손길은 PC 밖까지
 
@@ -89,9 +89,9 @@ Claude Code, Codex, Cursor는 물론, MCP(Model Context Protocol)를 지원하�
 
 ### 애드온
 
-TV, 태블릿, 노트북은 하드웨어도 시스템도 다릅니다. 애드온은 그중 하나만을 위해 만들어지기에 그 속을 잘 압니다.
+TV, 태블릿, 노트북은 하드웨어도 시스템도 다릅니다. 애드온은 그중 하나에 맞춰 만들어져 그 속을 속속들이 압니다.
 
-첫 두 개는 Android TV와 Google TV용입니다. 하나는 하드웨어와 시스템을 읽고, 하나는 쓰지 않는 앱을 정리합니다. 다른 화면도 뒤를 잇습니다.
+첫 두 개는 Android TV와 Google TV용입니다. 하나는 하드웨어와 시스템을 읽고, 하나는 쓰지 않는 앱을 정리합니다. 다른 화면용도 차례로 나올 예정입니다.
 
 | 애드온 | 플랫폼 | 용도 |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ TV, 태블릿, 노트북은 하드웨어도 시스템도 다릅니다. 애드온
 
 ### Claude Code로 Google TV 대청소
 
-많은 TV가 상자에서 꺼낼 때부터 부탁한 적 없는 앱으로 가득합니다. 스토어, 데모, 체험판. 저절로 실행되어 얼마 안 되는 메모리를 채웁니다. TV를 연결하고 AI에게 한마디만 하세요:
+많은 TV가 상자에서 꺼낼 때부터 설치한 적 없는 앱으로 가득합니다. 스토어, 데모, 체험판. 저절로 실행되어 얼마 안 되는 메모리를 채웁니다. TV를 연결하고 AI에게 한마디만 하세요:
 
 > Orrery로 내 TV 정리 좀 도와줘.
 
@@ -113,7 +113,7 @@ Orrery에서 ‘AI에게 맡기기’를 골라도 됩니다.
 3. **승인해야 끕니다.** 한 번에 최대 10개, 하나하나 이름을 밝힙니다.
 4. **마지막으로 다시 확인합니다.** 홈 화면, 키보드, 스트리밍이 모두 잘 되어야 다음 차례로 넘어갑니다.
 
-직접 고른 앱과 넉넉한 메모리가 남습니다. 나머지는 지우지 않고 꺼 두었을 뿐이라, 언제든 다시 부를 수 있습니다.
+직접 고른 앱과 넉넉한 메모리가 남습니다. 나머지는 지우지 않고 꺼 두었을 뿐이라, 언제든 다시 켤 수 있습니다.
 
 <p align="center">
   <img src="../../docs/images/addons-light.ko.webp" width="720" alt="남은 메모리가 적은 TV의 보고서와 이를 정리하는 애드온">
@@ -165,5 +165,5 @@ Orrery에는 계정도 원격 분석도 없습니다. 네트워크 노출 범위
 
 [Apache License 2.0](../../LICENSE)
 
-<p align="center"><a href="https://github.com/connect-orrery/orrery"><img src="../../docs/images/star.svg" width="44" alt=""></a><br>Orrery가 도움이 되었다면, GitHub의 별 하나가 다른 사람들이 찾는 데 힘이 됩니다.</p>
-<p align="center"><a href="https://buymeacoffee.com/c6c6not"><img src="../../docs/images/coffee.svg" width="44" alt=""></a><br>Orrery는 지금도, 앞으로도 무료입니다. <a href="https://buymeacoffee.com/c6c6not">커피 한 잔, 아니면 토큰 몇 개 보태기</a></p>
+<p align="center"><a href="https://github.com/connect-orrery/orrery"><img src="../../docs/images/star.svg" width="44" alt=""></a><br>Orrery가 도움이 되었다면 GitHub에서 별을 눌러 주세요. 다른 사람들이 찾기 쉬워집니다.</p>
+<p align="center"><a href="https://buymeacoffee.com/c6c6not"><img src="../../docs/images/coffee.svg" width="44" alt=""></a><br>Orrery는 지금도, 앞으로도 무료입니다. <a href="https://buymeacoffee.com/c6c6not">커피 한 잔이나 토큰 몇 개 후원하기</a></p>

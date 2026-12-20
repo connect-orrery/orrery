@@ -35,7 +35,7 @@
 
   <rect class="part" x="94" y="94" width="360" height="68" rx="14"/><text class="name" x="274" y="123">あなたの AI</text><text class="with" x="274" y="147">Claude Code、Codex、Cursor など</text>
   <rect class="part core" x="94" y="212" width="360" height="114" rx="16"/><text class="title" x="274" y="256">Orrery</text><text class="with" x="274" y="283">セットアップ、権限、承認、</text><text class="with" x="274" y="305">表示方法、診断</text>
-  <rect class="part" x="94" y="392" width="360" height="72" rx="14"/><text class="name" x="274" y="422">ストリーミングエンジン</text><text class="with" x="274" y="447">Vibepollo（グラフィックスカードを使用）</text>
+  <rect class="part" x="94" y="392" width="360" height="72" rx="14"/><text class="name" x="274" y="422">ストリーミングエンジン</text><text class="with" x="274" y="447">Vibepollo（グラフィックボードを使用）</text>
 
   <rect class="part" x="588" y="346" width="208" height="60" rx="14"/><text class="name" x="692" y="382">ローカルネットワーク</text>
   <rect class="part" x="588" y="434" width="208" height="60" rx="14"/><text class="name" x="692" y="470">Tailscale</text>
