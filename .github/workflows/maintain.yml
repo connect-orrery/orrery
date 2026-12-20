@@ -102,7 +102,8 @@ jobs:
         run: installer/build.sh 0.0.0
 
   # What a workflow makes does not start other workflows, so this starts the
-  # release and the tests itself. The main branch only takes pull requests.
+  # release and the tests itself. The main branch only takes pull requests, and
+  # this one merges by itself once the tests have passed.
   release:
     needs: [fix, test]
     runs-on: ubuntu-latest
@@ -119,9 +120,11 @@ jobs:
       - run: gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT"
       - run: gh workflow run release.yml --ref "$TAG"
       - run: gh workflow run ci.yml --ref maintenance
+      - run: gh workflow run pull-request.yml --ref maintenance
       - env:
           TITLE: Bring the updates of ${{ needs.fix.outputs.version }} to main
-          BODY: The release with these updates is out already. Merge this so that the next one has them, too.
+          BODY: The release with these updates is out already. This gives them to the next one, too.
         run: |
           gh pr create --base main --head maintenance --title "$TITLE" --body "$BODY" ||
             gh pr edit maintenance --title "$TITLE" --body "$BODY"
+      - run: gh pr merge maintenance --squash --auto

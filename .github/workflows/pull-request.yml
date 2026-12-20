@@ -4,6 +4,8 @@ name: Pull request
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
+  # The maintenance workflow's pull request does not start this by itself.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -13,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check the title and the description
+        if: github.event_name == 'pull_request'
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}

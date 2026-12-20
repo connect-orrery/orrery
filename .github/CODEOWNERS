@@ -1,1 +1,5 @@
 * @yulunwang
+
+# Security updates change only these two, and the tests decide about those.
+/go.mod
+/go.sum

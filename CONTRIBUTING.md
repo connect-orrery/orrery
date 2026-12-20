@@ -11,7 +11,8 @@ Thank you for helping. This is where each kind of contribution starts:
 | Changes to the core | [Open an issue](https://github.com/connect-orrery/orrery/issues) to discuss them. The maintainers implement them. |
 
 Code, comments, commits and issues are in English. The main branch only changes
-through pull requests that pass the tests and that the maintainers approve.
+through pull requests that pass the tests. The maintainers approve them, except
+for security updates, which a workflow makes.
 
 A pull request becomes one commit, so keep it to one topic. Its title becomes the
 title of the commit, and a test checks it:
@@ -85,7 +86,9 @@ for known vulnerabilities in Go and in the dependencies that the latest release
 can reach. If there is a version without them, it updates the release to that,
 tests it on Windows and Linux, and releases it as the next patch version. This
 needs an environment `release` that asks nobody for approval. It then opens a pull
-request that brings the updates to the main branch.
+request that brings the updates to the main branch and merges by itself once the
+tests have passed. This works because `CODEOWNERS` gives nobody `go.mod` and
+`go.sum`, the only files in it.
 
 ## New versions of the engine
 
