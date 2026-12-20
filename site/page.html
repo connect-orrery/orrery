@@ -117,6 +117,8 @@
         <li><h3>{{.T "It double-checks"}}</h3><p>{{.T "The home screen, the keyboard and streaming must all work before the next round."}}</p></li>
       </ol>
       <picture>
+        <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="{{.Screenshot "phone-addons-light"}}" width="780" height="1430">
+        <source media="(max-width: 600px)" srcset="{{.Screenshot "phone-addons-dark"}}" width="780" height="1430">
         <source media="(prefers-color-scheme: light)" srcset="{{.Screenshot "addons-light"}}">
         <img class="shot wide" src="{{.Screenshot "addons-dark"}}" width="2000" height="1040" loading="lazy" alt="{{.T "A TV's report with little free memory, and the add-on that clears it out"}}">
       </picture>

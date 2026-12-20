@@ -32,6 +32,7 @@ Commands:
   acl                           Print a Tailscale policy for the streaming ports and the panel
   setup [--for home|anywhere]   Install and configure what this PC needs; --dry-run only shows it
   mobile-data                   Let phones on mobile data reach the engine
+  self-update <on|off>          Let the owner's phone update Orrery without a permission prompt
   uninstall                     Undo setup's changes to the engine
   desktop [background|add]      Open the desktop app (Windows only)
   serve                         Run the background service (local API and tailnet panel)
@@ -61,6 +62,7 @@ var commands = map[string]command{
 	"setup":       runSetup,
 	"mobile-data": runMobileData,
 	"uninstall":   runUninstall,
+	"self-update": runSelfUpdate,
 	"serve":       runServe,
 	"hook":        runHook,
 	"version":     runVersion,

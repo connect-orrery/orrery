@@ -23,3 +23,15 @@ func RunChecked(context.Context, string, string, string) error { return errors.E
 
 // RunElevated is for Windows hosts.
 func RunElevated(context.Context, string, string) error { return errors.ErrUnsupported }
+
+// UnattendedAllowed is for Windows hosts.
+func UnattendedAllowed() bool { return false }
+
+// AllowUnattended is for Windows hosts.
+func AllowUnattended(context.Context, bool) error { return errors.ErrUnsupported }
+
+// SetUnattended is for Windows hosts.
+func SetUnattended(context.Context, bool) error { return errors.ErrUnsupported }
+
+// StartUnattended is for Windows hosts.
+func StartUnattended(context.Context) error { return errors.ErrUnsupported }

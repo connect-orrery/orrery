@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -89,6 +90,8 @@ type Host struct {
 	StartMenuLink string
 	// FirewallRule reports whether firewallRule exists.
 	FirewallRule bool
+	// UnattendedUpdates reports whether the owner's phone may update Orrery.
+	UnattendedUpdates bool
 }
 
 func (h Host) engineInstalled() bool { return h.Config.Path != "" }
@@ -111,6 +114,7 @@ func Observe(ctx context.Context, sys System) (Host, error) {
 	h.AdminPort = h.Config.Port() + 1
 	h.Service = engineService(ctx, sys)
 	h.FirewallRule = sys.Exec(ctx, "netsh", "advfirewall", "firewall", "show", "rule", "name="+firewallRule) == nil
+	h.UnattendedUpdates = update.UnattendedAllowed()
 	if h.Exe, err = os.Executable(); err != nil {
 		return h, err
 	}
@@ -172,6 +176,9 @@ type Options struct {
 	Confirm func(Step) bool
 	// Started is told each step that begins.
 	Started func(Step)
+	// AdminSteps skips the steps that do not need administrator rights. They
+	// may start programs or write to places that belong to the user.
+	AdminSteps bool
 }
 
 // Execute applies the planner's pending steps one at a time, observing the
@@ -185,6 +192,9 @@ func Execute(ctx context.Context, r *Run, observe func(context.Context) (Host, e
 			return nil, err
 		}
 		steps := plan(h, r)
+		if opts.AdminSteps {
+			steps = slices.DeleteFunc(steps, func(s Step) bool { return !s.elevated })
+		}
 		next := nextStep(steps)
 		if next == nil {
 			return manualSteps(steps), nil
@@ -618,6 +628,11 @@ func UninstallPlan(h Host, r *Run) []Step {
 		apply: func(ctx context.Context) error {
 			return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+firewallRule)
 		},
+	})
+	steps = append(steps, Step{
+		ID: "update.unattended", Title: "Stop updates from a phone",
+		Done: !h.UnattendedUpdates, elevated: true,
+		apply: func(ctx context.Context) error { return update.SetUnattended(ctx, false) },
 	})
 	if h.StartMenuLink != "" && fileExists(h.StartMenuLink) {
 		link := h.StartMenuLink

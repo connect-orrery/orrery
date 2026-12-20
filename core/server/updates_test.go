@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/hex"
@@ -82,4 +83,65 @@ func must[T any](v T, err error) T {
 		panic(err)
 	}
 	return v
+}
+
+// TestUpdateFromPhone allows a phone to update only after this PC said so, and
+// never to change that itself.
+func TestUpdateFromPhone(t *testing.T) {
+	s, _ := newDeviceServer(t)
+	allowed, answer := false, error(nil)
+	started := make(chan bool, 1)
+	phone := &PhoneUpdates{
+		Allowed: func() bool { return allowed },
+		Allow: func(_ context.Context, on bool) error {
+			if answer == nil {
+				allowed = on
+			}
+			return answer
+		},
+		Start: func(context.Context) error { started <- true; return update.ErrNotFinished },
+	}
+	s.Updates = &Updates{Phone: phone, found: &update.Release{Version: "1.1.0"}}
+	call := func(h http.Handler, path, body string) int {
+		req := httptest.NewRequest("POST", path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Host, req.RemoteAddr = "host", "100.64.0.2:1000"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		for end := time.Now().Add(5 * time.Second); s.Updates.Status().Working != "" && time.Now().Before(end); {
+			time.Sleep(time.Millisecond)
+		}
+		return rec.Code
+	}
+	here, there := s.LocalHandler(), s.RemoteHandler([]string{"host"})
+	if code := call(there, "/v1/update/install", ""); code != http.StatusForbidden {
+		t.Errorf("a phone could update before it was allowed: %d", code)
+	}
+	if code := call(there, "/v1/update/phone", `{"on":true}`); code < 400 || allowed {
+		t.Errorf("a phone could allow itself to update: %d", code)
+	}
+	answer = update.ErrRefused
+	call(here, "/v1/update/phone", `{"on":true}`)
+	if st := s.Updates.Status(); *st.Phone || st.Error != update.ErrRefused.Error() {
+		t.Errorf("after a refusal: %+v", st)
+	}
+	answer = nil
+	if code := call(here, "/v1/update/phone", `{"on":true}`); code != http.StatusAccepted || !*s.Updates.Status().Phone {
+		t.Fatalf("allowing: %d", code)
+	}
+	s.Sessions.list = []Session{{Client: "u-tv"}}
+	if code := call(there, "/v1/update/install", ""); code != http.StatusConflict {
+		t.Errorf("updating during a stream: %d", code)
+	}
+	s.Sessions.list = nil
+	if code := call(there, "/v1/update/install", ""); code != http.StatusAccepted || !<-started {
+		t.Fatalf("updating: %d", code)
+	}
+	if st := s.Updates.Status(); st.Error != update.ErrNotFinished.Error() {
+		t.Errorf("after a failure: %+v", st)
+	}
+	call(here, "/v1/update/phone", `{"on":false}`)
+	if code := call(there, "/v1/update/install", ""); code != http.StatusForbidden {
+		t.Errorf("a phone could update after it was forbidden: %d", code)
+	}
 }

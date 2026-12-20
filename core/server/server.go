@@ -85,6 +85,7 @@ func (s *Server) LocalHandler() http.Handler {
 	}
 	if s.Updates != nil {
 		mux.HandleFunc("POST /v1/update/install", s.postUpdateInstall)
+		mux.HandleFunc("POST /v1/update/phone", s.postPhoneUpdates)
 	}
 	if s.Software != nil {
 		mux.HandleFunc("POST /v1/software/{id}/update", s.postSoftwareUpdate)
@@ -104,6 +105,9 @@ func (s *Server) RemoteHandler(hosts []string) http.Handler {
 	mux.HandleFunc("GET /icon.png", getIcon)
 	if s.Control != nil {
 		mux.HandleFunc("GET /v1/control", s.getControl)
+	}
+	if s.Updates != nil {
+		mux.HandleFunc("POST /v1/update/install", s.postPhoneInstall)
 	}
 	return checkHost(hosts, s.requireOwner(http.NewCrossOriginProtection().Handler(mux)))
 }

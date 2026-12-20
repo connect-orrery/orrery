@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/connect-orrery/orrery/core/update"
@@ -25,6 +26,8 @@ type Updates struct {
 	// Dir is where an installer is downloaded to. It holds nothing else.
 	Dir     string
 	Install func(path string, r update.Release) error
+	// Phone lets the owner's phone start an update. It is nil where it cannot.
+	Phone *PhoneUpdates
 
 	mu      sync.Mutex
 	found   *update.Release
@@ -34,8 +37,25 @@ type Updates struct {
 	err     string
 }
 
+// PhoneUpdates are updates that the owner starts from a phone, which nobody has
+// to confirm at this PC. Only this PC can allow them.
+type PhoneUpdates struct {
+	Allowed func() bool
+	// Allow allows or forbids them, once the owner has confirmed that here.
+	Allow func(ctx context.Context, on bool) error
+	// Start installs the newest release, which closes Orrery. It only returns if
+	// that fails.
+	Start func(context.Context) error
+
+	on atomic.Bool
+}
+
+// look finds out whether they are allowed.
+func (p *PhoneUpdates) look() { p.on.Store(p.Allowed()) }
+
 // What Updates can be doing.
 const (
+	updateAsking      = "asking"
 	updateChecking    = "checking"
 	updateDownloading = "downloading"
 	updateInstalling  = "installing"
@@ -45,6 +65,7 @@ var (
 	errUpdateBusy      = errors.New("an update is already running")
 	errUpdateStreaming = errors.New("a device is streaming. Update when it is done")
 	errNoUpdate        = errors.New("there is no update to install")
+	errNotFromPhone    = errors.New("updating from a phone is off. Turn it on in Orrery's settings on the PC")
 )
 
 // UpdateStatus is what the panel shows about updates.
@@ -54,6 +75,9 @@ type UpdateStatus struct {
 	Checked *time.Time `json:"checked,omitempty"`
 	Working string     `json:"working,omitempty"`
 	Error   string     `json:"error,omitempty"`
+	// Phone reports whether a phone may start an update. It is nil where none
+	// can.
+	Phone *bool `json:"phone,omitempty"`
 }
 
 // Status reports on updates, or returns nil in a build without them.
@@ -64,6 +88,10 @@ func (u *Updates) Status() *UpdateStatus {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	st := &UpdateStatus{Working: u.working, Error: u.err}
+	if u.Phone != nil {
+		on := u.Phone.on.Load()
+		st.Phone = &on
+	}
 	if u.found != nil {
 		st.Version = u.found.Version
 	}
@@ -81,7 +109,7 @@ func (u *Updates) begin(work string) error {
 	if u.working != "" {
 		return errUpdateBusy
 	}
-	if work == updateDownloading && u.found == nil {
+	if (work == updateDownloading || work == updateInstalling) && u.found == nil {
 		return errNoUpdate
 	}
 	u.working, u.err = work, ""
@@ -162,15 +190,58 @@ func (s *Server) postUpdateCheck(w http.ResponseWriter, r *http.Request) {
 
 // postUpdateInstall starts the update. Its progress is part of the status.
 func (s *Server) postUpdateInstall(w http.ResponseWriter, r *http.Request) {
+	s.startUpdate(w, r, updateDownloading, s.Updates.install)
+}
+
+// startUpdate runs an update, which begins with work, unless a device is
+// streaming.
+func (s *Server) startUpdate(w http.ResponseWriter, r *http.Request, work string, run func(context.Context) error) {
 	if s.Sessions.streaming() {
 		writeError(w, http.StatusConflict, errUpdateStreaming)
 		return
 	}
-	if err := s.Updates.begin(updateDownloading); err != nil {
+	if err := s.Updates.begin(work); err != nil {
 		writeError(w, http.StatusConflict, err)
 		return
 	}
 	ctx := context.WithoutCancel(r.Context())
-	go func() { s.Updates.end(s.Updates.install(ctx)) }()
+	go func() { s.Updates.end(run(ctx)) }()
+	writeJSON(w, http.StatusAccepted, s.Updates.Status())
+}
+
+// postPhoneInstall starts an update from a phone.
+func (s *Server) postPhoneInstall(w http.ResponseWriter, r *http.Request) {
+	phone := s.Updates.Phone
+	if phone == nil || !phone.on.Load() {
+		writeError(w, http.StatusForbidden, errNotFromPhone)
+		return
+	}
+	s.startUpdate(w, r, updateInstalling, phone.Start)
+}
+
+// postPhoneUpdates allows updates from a phone or forbids them. Windows asks
+// for permission, so its outcome is part of the status.
+func (s *Server) postPhoneUpdates(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		On bool `json:"on"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	phone := s.Updates.Phone
+	if phone == nil {
+		writeError(w, http.StatusNotFound, errNotFromPhone)
+		return
+	}
+	if err := s.Updates.begin(updateAsking); err != nil {
+		writeError(w, http.StatusConflict, err)
+		return
+	}
+	ctx := context.WithoutCancel(r.Context())
+	go func() {
+		err := phone.Allow(ctx, req.On)
+		phone.look()
+		s.Updates.end(err)
+	}()
 	writeJSON(w, http.StatusAccepted, s.Updates.Status())
 }

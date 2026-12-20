@@ -12,6 +12,7 @@ import (
 
 	"github.com/connect-orrery/orrery/core/setup"
 	"github.com/connect-orrery/orrery/core/state"
+	"github.com/connect-orrery/orrery/core/update"
 )
 
 func runSetup(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
@@ -23,6 +24,20 @@ func runMobileData(ctx context.Context, fs *flag.FlagSet, args []string, out out
 	return runPlan(ctx, fs, args, out, setup.MobileDataPlan, "Setup", nil)
 }
 
+// runSelfUpdate needs administrator rights. Orrery's settings ask for
+// them and run it.
+func runSelfUpdate(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
+	pos, err := parse(fs, args)
+	if err != nil || len(pos) != 1 || pos[0] != "on" && pos[0] != "off" {
+		fmt.Fprintln(out.stderr, "usage: orrery self-update <on|off>")
+		return 2
+	}
+	if err := update.SetUnattended(ctx, pos[0] == "on"); err != nil {
+		return out.fail(err)
+	}
+	return 0
+}
+
 func runUninstall(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
 	return runPlan(ctx, fs, args, out, setup.UninstallPlan, "Uninstall", nil)
 }
@@ -30,6 +45,7 @@ func runUninstall(ctx context.Context, fs *flag.FlagSet, args []string, out outp
 func runPlan(ctx context.Context, fs *flag.FlagSet, args []string, out output, plan setup.Planner, verb string, usage *string) int {
 	dryRun := fs.Bool("dry-run", false, "show what would change without changing anything")
 	yes := fs.Bool("yes", false, "apply every step without asking")
+	admin := fs.Bool("admin-steps", false, "skip the steps that work without administrator rights")
 	progress := fs.Bool("progress", false, "with --yes, print only the ID of each step as it starts and of those left to you, for the installer")
 	if _, err := parse(fs, args); err != nil {
 		return 2
@@ -61,7 +77,7 @@ func runPlan(ctx context.Context, fs *flag.FlagSet, args []string, out output, p
 	}
 
 	in := bufio.NewReader(os.Stdin)
-	opts := setup.Options{Started: func(s setup.Step) {
+	opts := setup.Options{AdminSteps: *admin, Started: func(s setup.Step) {
 		switch {
 		case *progress:
 			fmt.Fprintln(out.stdout, "step", s.ID)

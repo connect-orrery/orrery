@@ -58,7 +58,9 @@ func RunHost(ctx context.Context, logger *log.Logger, version string, autostart 
 		Version:      version,
 	}
 	if source, ok := update.Official(); ok {
-		remote.srv.Updates = &Updates{Source: source, Dir: filepath.Join(dataDir, "update"), Install: update.Install}
+		remote.srv.Updates = &Updates{Source: source, Dir: filepath.Join(dataDir, "update"), Install: update.Install,
+			Phone: &PhoneUpdates{Allowed: update.UnattendedAllowed, Allow: update.AllowUnattended, Start: update.StartUnattended}}
+		go remote.srv.Updates.Phone.look()
 	}
 	logger.Printf("local API on %s", sock)
 

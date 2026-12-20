@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 
 	"github.com/connect-orrery/orrery/core/proc"
+	"github.com/connect-orrery/orrery/core/update"
 	"github.com/connect-orrery/orrery/core/words"
 )
 
@@ -21,18 +22,36 @@ var version string
 // Run shows what the first argument names and returns the process's exit code.
 // Without one it opens the panel, with the tray icon if that is missing;
 // "background" only shows the icon, and "add" opens the panel to add a device.
-// "install" sets this PC up, and "panel" is the panel window itself.
+// "install" sets this PC up, and "panel" is the panel window itself. "update" is
+// for the task that updates Orrery from a phone, and "reopen" for the installer.
 func Run(v string, args []string) int {
 	version = v
-	logger := openLog()
-	scale := enableHighDPI()
 	arg := func(i int) string {
 		if i < len(args) {
 			return args[i]
 		}
 		return ""
 	}
-	var code int
+	var err error
+	// These have administrator rights, so they stay away from the owner's files.
+	switch arg(0) {
+	case update.UnattendedCommand:
+		err = update.RunUnattended(v)
+	case "reopen":
+		err = reopen(arg(1))
+	default:
+		return show(arg)
+	}
+	if err != nil {
+		return 1
+	}
+	return 0
+}
+
+// show shows what Run was asked for.
+func show(arg func(int) string) (code int) {
+	logger := openLog()
+	scale := enableHighDPI()
 	var err error
 	switch arg(0) {
 	case "panel":

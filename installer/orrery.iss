@@ -62,6 +62,7 @@ Filename: "{app}\orrery.exe"; Parameters: "uninstall --yes"; Flags: runhidden; R
 ; The window's browser data. What the owner saved goes with "uninstall".
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Orrery"
+Type: filesandordirs; Name: "{app}\update"
 Type: dirifempty; Name: "{userappdata}\Orrery"
 Type: files; Name: "{%USERPROFILE}\.orrery\orrery.sock"
 Type: dirifempty; Name: "{%USERPROFILE}\.orrery"
@@ -79,9 +80,27 @@ var
   // Ended is the exit code of the install window.
   Ended: Integer;
   Update: Boolean;
+  // Stopped means that Orrery was closed for the installation.
+  Stopped: Boolean;
 
 function SetForegroundWindow(Window: HWND): BOOL;
 external 'SetForegroundWindow@user32.dll stdcall';
+
+// Unattended means that the owner started this update from a phone. It runs with
+// the rights that Orrery has from Windows for that.
+function Unattended: Boolean;
+begin
+  Result := ExpandConstant('{param:unattended|0}') = '1';
+end;
+
+// Reopen opens Orrery on a page with the rights of the signed-in user. What this
+// program starts by itself would have administrator rights.
+procedure Reopen(Page: String);
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{app}\orrery-desktop.exe'), 'reopen ' + Page, '', SW_HIDE, ewNoWait, Code);
+end;
 
 procedure StopOrrery;
 var
@@ -111,6 +130,7 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   StopOrrery;
+  Stopped := True;
   Result := '';
 end;
 
@@ -144,7 +164,10 @@ var
 begin
   if WizardSilent then
   begin
-    if not ExecAndLogOutput(ExpandConstant('{app}\orrery.exe'), 'setup --yes', '', SW_HIDE, ewWaitUntilTerminated, Ended, nil) then
+    Args := 'setup --yes';
+    if Unattended then
+      Args := Args + ' --admin-steps';
+    if not ExecAndLogOutput(ExpandConstant('{app}\orrery.exe'), Args, '', SW_HIDE, ewWaitUntilTerminated, Ended, nil) then
       Ended := 1;
     Exit;
   end;
@@ -165,25 +188,32 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  Args: String;
+  Page: String;
   Code: Integer;
 begin
   if CurStep = ssPostInstall then
     SetUp;
-  if CurStep <> ssDone then
+  if (CurStep <> ssDone) or Unattended then
     Exit;
   if Update or (Ended = InstallDone) or (Ended = InstallAddDevice) or (Ended = InstallOpen) then
   begin
-    Args := 'background';
+    Page := 'background';
     if Ended = InstallAddDevice then
-      Args := 'add'
+      Page := 'add'
     else if Ended = InstallOpen then
-      Args := '';
-    ExecAsOriginalUser(ExpandConstant('{app}\orrery-desktop.exe'), Args, '', SW_SHOWNORMAL, ewNoWait, Code);
+      Page := '';
+    Reopen(Page);
   end
   else
     // The owner changed their mind, so take the files away again.
     Exec(ExpandConstant('{uninstallexe}'), '/VERYSILENT', '', SW_HIDE, ewNoWait, Code);
+end;
+
+// The owner is away and needs Orrery, whether or not the update went well.
+procedure DeinitializeSetup;
+begin
+  if Unattended and Stopped then
+    Reopen('background');
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

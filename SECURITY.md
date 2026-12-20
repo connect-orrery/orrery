@@ -52,6 +52,22 @@ This is off until the owner turns it on at the PC. A phone cannot turn it on.
   and it does not work while Orrery itself has administrator rights.
 - Locking the PC in Orrery ends it. What is typed is not logged.
 
+## Updates from a phone
+
+This is off until the owner turns it on at the PC, where Windows asks for
+permission. A phone cannot turn it on.
+
+- Windows then keeps a task named "Orrery Update" that has administrator rights.
+  Only an administrator can change it.
+- The task takes no input. It downloads the newest release by itself, checks its
+  signature, and installs it only if it is newer than the one on the PC. The
+  installer lies in a folder that only an administrator can write to.
+- Devices of the owner's Tailscale account can start it from Orrery's page. So
+  can programs that run as the same Windows user. The most that either achieves
+  is an up-to-date Orrery.
+- Orrery itself opens again without administrator rights.
+- Turning it off or uninstalling Orrery removes the task.
+
 ## Credentials and data
 
 - The engine's login and Orrery's access token are encrypted with the Windows
@@ -76,9 +92,9 @@ This is off until the owner turns it on at the PC. A phone cannot turn it on.
 - Tailscale is installed with winget, at the owner's request.
 - Releases are built by GitHub Actions from the tagged source, with build
   provenance.
-- Orrery installs an update only when its owner asks for it at the PC, and only
-  if it is signed with the release key or its spare. The public halves of both
-  are built into Orrery.
+- Orrery installs an update only when its owner asks for it, and only if it is
+  signed with the release key or its spare. The public halves of both are built
+  into Orrery.
 - Every day GitHub Actions looks for known vulnerabilities in Go and in the
   dependencies that the latest release can reach. A version without them is
   tested and released without waiting for a person.

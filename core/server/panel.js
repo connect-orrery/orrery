@@ -353,6 +353,7 @@ const hostName = () => status && status.engine ? status.engine.hostName : t("Thi
 function home() {
   if (offline) {
     return [onHost ? hero(t("Orrery is not running"), t("Open it again from the Start menu."))
+      : updating ? hero(t("Orrery is updating"), t("It closes and opens again. Stay here: this page comes back by itself, usually within a minute."))
       : hero(t("Can't reach this PC"), t("Check that the PC is on and not asleep, that Orrery runs on it, and that Tailscale is connected on this device."))];
   }
   if (!status) return [hero(t("Connecting…"), "")];
@@ -1297,6 +1298,7 @@ function settings() {
       row(t("Open this page on your phone"), t(remoteTexts[remote.state] || say("One more thing to set up.")), onHost ? toggle("away", say("Open this page on your phone"), away, setAway) : null),
       away ? row(t("Add it to your phone"), t("Lock this PC, approve requests and see your devices from the phone."), button("Show me how", "quiet", "page steps", showPageSteps)) : null,
       away ? controlSetting() : null,
+      away ? updateSetting() : null,
       (devices || []).length ? row(t("Streaming away from home"), t("This is set up for each device. Open the device and look under “Where it works”.")) : null),
     el("h2", "", t("About")),
     el("div", "card",
@@ -1548,6 +1550,30 @@ function controlSetting() {
     : ask(t("Let your phone control this PC?"), t("Any device that is signed in to your Tailscale account can then move the mouse and type here, as if it sat in front of this PC. Windows still keeps permission prompts and the lock screen to whoever is at the PC."), say("Allow"), () => set(true))) : null);
 }
 
+// updateSetting lets phones update Orrery. Windows has to allow it, which only
+// someone at this PC can confirm.
+function updateSetting() {
+  const u = status && status.update;
+  if (!u || u.phone === undefined) return null;
+  const label = say("Update Orrery from your phone");
+  const b = onHost ? toggle("phone update", label, u.phone, async on => {
+    settingsError = await post("/v1/update/phone", { on }).then(() => "", e => e.message);
+    do {
+      await load();
+      draw();
+      await new Promise(r => setTimeout(r, 700));
+    } while (status.update.working === "asking" && !offline);
+    await load();
+    settingsError = settingsError || status.update.error || "";
+    draw();
+  }) : null;
+  if (b) b.disabled = !!u.working;
+  return row(t(label), t(u.working === "asking" ? updateWork.asking
+    : !onHost ? (u.phone ? say("On. Updates appear on the Devices page.") : say("Off. Only Orrery on the PC can turn it on."))
+      : u.phone ? say("Orrery then closes and opens again by itself. Nobody has to be at the PC.")
+        : say("So that you don't have to be at the PC for it. Windows asks for permission when you turn this on.")), b);
+}
+
 // tailscaleStep is the first step of everything that works away from home.
 function tailscaleStep() {
   const tn = status.tailnet || {};
@@ -1607,7 +1633,40 @@ const awayButton = (cls, type) => button("Show me how", cls, "away steps", () =>
 
 const streamFails = say("If Moonlight says “RTSP handshake failed”, delete this PC in Moonlight and add it again with the address Orrery gives the phone.");
 
+// updating is the version that a phone updates Orrery from, until that ends.
+let updating = "";
+
+// followUpdate waits until Orrery has closed and opened again. The new version
+// brings its own page.
+async function followUpdate() {
+  if (!saved) saved = await get("/v1/settings").catch(() => null);
+  updating = (saved || {}).version || "?";
+  const end = Date.now() + 6 * 60000;
+  let closed = false;
+  await load();
+  while (Date.now() < end) {
+    await new Promise(r => setTimeout(r, 2000));
+    await load();
+    if (offline) {
+      closed = true;
+      continue;
+    }
+    const now = await get("/v1/settings").catch(() => null);
+    if (now && now.version !== updating) {
+      sessionStorage.setItem("orrery-updated", now.version);
+      location.reload();
+      return;
+    }
+    if (now && (closed || !status.update.working)) break;
+  }
+  const failure = status.update && status.update.error;
+  updating = "";
+  draw();
+  tell(t("That did not work"), sentence(failure || say("the update did not finish. Try again, or update at the PC")));
+}
+
 const updateWork = {
+  asking: say("Starting. If Windows asks for permission, choose Yes."),
   checking: say("Checking…"),
   downloading: say("Downloading…"),
   installing: say("If Windows asks for permission, choose Yes. Orrery then closes and opens again."),
@@ -1619,6 +1678,7 @@ function updateRow() {
   const act = path => async () => {
     try {
       await post("/v1/update/" + path);
+      if (path === "install" && !onHost) return followUpdate();
     } catch {
       // The row says what went wrong.
     }
@@ -1628,12 +1688,13 @@ function updateRow() {
       await load();
     }
   };
-  const text = working ? t(updateWork[u.working])
+  const here = onHost || u.phone;
+  const text = working ? t(!onHost && u.working === "installing" ? "Orrery downloads the update, closes and opens again." : updateWork[u.working])
     : u.error ? sentence(u.error)
-      : u.version ? t(!onHost ? "Update it at the PC, because Windows asks for permission there."
+      : u.version ? t(!here ? "Update it at the PC. To do it from here the next time, turn that on in Orrery's settings on the PC."
         : status.streaming ? "A device is streaming. Update when it is done." : "It takes about a minute. Your devices and settings stay.")
         : versionText(saved && saved.version) + " · " + (u.checked ? fill("This is the newest version. Checked {time}.", { time: when(u.checked) }) : t("Not checked yet."));
-  const buttons = u.version ? [outside("releases", "What's new"), onHost ? button("Update", "", "update", act("install")) : null]
+  const buttons = u.version ? [outside("releases", "What's new"), here ? button("Update", "", "update", act("install")) : null]
     : [button("Check now", "quiet", "update", act("check"))];
   for (const b of buttons) if (b && b.dataset.id === "update") b.disabled = working || !!u.version && status.streaming;
   const r = row(u.version ? fill("{name} {version} is ready", { name: "Orrery", version: u.version }) : "Orrery", text, ...buttons);
@@ -1850,6 +1911,8 @@ function pageSteps() {
 const showAddress = location.hash === "#address";
 if (!onHost) history.replaceState(place, "", location.pathname);
 draw();
-load().then(() => { if (showAddress && !offline) openSheet(t("This PC’s address for Moonlight"), addressPage); });
+const updated = onHost ? null : sessionStorage.getItem("orrery-updated");
+if (updated) sessionStorage.removeItem("orrery-updated");
+load().then(() => { if (updated) tell(t("Orrery is up to date"), versionText(updated), t("Your devices and settings are as they were.")); if (showAddress && !offline) openSheet(t("This PC’s address for Moonlight"), addressPage); });
 setInterval(load, 5000);
 setInterval(() => { if (place.page === "status" && !sheet) loadStatusPage(); }, 30000);

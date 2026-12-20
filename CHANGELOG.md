@@ -2,6 +2,18 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## 0.6.0
+
+**You can now update Orrery from your phone.** Open Orrery's page on the phone and choose **Update**. Orrery closes, installs the new version and opens again by itself, and the page comes back. Nobody has to be at the PC.
+
+Turn it on once at the PC: **Settings**, **On your phone**, **Update Orrery from your phone**. Windows then asks for permission, and not again for later updates. Only a genuine, newer release of Orrery can be installed this way.
+
+Also better:
+
+- After an update at the PC, Orrery could keep administrator rights until you signed in to Windows again, and the phone could not be used as a touchpad. It now always opens with normal rights.
+
+This version still has to be installed at the PC.
+
 ## 0.5.2
 
 This version makes Orrery easier to read in five languages. Nothing else in the program changes.
