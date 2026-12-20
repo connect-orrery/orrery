@@ -2,6 +2,14 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## 0.5.2
+
+This version makes Orrery easier to read in five languages. Nothing else in the program changes.
+
+- **Spanish, French, Japanese, Korean and Portuguese:** sentences that were unclear or stiff now say plainly what they mean. The French text about updates, for example, could be read as if something was sent to your PC. It means that nothing about your PC is sent.
+
+Does a sentence in your language still sound wrong? Please [tell us](https://github.com/connect-orrery/orrery/issues).
+
 ## 0.5.1
 
 This version makes the first installation reliable.
