@@ -166,3 +166,4 @@ Orrery にはアカウントもテレメトリーもありません。ネット�
 [Apache License 2.0](../../LICENSE)
 
 <p align="center"><a href="https://github.com/connect-orrery/orrery"><img src="../../docs/images/star.svg" width="44" alt=""></a><br>Orrery がお役に立ったら、GitHub のスターがほかの人に届く助けになります。</p>
+<p align="center"><a href="https://buymeacoffee.com/c6c6not"><img src="../../docs/images/coffee.svg" width="44" alt=""></a><br>Orrery は今も、これからも無料です。<a href="https://buymeacoffee.com/c6c6not">コーヒーを一杯、あるいはトークンを少しごちそうする</a></p>

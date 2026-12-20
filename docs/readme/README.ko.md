@@ -166,3 +166,4 @@ Orrery에는 계정도 원격 분석도 없습니다. 네트워크 노출 범위
 [Apache License 2.0](../../LICENSE)
 
 <p align="center"><a href="https://github.com/connect-orrery/orrery"><img src="../../docs/images/star.svg" width="44" alt=""></a><br>Orrery가 도움이 되었다면, GitHub의 별 하나가 다른 사람들이 찾는 데 힘이 됩니다.</p>
+<p align="center"><a href="https://buymeacoffee.com/c6c6not"><img src="../../docs/images/coffee.svg" width="44" alt=""></a><br>Orrery는 지금도, 앞으로도 무료입니다. <a href="https://buymeacoffee.com/c6c6not">커피 한 잔, 아니면 토큰 몇 개 보태기</a></p>

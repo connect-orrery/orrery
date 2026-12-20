@@ -166,3 +166,4 @@ Fehlermeldungen und Ideen sind in den [Issues](https://github.com/connect-orrery
 [Apache License 2.0](../../LICENSE)
 
 <p align="center"><a href="https://github.com/connect-orrery/orrery"><img src="../../docs/images/star.svg" width="44" alt=""></a><br>Wenn Orrery dir hilft, hilft ein Stern auf GitHub anderen, es zu finden.</p>
+<p align="center"><a href="https://buymeacoffee.com/c6c6not"><img src="../../docs/images/coffee.svg" width="44" alt=""></a><br>Orrery ist kostenlos und bleibt es. <a href="https://buymeacoffee.com/c6c6not">Gib mir einen Kaffee aus, oder ein paar Token</a></p>

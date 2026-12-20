@@ -29,7 +29,9 @@
 {{end}}
 
 {{define "bottom"}}<footer>
-  <p class="star"><a href="{{.Repository}}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.8l2.8 6 6.6.8-4.9 4.5 1.3 6.5L12 17.4l-5.8 3.2 1.3-6.5L2.6 9.6l6.6-.8z"/></svg><span>{{.T "If Orrery helps you, a star on GitHub helps others find it."}}</span></a></p>
+  <p class="star"><a href="{{.Repository}}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.8l2.8 6 6.6.8-4.9 4.5 1.3 6.5L12 17.4l-5.8 3.2 1.3-6.5L2.6 9.6l6.6-.8z"/></svg><span>{{.T "If Orrery helps you, a star on GitHub helps others find it."}}</span></a>
+    <a href="https://buymeacoffee.com/c6c6not"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.8 9h11v5.4a4.2 4.2 0 0 1-4.2 4.2H9a4.2 4.2 0 0 1-4.2-4.2z"/><path class="line" d="M15.8 10.4h1.4a2.4 2.4 0 0 1 0 4.8h-1.6M8.2 3.6v2.6M12.4 3.6v2.6"/></svg><span>{{.T "Buy me a coffee, or sponsor a few more tokens"}}</span></a></p>
+  <p>{{.T "Orrery is free, and it stays free."}}</p>
   <p>{{.T "Built on"}} <a href="https://github.com/Nonary/Vibepollo">Vibepollo</a> · <a href="https://moonlight-stream.org">Moonlight</a> · <a href="https://tailscale.com">Tailscale</a></p>
   <p><a href="{{.QuestionsLink}}">{{.T "Questions"}}</a> · <a href="{{.Repository}}/blob/main/LICENSE">Apache License 2.0</a> · <a href="{{.Repository}}/blob/main/SECURITY.md">{{.T "Security"}}</a> · <a href="{{.Repository}}/issues">{{.T "Issues"}}</a></p>
 </footer>

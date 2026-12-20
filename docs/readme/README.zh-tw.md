@@ -166,3 +166,4 @@ Orrery 沒有帳號，也不收集你的資訊。哪些部分對網路開放、�
 [Apache License 2.0](../../LICENSE)
 
 <p align="center"><a href="https://github.com/connect-orrery/orrery"><img src="../../docs/images/star.svg" width="44" alt=""></a><br>如果 Orrery 幫到了你，點個星標能讓更多人找到它。</p>
+<p align="center"><a href="https://buymeacoffee.com/c6c6not"><img src="../../docs/images/coffee.svg" width="44" alt=""></a><br>Orrery 現在免費，以後也免費。<a href="https://buymeacoffee.com/c6c6not">請我喝杯咖啡，或者贊助點 token</a></p>
