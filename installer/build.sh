@@ -28,4 +28,4 @@ mkdir -p dist/bin
 go build -trimpath -ldflags "-s -w -X main.version=$version" -o dist/bin/orrery.exe ./cmd/orrery
 go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/bin/orrery-desktop.exe ./cmd/orrery-desktop
 MSYS_NO_PATHCONV=1 "$iscc" /Q "/DVersion=$version" 'installer\orrery.iss'
-(cd dist && sha256sum OrrerySetup.exe | tee checksums.txt)
+(cd dist && sha256sum OrrerySetup.exe)

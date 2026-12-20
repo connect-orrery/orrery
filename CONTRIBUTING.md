@@ -73,11 +73,13 @@ installer/build.sh 1.2.3
 ```
 
 A tag such as `v1.2.3` makes GitHub Actions build, attest, sign and publish a
-release. It signs with the secret `ORRERY_RELEASE_KEY` of the environment
-`release`. `go run ./installer/sign key release <file>` makes that key, once, and
-`key spare` makes a second one. Installed copies trust no other keys, so keep the
-two files safe, apart from each other and out of the repository. If the first key
-is lost, put the spare one into the secret.
+release. Its text comes from [`CHANGELOG.md`](CHANGELOG.md), so write about the
+version there first. `installer/notes.sh 1.2.3` shows the result. The release
+signs with the secret `ORRERY_RELEASE_KEY` of the environment `release`. `go run
+./installer/sign key release <file>` makes that key, once, and `key spare` makes
+a second one. Installed copies trust no other keys, so keep the two files safe,
+apart from each other and out of the repository. If the first key is lost, put
+the spare one into the secret.
 
 ## Security updates
 

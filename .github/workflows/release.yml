@@ -31,6 +31,7 @@ jobs:
           go-version-file: go.mod
           # A release is built from its source alone.
           cache: false
+      - run: installer/notes.sh "${GITHUB_REF_NAME#v}" > notes.md
       - run: go test ./...
       - uses: ./.github/actions/inno-setup
       - run: installer/build.sh "${GITHUB_REF_NAME#v}"
@@ -42,6 +43,11 @@ jobs:
           subject-path: |
             dist/OrrerySetup.exe
             dist/bin/*.exe
-      - run: gh release create "$GITHUB_REF_NAME" dist/OrrerySetup.exe dist/checksums.txt dist/release.json dist/release.sig --verify-tag --generate-notes
+      # The part after the # is what the page shows. The files keep their names.
+      - run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Orrery ${GITHUB_REF_NAME#v}" --notes-file notes.md \
+            "dist/OrrerySetup.exe#OrrerySetup.exe (for Windows 10 and 11)" \
+            "dist/release.json#Update file for Orrery (version)" \
+            "dist/release.sig#Update file for Orrery (signature)"
         env:
           GH_TOKEN: ${{ github.token }}
