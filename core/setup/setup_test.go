@@ -16,6 +16,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -35,6 +36,7 @@ type fakeMachine struct {
 	password           string
 	calls              []string
 	gamestreamPort     int
+	answered           atomic.Bool // the engine has started
 	autostart          bool
 	adminCert          []byte
 	firewallRule       bool
@@ -81,6 +83,9 @@ func (m *fakeMachine) Exec(_ context.Context, name string, args ...string) error
 	case name == "reg" && args[0] == "delete":
 		m.autostart = false
 	case filepath.Base(name) == "sunshine.exe" && len(args) == 3 && args[0] == "--creds":
+		if !m.answered.Load() {
+			m.t.Error("the login was saved before the engine had started")
+		}
 		m.password = args[2]
 	}
 	return nil
@@ -176,6 +181,7 @@ func TestSetupAndUninstall(t *testing.T) {
 	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, slow: 3, busy: 2}
 
 	gamestream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		m.answered.Store(true)
 		fmt.Fprint(w, `<root status_code="200"><hostname>PC</hostname><state>SUNSHINE_SERVER_FREE</state></root>`)
 	}))
 	t.Cleanup(gamestream.Close)

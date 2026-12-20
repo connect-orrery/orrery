@@ -399,6 +399,14 @@ func SetupPlan(h Host, r *Run) []Step {
 			if err != nil {
 				return err
 			}
+			// The engine makes its identity when it first starts. A login saved before
+			// that would leave it without one, and no device could pair.
+			if h.Service != "" {
+				r.Sys.Exec(ctx, "net", "start", h.Service) // fails when it already runs
+			}
+			if waitForEngine(ctx, h.Config.Port()) != nil {
+				return errNotStarted
+			}
 			exe := filepath.Join(h.installDir(), "sunshine.exe")
 			if err := r.Sys.Exec(ctx, exe, "--creds", AdminUser, password); err != nil {
 				return err
@@ -738,6 +746,8 @@ func certFingerprint(installDir string) ([32]byte, error) {
 	return sha256.Sum256(block.Bytes), nil
 }
 
+var errNotStarted = errors.New("The streaming engine is installed but has not started. Restart this PC, then run OrrerySetup again.")
+
 // settingsWait is how long a new engine has to write its settings.
 var settingsWait = 90 * time.Second
 
@@ -753,7 +763,7 @@ func waitForSettings(ctx context.Context, observe func(context.Context) (Host, e
 			return err
 		}
 		if time.Now().After(deadline) {
-			return errors.New("The streaming engine is installed but has not started. Restart this PC, then run OrrerySetup again.")
+			return errNotStarted
 		}
 		select {
 		case <-ctx.Done():
