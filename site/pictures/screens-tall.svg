@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 830" role="img" aria-label="{{.T "The Studio PC, with its picture on screens at home, for remote work, in another home and on a phone"}}">
+  <defs>
+    <symbol id="windows-tall" viewBox="0 0 160 90" preserveAspectRatio="none"><rect class="one" x="12" y="11" width="84" height="46" rx="4"/><rect class="two" x="62" y="33" width="86" height="46" rx="4"/></symbol>
+  </defs>
+  <rect class="zone" x="1" y="1" width="398" height="465" rx="26"/><text class="where" x="24" y="38">{{.T "At home"}}</text>
+  <rect class="zone" x="44" y="540" width="355" height="88" rx="22"/><text class="where" x="66" y="578">{{.T "Remote work"}}</text>
+  <rect class="zone" x="44" y="640" width="355" height="88" rx="22"/><text class="where" x="66" y="678">{{.T "Another home"}}</text>
+  <rect class="zone" x="44" y="740" width="355" height="88" rx="22"/><text class="where" x="66" y="778">{{.T "On the way"}}</text>
+
+  <g class="near"><path d="M76 168C76 206 160 190 160 226V262"/><path d="M200 168V262"/><path d="M324 168C324 206 240 190 240 226V262"/></g>
+  <text class="name one end" x="384" y="226">{{.T "LAN"}}</text><text class="with one end" x="384" y="248">{{.T "Wi-Fi or cable"}}</text>
+  <g class="far"><path d="M200 442V488Q200 510 178 510H38Q16 510 16 532V762Q16 784 38 784H44"/><path d="M16 584H44"/><path d="M16 684H44"/></g>
+  <text class="name two start" x="216" y="494">{{.T "Internet"}}</text><text class="with two start" x="216" y="516">{{.T "encrypted"}}</text>
+
+  <rect class="glow" x="60" y="262" width="280" height="180" rx="24"/>
+  <rect class="frame" x="114" y="282" width="126" height="82" rx="8"/><use href="#windows-tall" x="120" y="288" width="114" height="70"/>
+  <path class="stand" d="M177 364v14M153 378h48"/>
+  <rect class="frame" x="256" y="276" width="38" height="102" rx="7"/><circle class="light" cx="275" cy="294" r="4"/><path class="vent" d="M267 316h16M267 327h16M267 338h16"/>
+  <text class="name" x="200" y="406">Studio PC</text><text class="with" x="200" y="428">{{.T "your PC, with Orrery"}}</text>
+
+  <rect class="frame" x="22" y="60" width="108" height="64" rx="7"/><use href="#windows-tall" x="27" y="65" width="98" height="54"/><path class="stand" d="M44 124l-5 8M108 124l5 8"/><text class="name" x="76" y="158">{{.T "TV"}}</text>
+  <rect class="frame" x="155" y="62" width="90" height="66" rx="10"/><use href="#windows-tall" x="162" y="69" width="76" height="52"/><text class="name" x="200" y="158">{{.T "Tablet"}}</text>
+  <rect class="frame" x="278" y="64" width="92" height="58" rx="7"/><use href="#windows-tall" x="283" y="69" width="82" height="48"/><path class="base" d="M267 125h114l-7 7H274z"/><text class="name" x="324" y="158">{{.T "Laptop"}}</text>
+
+  <rect class="frame" x="284" y="556" width="80" height="50" rx="6"/><use href="#windows-tall" x="289" y="561" width="70" height="40"/><path class="base" d="M274 609h100l-6 6H280z"/><text class="name left" x="66" y="606">{{.T "Computer"}}</text>
+  <rect class="frame" x="275" y="654" width="98" height="54" rx="6"/><use href="#windows-tall" x="280" y="659" width="88" height="44"/><path class="stand" d="M294 708l-5 7M354 708l5 7"/><text class="name left" x="66" y="706">{{.T "TV"}}</text>
+  <rect class="frame" x="277" y="760" width="94" height="48" rx="10"/><use href="#windows-tall" x="286" y="764" width="76" height="40"/><text class="name left" x="66" y="806">{{.T "Phone"}}</text>
+</svg>

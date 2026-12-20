@@ -118,9 +118,10 @@ footer { margin-top: 24px; padding: 32px 24px 44px; border-top: 1px solid var(--
   thead th { font-size: 13px; }
   th, td { padding: 10px 5px; }
 }
+@media (max-width: 400px) { thead th { font-size: 12px; } th, td { padding: 10px 2px; } }
 
 /* The diagrams of pictures/, in the colours of the page */
-.diagram svg { width: 100%; min-width: 760px; }
+.diagram svg { width: 100%; }
 .diagram text { fill: var(--ink); font: 600 20px var(--sans); }
 .diagram .where { text-anchor: start; font-size: 22px; }
 .diagram .left { text-anchor: start; }
@@ -142,7 +143,15 @@ rect.two { fill: var(--window-b); stroke: var(--window-edge); }
 .diagram .far path { stroke-dasharray: 9 7; }
 .diagram .part { fill: var(--solid); stroke: var(--line); stroke-width: 2; }
 .diagram .part.core { stroke: var(--brass); stroke-width: 3; }
-#parts .scroll { margin-top: 28px; }
+#parts .diagram { margin-top: 28px; }
+/* Small screens show the diagrams from top to bottom, with text that stays readable. */
+.tall { display: none; max-width: 460px; margin: 0 auto; }
+.diagram.tall .name { font-size: 18px; }
+.diagram.tall .with { font-size: 16px; }
+.diagram.tall .where { font-size: 20px; }
+.diagram.tall .start { text-anchor: start; }
+.diagram.tall .end { text-anchor: end; }
+@media (max-width: 760px) { .diagram { display: none; } .diagram.tall { display: block; } }
 
 #uses .shot { margin-top: 28px; }
 a.bright { color: inherit; text-decoration: none; }
