@@ -1,0 +1,36 @@
+name: Pull request
+
+# A pull request becomes one commit on the main branch, with its title.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  format:
+    name: title and description
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the title and the description
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          AUTHOR: ${{ github.event.pull_request.user.type }}
+        shell: node {0}
+        run: |
+          const { TITLE: title, BODY: body, AUTHOR: author } = process.env;
+          const problems = [];
+          if (title.length < 10 || title.length > 72) problems.push(`The title has ${title.length} characters. Use 10 to 72.`);
+          if (!/^[A-Z]/.test(title)) problems.push("Start the title with a capital letter.");
+          if (/[.!\s]$/.test(title)) problems.push("End the title without a full stop.");
+          if (/^\w+(\(.*?\))?!?:/.test(title)) problems.push('Write the title as a sentence, without a prefix such as "fix:".');
+          if (/^(Added|Adds|Fixed|Fixes|Changed|Changes|Updated|Updates|Removed|Removes)\b/.test(title)) problems.push('Write what the change does as an instruction: "Add", not "Added" or "Adds".');
+          const said = heading => (body.replace(/<!--[\s\S]*?-->/g, "").split(/^## /m).find(part => part.startsWith(heading)) || "").slice(heading.length).trim();
+          if (author !== "Bot") {
+            for (const heading of ["What does this change?", "How did you test it?"]) {
+              if (!said(heading).replace(/^- \[.\].*$/gm, "").trim()) problems.push(`Write something under "${heading}".`);
+            }
+          }
+          for (const problem of problems) console.log("::error::" + problem);
+          process.exitCode = problems.length ? 1 : 0;

@@ -13,6 +13,13 @@ Thank you for helping. This is where each kind of contribution starts:
 Code, comments, commits and issues are in English. The main branch only changes
 through pull requests that pass the tests and that the maintainers approve.
 
+A pull request becomes one commit, so keep it to one topic. Its title becomes the
+title of the commit, and a test checks it:
+
+- It says what the change does, as an instruction: `Add Polish translations`.
+- It starts with a capital letter and has 10 to 72 characters.
+- It has no full stop and no prefix such as `fix:`.
+
 ## Add-ons
 
 An add-on lives in `addons/<platform>/<feature>` and follows the
