@@ -151,6 +151,7 @@ rect.two { fill: var(--window-b); stroke: var(--window-edge); }
 .diagram.tall .where { font-size: 20px; }
 .diagram.tall .start { text-anchor: start; }
 .diagram.tall .end { text-anchor: end; }
+.diagram .rule { fill: none; stroke: var(--orbit); stroke-width: 2; }
 @media (max-width: 760px) { .diagram { display: none; } .diagram.tall { display: block; } }
 
 #uses .shot { margin-top: 28px; }

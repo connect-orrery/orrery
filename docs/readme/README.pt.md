@@ -71,7 +71,7 @@ Nenhuma permissão dá acesso à área de transferência, à transferência de a
 
 ### Qual é a velocidade?
 
-Sua placa de vídeo codifica a imagem por hardware e a envia para a tela. A 120 quadros por segundo, cada um tem 8,3 ms. Codificar um em 4K leva mais ou menos:
+Sua placa de vídeo codifica a imagem por hardware e a envia para a tela. Para chegar a 120 quadros por segundo, cada um pode levar no máximo 8,3 ms. Na prática, codificar um em 4K leva só cerca de:
 
 | Placa de vídeo | Um quadro em 4K | Boa para |
 | --- | --- | --- |

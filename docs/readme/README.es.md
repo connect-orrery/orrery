@@ -71,7 +71,7 @@ Ningún permiso da acceso al portapapeles, a la transferencia de archivos ni a c
 
 ### ¿Es rápido?
 
-Tu tarjeta gráfica codifica la imagen por hardware y la envía a la pantalla. A 120 fotogramas por segundo, cada uno dispone de 8,3 ms. Codificar uno en 4K lleva más o menos:
+Tu tarjeta gráfica codifica la imagen por hardware y la envía a la pantalla. Para llegar a 120 fotogramas por segundo, cada uno puede tardar 8,3 ms como máximo. En realidad, codificar uno en 4K solo lleva más o menos:
 
 | Tarjeta gráfica | Un fotograma en 4K | Ideal para |
 | --- | --- | --- |

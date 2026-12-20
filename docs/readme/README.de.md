@@ -71,7 +71,7 @@ Zwischenablage, Dateiübertragung und Serverbefehle sind mit keinem Recht mögli
 
 ### Wie schnell ist es?
 
-Deine Grafikkarte encodiert das Bild in Hardware und schickt es dann zum Bildschirm. Bei 120 Bildern pro Sekunde bleiben für jedes 8,3 ms. Ein 4K-Bild zu encodieren dauert etwa:
+Deine Grafikkarte encodiert das Bild in Hardware und schickt es dann zum Bildschirm. Für 120 Bilder pro Sekunde darf jedes höchstens 8,3 ms dauern. Ein 4K-Bild zu encodieren dauert tatsächlich nur etwa:
 
 | Grafikkarte | Ein 4K-Bild | Gut für |
 | --- | --- | --- |

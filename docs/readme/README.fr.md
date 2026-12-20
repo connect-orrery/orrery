@@ -71,7 +71,7 @@ Aucune autorisation ne donne accès au presse-papiers, au transfert de fichiers 
 
 ### Est-ce rapide ?
 
-Votre carte graphique se charge de l’encodage matériel, puis envoie l’image à l’écran. À 120 images par seconde, chacune dispose de 8,3 ms. En encoder une en 4K prend environ :
+Votre carte graphique se charge de l’encodage matériel, puis envoie l’image à l’écran. Pour tenir 120 images par seconde, chacune doit être prête en 8,3 ms au maximum. En réalité, en encoder une en 4K ne prend qu’environ :
 
 | Carte graphique | Une image 4K | Idéal pour |
 | --- | --- | --- |

@@ -75,7 +75,7 @@
   "It's a touchpad and a keyboard, too. Allow it once on the PC, and the PC always shows who's in control.": "터치패드와 키보드도 됩니다. PC에서 한 번만 허용하면 되고, 누가 조작 중인지는 PC에 늘 표시됩니다.",
   "The phone as a touchpad and keyboard": "터치패드와 키보드로 쓰는 휴대폰",
   "How fast is it?": "얼마나 빠른가요?",
-  "Your graphics card encodes the picture in hardware, then sends it off to the screen. At 120 frames per second, each frame gets 8.3 ms. Encoding one in 4K takes about:": "화면은 그래픽 카드가 하드웨어로 인코딩해 보냅니다. 초당 120프레임이면 한 프레임에 주어진 시간은 8.3ms. 4K 한 프레임을 인코딩하는 데는 대략:",
+  "Your graphics card encodes the picture in hardware, then sends it off to the screen. For 120 frames per second, each frame may take 8.3 ms at most. Encoding one in 4K really takes only about:": "화면은 그래픽 카드가 하드웨어로 인코딩해 보냅니다. 초당 120프레임을 내려면 한 프레임을 8.3ms 안에 끝내야 합니다. 4K 한 프레임을 인코딩하는 데 실제로 걸리는 시간은 대략:",
   "RTX 40 series": "RTX 40 시리즈",
   "4K at 120 frames per second": "4K 120프레임",
   "4K at 60 or 1440p at 120": "4K 60프레임 또는 1440p 120프레임",

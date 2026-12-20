@@ -75,7 +75,7 @@
   "It's a touchpad and a keyboard, too. Allow it once on the PC, and the PC always shows who's in control.": "它也是觸控板和鍵盤，在電腦上允許一次就好。誰在操作，電腦上始終看得見。",
   "The phone as a touchpad and keyboard": "手機當觸控板和鍵盤",
   "How fast is it?": "有多快",
-  "Your graphics card encodes the picture in hardware, then sends it off to the screen. At 120 frames per second, each frame gets 8.3 ms. Encoding one in 4K takes about:": "畫面由顯示卡硬體編碼，再送往螢幕。要跑滿 120 幀，每幀只有 8.3 毫秒。編碼一幀 4K 畫面，大約需要：",
+  "Your graphics card encodes the picture in hardware, then sends it off to the screen. For 120 frames per second, each frame may take 8.3 ms at most. Encoding one in 4K really takes only about:": "畫面由顯示卡硬體編碼，再送往螢幕。要跑滿 120 幀，每幀最多只能花 8.3 毫秒（ms）。而編碼一幀 4K 畫面，實際只要大約：",
   "RTX 40 series": "RTX 40 系列",
   "4K at 120 frames per second": "4K 120 幀",
   "4K at 60 or 1440p at 120": "4K 60 幀或 1440p 120 幀",

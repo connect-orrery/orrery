@@ -119,7 +119,7 @@
   "You end up with the apps you chose and memory to spare. The others are only turned off, not deleted, so any of them can come back.": "最后留下的，是你自己选的应用，和宽裕的内存。其余的只是关闭，并没有删除，随时可以请回来。",
   "How it works": "背后的运作",
   "Orrery is all you open. It installs the rest, tells you when there's an update, and walks you through every device you add.": "你只需要打开 Orrery。其余的软件由它来装，有更新它会提醒，每添加一台设备，它都会一步步带着你做。",
-  "Your graphics card encodes the picture in hardware, then sends it off to the screen. At 120 frames per second, each frame gets 8.3 ms. Encoding one in 4K takes about:": "画面由显卡硬件编码，再送往屏幕。要跑满 120 帧，每帧只有 8.3 毫秒。编码一帧 4K 画面，大约需要：",
+  "Your graphics card encodes the picture in hardware, then sends it off to the screen. For 120 frames per second, each frame may take 8.3 ms at most. Encoding one in 4K really takes only about:": "画面由显卡硬件编码，再送往屏幕。要跑满 120 帧，每帧最多只能花 8.3 毫秒（ms）。而编码一帧 4K 画面，实际只要大约：",
   "RTX 40 series": "RTX 40 系列",
   "Within a generation, a budget card does this about as fast as a flagship. The network and the screen each add a little delay. And if the picture ever stutters, Orrery tells you which one is to blame: the PC, the network or the device.": "同一代显卡里，入门款和旗舰的编码速度差不多。网络和屏幕会各添一点延迟。万一画面卡了，Orrery 会告诉你，是电脑、网络还是设备拖了后腿。",
   "4K at 120 frames per second": "4K 120 帧",

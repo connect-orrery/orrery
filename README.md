@@ -71,7 +71,7 @@ No role can use the clipboard, transfer files or run server commands.
 
 ### How fast is it?
 
-Your graphics card encodes the picture in hardware, then sends it off to the screen. At 120 frames per second, each frame gets 8.3 ms. Encoding one in 4K takes about:
+Your graphics card encodes the picture in hardware, then sends it off to the screen. For 120 frames per second, each frame may take 8.3 ms at most. Encoding one in 4K really takes only about:
 
 | Graphics card | One 4K frame | Good for |
 | --- | --- | --- |

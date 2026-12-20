@@ -75,7 +75,7 @@
   "It's a touchpad and a keyboard, too. Allow it once on the PC, and the PC always shows who's in control.": "Ele também é touchpad e teclado. Permita uma vez no PC, que sempre mostra quem está no controle.",
   "The phone as a touchpad and keyboard": "O celular como touchpad e teclado",
   "How fast is it?": "Qual é a velocidade?",
-  "Your graphics card encodes the picture in hardware, then sends it off to the screen. At 120 frames per second, each frame gets 8.3 ms. Encoding one in 4K takes about:": "Sua placa de vídeo codifica a imagem por hardware e a envia para a tela. A 120 quadros por segundo, cada um tem 8,3 ms. Codificar um em 4K leva mais ou menos:",
+  "Your graphics card encodes the picture in hardware, then sends it off to the screen. For 120 frames per second, each frame may take 8.3 ms at most. Encoding one in 4K really takes only about:": "Sua placa de vídeo codifica a imagem por hardware e a envia para a tela. Para chegar a 120 quadros por segundo, cada um pode levar no máximo 8,3 ms. Na prática, codificar um em 4K leva só cerca de:",
   "RTX 40 series": "Série RTX 40",
   "4K at 120 frames per second": "4K a 120 quadros por segundo",
   "4K at 60 or 1440p at 120": "4K a 60 ou 1440p a 120",
