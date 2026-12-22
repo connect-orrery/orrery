@@ -118,3 +118,11 @@ Sunshine を自分で設定するのが好きで、画面が 1 つだけなら�
 ### すでに Sunshine、Apollo、Vibepollo を使っています。どうなりますか？
 
 そのまま残り、ペアリング済みのデバイスも残ります。これまでどおり使えます。
+
+### アンインストールするには？
+
+Windows の**設定 > アプリ**を開き、Orrery を削除します。ストリーミングエンジンへの変更も元に戻ります。エンジン本体の Vibepollo と Tailscale は PC に残り、追加したデバイスは引き続き接続できます。接続させたくない場合は、同じ画面で Vibepollo も削除してください。
+
+アドオンがテレビでアプリをオフにしている場合は、先に Orrery でオンに戻してください。
+
+Orrery なしで Vibepollo を使い続ける場合は、設定ページのログイン情報を新しくする必要があります。PowerShell を管理者として開き、**& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD** の NAME と PASSWORD を好きな名前とパスワードに置き換えて実行し、PC を再起動してください。

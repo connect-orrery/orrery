@@ -97,7 +97,7 @@ func (s *Server) LocalHandler() http.Handler {
 		mux.HandleFunc("POST /v1/tailscale/install", s.postTailscaleInstall)
 		mux.HandleFunc("POST /v1/tailscale/connect", s.postTailscaleConnect)
 	}
-	return mux
+	return finish(mux)
 }
 
 // RemoteHandler serves the panel and the API to tailnet peers. Requests must
@@ -124,7 +124,18 @@ func (s *Server) RemoteHandler(hosts []string) http.Handler {
 			}))
 		}
 	}
-	return checkHost(hosts, s.requireOwner(http.NewCrossOriginProtection().Handler(mux)))
+	return checkHost(hosts, s.requireOwner(http.NewCrossOriginProtection().Handler(finish(mux))))
+}
+
+// finish lets a change go on when whoever asked for it is gone. A phone that
+// loses its connection must not leave half of the devices unlocked.
+func finish(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			r = r.WithContext(context.WithoutCancel(r.Context()))
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) routes() *http.ServeMux {
@@ -181,7 +192,7 @@ func (s *Server) isOwner(ctx context.Context, addr string) bool {
 func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	in := s.Gather(r.Context())
 	st := s.state()
-	v := map[string]any{"tailnet": in.Tailnet, "locked": len(st.Locked) > 0, "usage": st.Usage, "settings": st.Settings.WithDefaults(), "remote": s.Remote(), "phoneAddress": phoneAddress(in.Tailnet, in.Config), "paused": s.paused.waiting(), "screen": in.Config.Screen(), "streaming": s.Sessions.streaming()}
+	v := map[string]any{"tailnet": in.Tailnet, "locked": st.Locked != nil, "usage": st.Usage, "settings": st.Settings.WithDefaults(), "remote": s.Remote(), "phoneAddress": phoneAddress(in.Tailnet, in.Config), "paused": s.paused.waiting(), "screen": in.Config.Screen(), "streaming": s.Sessions.streaming()}
 	if update := s.Updates.Status(); update != nil {
 		v["update"] = update
 	}

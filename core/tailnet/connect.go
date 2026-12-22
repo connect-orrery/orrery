@@ -27,9 +27,32 @@ func Connect(ctx context.Context) (signIn string, err error) {
 	if !ok {
 		return "", ErrNotInstalled
 	}
+	signIn, err = up(ctx, bin, "up", "--json", "--unattended")
+	if err != nil {
+		if args := everySetting(err.Error()); args != nil {
+			return up(ctx, bin, args...)
+		}
+	}
+	return signIn, err
+}
+
+// everySetting returns the arguments that Tailscale asks for, or nil. "tailscale
+// up" refuses to run unless it names every setting that somebody has changed, and
+// then says which command would.
+func everySetting(problem string) []string {
+	_, command, ok := strings.Cut(problem, "\ttailscale up ")
+	if !ok || strings.ContainsAny(command, "\"'\\") {
+		return nil
+	}
+	return append([]string{"up"}, strings.Fields(command)...)
+}
+
+// up runs Tailscale with args, until it is connected or names an address to sign
+// in at.
+func up(ctx context.Context, bin string, args ...string) (signIn string, err error) {
 	// The command goes on until the owner has signed in.
 	ctx, stop := context.WithTimeout(context.WithoutCancel(ctx), signInWait)
-	cmd := proc.Command(ctx, bin, "up", "--json")
+	cmd := proc.Command(ctx, bin, args...)
 	var problem strings.Builder
 	cmd.Stderr = &problem
 	out, err := cmd.StdoutPipe()
@@ -46,11 +69,7 @@ func Connect(ctx context.Context) (signIn string, err error) {
 	go func() {
 		defer stop()
 		readSignIn(out, answer)
-		err := cmd.Wait()
-		if err == nil {
-			SetUnattended(ctx) // a check tells the owner if this did not work
-		}
-		ended <- err
+		ended <- cmd.Wait()
 	}()
 	select {
 	case signIn = <-answer:

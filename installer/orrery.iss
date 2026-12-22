@@ -51,6 +51,18 @@ Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Name: "zh"; MessagesFile: "ChineseSimplified.isl"
 Name: "zh_tw"; MessagesFile: "ChineseTraditional.isl"
 
+; What stays has to be said before it is too late.
+[Messages]
+en.ConfirmUninstall=Remove Orrery from this PC?%n%nVibepollo, which does the streaming, stays on the PC, and so does Tailscale. Devices you added can still connect. If you don't want that, remove Vibepollo under Settings > Apps too.%n%nApps that an add-on turned off on a TV stay off. To bring them back, choose No and turn them on in Orrery first.
+de.ConfirmUninstall=Orrery von diesem PC entfernen?%n%nVibepollo, das für das Streaming sorgt, bleibt auf dem PC, ebenso Tailscale. Hinzugefügte Geräte können sich weiterhin verbinden. Wenn du das nicht willst, entferne auch Vibepollo unter Einstellungen > Apps.%n%nApps, die ein Add-on auf einem Fernseher abgeschaltet hat, bleiben aus. Wenn du sie zurückhaben willst, wähle Nein und schalte sie vorher in Orrery wieder ein.
+es.ConfirmUninstall=¿Quitar Orrery de este PC?%n%nVibepollo, que se encarga de la transmisión, se queda en el PC, igual que Tailscale. Los dispositivos que añadiste podrán seguir conectándose. Si no quieres eso, quita también Vibepollo en Configuración > Aplicaciones.%n%nLas aplicaciones que un complemento desactivó en una tele seguirán así. Si quieres recuperarlas, elige No y actívalas antes en Orrery.
+fr.ConfirmUninstall=Supprimer Orrery de ce PC ?%n%nVibepollo, qui assure le streaming, reste sur le PC, tout comme Tailscale. Les appareils ajoutés peuvent encore se connecter. Si vous ne le voulez pas, supprimez aussi Vibepollo dans Paramètres > Applications.%n%nLes applications qu’un module a désactivées sur une télé le restent. Pour les récupérer, choisissez Non et réactivez-les d’abord dans Orrery.
+ja.ConfirmUninstall=この PC から Orrery を削除しますか？%n%nストリーミングを担当する Vibepollo と Tailscale は PC に残り、追加したデバイスは引き続き接続できます。接続させたくない場合は、「設定 > アプリ」で Vibepollo も削除してください。%n%nアドオンがテレビでオフにしたアプリはオフのままです。使いたいアプリがあれば「いいえ」を選び、先に Orrery でオンに戻してください。
+ko.ConfirmUninstall=이 PC에서 Orrery를 제거할까요?%n%n스트리밍을 맡는 Vibepollo와 Tailscale은 PC에 남고, 추가한 기기는 계속 연결할 수 있습니다. 원하지 않으면 설정 > 앱에서 Vibepollo도 제거하세요.%n%n애드온이 TV에서 끈 앱은 꺼진 채로 남습니다. 다시 쓰고 싶으면 '아니요'를 선택하고 먼저 Orrery에서 켜 주세요.
+pt.ConfirmUninstall=Remover o Orrery deste PC?%n%nO Vibepollo, que faz a transmissão, continua no PC, assim como o Tailscale. Os dispositivos adicionados ainda podem se conectar. Se não quiser isso, remova também o Vibepollo em Configurações > Aplicativos.%n%nOs apps que um complemento desativou em uma TV continuam desativados. Para reativá-los, escolha Não e faça isso antes no Orrery.
+zh.ConfirmUninstall=要从这台电脑上卸载 Orrery 吗？%n%n负责串流的 Vibepollo 和 Tailscale 会留在电脑上，已添加的设备仍然可以连接。不想这样的话，请在「设置 > 应用」里把 Vibepollo 也卸载。%n%nAdd-on 在电视上停用的应用会保持停用。想恢复的话，请选「否」，先在 Orrery 里恢复它们。
+zh_tw.ConfirmUninstall=要從這台電腦解除安裝 Orrery 嗎？%n%n負責串流的 Vibepollo 和 Tailscale 會留在電腦上，已加入的裝置仍然可以連線。不想這樣的話，請在「設定 > 應用程式」裡把 Vibepollo 也解除安裝。%n%nAdd-on 在電視上停用的應用程式會維持停用。要恢復的話，請選「否」，先在 Orrery 裡恢復它們。
+
 [Files]
 Source: "{#Bin}\orrery.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Bin}\orrery-desktop.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -59,9 +71,19 @@ Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 [UninstallRun]
 Filename: "{app}\orrery.exe"; Parameters: "uninstall --yes"; Flags: runhidden; RunOnceId: "engine"
 
-; The window's browser data. What the owner saved goes with "uninstall".
+; What the owner saved goes with "uninstall". The folder "addons" stays if it says
+; how to undo what add-ons changed on a TV, for an Orrery that is installed again.
 [UninstallDelete]
-Type: filesandordirs; Name: "{localappdata}\Orrery"
+Type: filesandordirs; Name: "{localappdata}\Orrery\webview"
+Type: filesandordirs; Name: "{localappdata}\Orrery\tls"
+Type: filesandordirs; Name: "{localappdata}\Orrery\update"
+Type: files; Name: "{localappdata}\Orrery\*"
+Type: dirifempty; Name: "{localappdata}\Orrery\addons\android-tv\device-insight"
+Type: dirifempty; Name: "{localappdata}\Orrery\addons\android-tv\home-screen"
+Type: dirifempty; Name: "{localappdata}\Orrery\addons\android-tv\system-debloat"
+Type: dirifempty; Name: "{localappdata}\Orrery\addons\android-tv"
+Type: dirifempty; Name: "{localappdata}\Orrery\addons"
+Type: dirifempty; Name: "{localappdata}\Orrery"
 Type: filesandordirs; Name: "{app}\update"
 Type: filesandordirs; Name: "{app}\update-engine"
 Type: filesandordirs; Name: "{app}\restart-engine"

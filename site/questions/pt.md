@@ -118,3 +118,11 @@ Windows 10 ou 11 de 64 bits e uma placa de vídeo com codificador de vídeo, que
 ### Já uso Sunshine, Apollo ou Vibepollo. O que acontece com ele?
 
 O Orrery o mantém, com todos os dispositivos pareados. Você pode continuar usando como antes.
+
+### Como faço para desinstalar?
+
+No Windows, abra **Configurações > Aplicativos** e remova o Orrery. Isso também desfaz as mudanças dele no mecanismo de transmissão. O mecanismo em si, o Vibepollo, continua no PC, assim como o Tailscale. Os dispositivos adicionados ainda podem se conectar. Se não quiser isso, remova ali também o Vibepollo.
+
+Se um complemento desativou apps na sua TV, reative-os antes no Orrery.
+
+Se você continuar usando o Vibepollo sem o Orrery, a página de configurações dele precisa de um novo login. Abra o PowerShell como administrador, execute **& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD** com o nome e a senha que quiser e reinicie o PC.

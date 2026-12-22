@@ -3,7 +3,9 @@ package state
 import (
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestSaveLoad(t *testing.T) {
@@ -25,6 +27,40 @@ func TestSaveLoad(t *testing.T) {
 	if got.SchemaVersion != SchemaVersion || got.Engine == nil || got.Engine.Port != 47990 || string(got.Engine.Token) != "\x01\x02\x03" {
 		t.Fatalf("unexpected state: %+v", got)
 	}
+}
+
+// The service reads the file from several places while it saves.
+func TestSaveWhileReading(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.json")
+	want := State{Locked: []string{"tv"}}
+	if err := Save(path, want); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	var readers sync.WaitGroup
+	for range 3 {
+		readers.Go(func() {
+			for {
+				select {
+				case <-done:
+					return
+				case <-time.After(200 * time.Microsecond):
+				}
+				if st, err := Load(path); err != nil || len(st.Locked) != 1 {
+					t.Errorf("reading: %v, %v", st.Locked, err)
+					return
+				}
+			}
+		})
+	}
+	for range 300 {
+		if err := Save(path, want); err != nil {
+			t.Errorf("saving: %v", err)
+			break
+		}
+	}
+	close(done)
+	readers.Wait()
 }
 
 func TestLoadRejectsNewerSchema(t *testing.T) {

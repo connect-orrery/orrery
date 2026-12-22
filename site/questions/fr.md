@@ -118,3 +118,11 @@ Windows 10 ou 11 en 64 bits, et une carte graphique dotée d’un encodeur vidé
 ### J’utilise déjà Sunshine, Apollo ou Vibepollo. Que devient-il ?
 
 Orrery le conserve, avec tous les appareils associés. Vous pouvez continuer à l’utiliser comme avant.
+
+### Comment le désinstaller ?
+
+Dans Windows, ouvrez **Paramètres > Applications** et supprimez Orrery. Ses modifications du moteur de streaming sont alors annulées. Le moteur lui-même, Vibepollo, reste sur le PC, tout comme Tailscale. Les appareils ajoutés peuvent encore se connecter. Si vous ne le voulez pas, supprimez-y aussi Vibepollo.
+
+Si un module a désactivé des applications sur votre télé, réactivez-les d’abord dans Orrery.
+
+Si vous continuez à utiliser Vibepollo sans Orrery, sa page de réglages a besoin d’un nouvel identifiant. Ouvrez PowerShell en tant qu’administrateur, exécutez **& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD** avec le nom et le mot de passe de votre choix, puis redémarrez le PC.

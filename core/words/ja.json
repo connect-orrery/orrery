@@ -486,6 +486,7 @@
   "until {time}": "{time} まで",
   "Its time is up": "期限が切れました",
   "Its time was up {time}. It cannot connect.": "{time} に期限が切れました。接続できません。",
+  "It cannot connect.": "接続できません。",
   "Always.": "いつでも。",
   "Always": "いつでも",
   "Let it in again": "もう一度許可",

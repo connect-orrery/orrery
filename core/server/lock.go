@@ -45,6 +45,9 @@ func Lock(ctx context.Context, admin *engine.Admin, statePath string) (LockResul
 			res.Problems = append(res.Problems, fmt.Sprintf("%s is blocked, but its session could not be ended: %v", c.Name, err))
 		}
 	}
+	if st.Locked == nil && len(res.Problems) == 0 {
+		st.Locked = []string{} // there was nobody to block
+	}
 	// Nobody can come back to the desktop now, so the PC gets its screens back
 	// at once. The engine may not offer this, and the lock holds without it.
 	if running, err := admin.Running(ctx); err == nil && running.App == engine.DesktopApp {

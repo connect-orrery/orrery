@@ -486,6 +486,7 @@
   "until {time}": "到 {time} 為止",
   "Its time is up": "時間到了",
   "Its time was up {time}. It cannot connect.": "已在 {time} 到期，不能再連線。",
+  "It cannot connect.": "它不能連線。",
   "Always.": "一直可以。",
   "Always": "一直可以",
   "Let it in again": "重新允許",

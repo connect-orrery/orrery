@@ -169,7 +169,9 @@ type Run struct {
 	noTailscale bool
 	// windowsRestart means the engine's drivers need Windows to restart.
 	windowsRestart bool
-	observe        func(context.Context) (Host, error)
+	// guestsBlocked means uninstall has blocked the guests.
+	guestsBlocked bool
+	observe       func(context.Context) (Host, error)
 }
 
 // Options controls Execute.
@@ -550,7 +552,23 @@ func AllowMobileData(ctx context.Context) error {
 // UninstallPlan lists the steps that undo setup's engine changes. Tailscale
 // and the engine themselves stay installed.
 func UninstallPlan(h Host, r *Run) []Step {
-	var steps []Step
+	guests := slices.DeleteFunc(slices.Clone(h.State.Devices), func(d state.Device) bool { return d.Until == nil })
+	steps := []Step{{
+		// This comes first, while the engine runs. Nobody ends their access later.
+		ID: "guests.block", Title: "Block the guests whose access was to end",
+		Done: len(guests) == 0 || r.guestsBlocked,
+		apply: func(ctx context.Context) error {
+			r.guestsBlocked = true
+			// The rest has to go even if the engine does not answer.
+			if admin, err := h.State.EngineAdmin(); err == nil {
+				for _, d := range guests {
+					admin.SetEnabled(ctx, d.ID, false)
+					admin.Disconnect(ctx, d.ID)
+				}
+			}
+			return nil
+		},
+	}}
 	if !h.engineInstalled() {
 		// An engine that comes back would look for Orrery.
 		h.Config = h.Leftover
@@ -638,7 +656,7 @@ func UninstallPlan(h Host, r *Run) []Step {
 	steps = append(steps, Step{
 		ID: "state.remove", Title: "Delete Orrery's saved engine access",
 		Done:   errors.Is(statErr, os.ErrNotExist),
-		Detail: "The engine admin password Orrery set stays in place; set your own in Vibepollo's web UI.",
+		Detail: "The engine keeps the admin password that only Orrery knew. To set your own, run \"sunshine.exe --creds NAME PASSWORD\" in the engine's folder as an administrator, then restart the engine.",
 		apply: func(context.Context) error {
 			key := filepath.Join(filepath.Dir(h.StatePath), state.TVKeyFile)
 			if err := os.Remove(key); err != nil && !errors.Is(err, os.ErrNotExist) {

@@ -303,9 +303,13 @@ function go(next, replace) {
 
 addEventListener("popstate", ev => { place = ev.state || { page: "home" }; draw(); });
 
+// keepFocus draws a part of the page again and leaves the owner where they were:
+// what they had opened stays open, and what had the focus gets it back.
 function keepFocus(change) {
   const id = document.activeElement.dataset.id;
+  const opened = new Set([...document.querySelectorAll("details[open] > summary")].map(s => s.textContent));
   change();
+  for (const s of document.querySelectorAll("summary")) if (opened.has(s.textContent)) s.parentElement.open = true;
   if (!id || document.activeElement !== document.body) return;
   const again = [...document.querySelectorAll("[data-id]")].find(e => e.dataset.id === id);
   if (again) again.focus();
@@ -653,11 +657,15 @@ async function change(d, what, body) {
   return ok;
 }
 
+// blocked reports whether a device has to be let in again by itself.
+const blocked = d => ended(d) || !d.enabled && !status.locked;
+
 // untilRow says how long a device may connect.
 const untilRow = d => row(t("How long it can connect"),
   ended(d) ? fill("Its time was up {time}. It cannot connect.", { time: when(d.until) })
+    : blocked(d) ? t("It cannot connect.")
     : d.until ? cap(fill("until {time}", { time: when(d.until) })) + "." : t("Always."),
-  button(ended(d) ? "Let it in again" : "Change", "quiet", "until", () => chooseUntil(d)));
+  button(blocked(d) ? "Let it in again" : "Change", "quiet", "until", () => chooseUntil(d)));
 
 // chooseUntil sets when a device's access ends, such as a guest's.
 function chooseUntil(d) {

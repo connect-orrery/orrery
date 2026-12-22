@@ -486,6 +486,7 @@
   "until {time}": "até {time}",
   "Its time is up": "O tempo acabou",
   "Its time was up {time}. It cannot connect.": "O tempo acabou: {time}. Não pode se conectar.",
+  "It cannot connect.": "Ele não pode se conectar.",
   "Always.": "Sempre.",
   "Always": "Sempre",
   "Let it in again": "Permitir de novo",

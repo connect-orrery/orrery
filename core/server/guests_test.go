@@ -89,6 +89,15 @@ func TestGuest(t *testing.T) {
 		t.Fatal("the guest did not come back with the others")
 	}
 
+	// A device that was blocked by other means can come back too.
+	for _, c := range e.clients {
+		c["enabled"] = c["uuid"] != "u-phone"
+	}
+	until("null", http.StatusOK)
+	if !enabled("u-phone") {
+		t.Fatal("the owner could not let a blocked device in again")
+	}
+
 	// An engine that is down ends nothing and is no problem.
 	expire()
 	e.refuse = true

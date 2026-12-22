@@ -16,6 +16,13 @@ Also better:
 - When the PC doesn't answer, Orrery's page still opens on your phone and says what to do. Until now you only saw an error of your browser.
 - Tailscale signs a PC out after about six months, and then nobody can reach it from outside. Orrery tells you a month before.
 - After an update of the streaming engine, Orrery checks that it runs again.
+- When a phone lost its connection right after it asked for something, such as locking the PC, Orrery could stop halfway. It now finishes what it began.
+- A locked PC stays locked until you unlock it. Until now the lock ended when no device was left that it had blocked, for example after you removed the last one.
+- **Turn it on** and **Sign in** for Tailscale also work after you changed something in Tailscale itself.
+- Before you uninstall Orrery, it says what stays on the PC. It also ends the access of guests, and remembers which apps it turned off on a TV in case you install it again.
+- A blocked device can be let in again on its own page.
+- Explanations that you open on a page stay open.
+- An AI that is connected through MCP can use an add-on as soon as you allow it. Until now you had to restart the AI.
 - **Report a problem** now gives you the details that help us find it, without names or addresses.
 
 ## 0.6.0

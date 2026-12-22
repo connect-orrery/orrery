@@ -49,6 +49,8 @@ type response struct {
 type Server struct {
 	Service Service
 	Version string
+	// listed are the names of the tools that the client knows about.
+	listed []string
 }
 
 const maxLine = 4 << 20
@@ -75,8 +77,32 @@ func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 		if err := enc.Encode(resp); err != nil {
 			return err
 		}
+		if req.Method == "tools/call" && s.changed(ctx) {
+			if err := enc.Encode(map[string]string{"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}); err != nil {
+				return err
+			}
+		}
 	}
 	return lines.Err()
+}
+
+// changed reports whether the owner allowed or stopped an add-on since the client
+// asked for the tools. It is true once for each change.
+func (s *Server) changed(ctx context.Context) bool {
+	tools, err := s.tools(ctx)
+	if now := names(tools); err == nil && s.listed != nil && !slices.Equal(now, s.listed) {
+		s.listed = now
+		return true
+	}
+	return false
+}
+
+func names(tools []tool) []string {
+	out := []string{}
+	for _, t := range tools {
+		out = append(out, t.Name)
+	}
+	return out
 }
 
 func (s *Server) answer(ctx context.Context, req request) (any, *rpcError) {
@@ -92,7 +118,7 @@ func (s *Server) answer(ctx context.Context, req request) (any, *rpcError) {
 		}
 		return map[string]any{
 			"protocolVersion": version,
-			"capabilities":    map[string]any{"tools": map[string]any{}},
+			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": true}},
 			"serverInfo":      map[string]string{"name": "orrery", "version": s.Version},
 			"instructions":    instructions,
 		}, nil
@@ -103,6 +129,7 @@ func (s *Server) answer(ctx context.Context, req request) (any, *rpcError) {
 		if err != nil {
 			return nil, &rpcError{-32603, err.Error()}
 		}
+		s.listed = names(tools)
 		return map[string]any{"tools": tools}, nil
 	case "tools/call":
 		var p struct {

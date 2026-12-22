@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -187,7 +188,20 @@ func TestSetupAndUninstall(t *testing.T) {
 	t.Cleanup(gamestream.Close)
 	m.gamestreamPort = portOf(t, gamestream)
 
+	var blocked []string
 	admin := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/clients/update" && r.Header.Get("Authorization") == "Bearer scoped-token" {
+			var change struct {
+				UUID    string
+				Enabled bool
+			}
+			json.NewDecoder(r.Body).Decode(&change)
+			if !change.Enabled {
+				blocked = append(blocked, change.UUID)
+			}
+			fmt.Fprint(w, `{"status":true}`)
+			return
+		}
 		user, pass, ok := r.BasicAuth()
 		if !ok || user != AdminUser || pass != m.password || r.URL.Path != "/api/token" {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -255,8 +269,17 @@ func TestSetupAndUninstall(t *testing.T) {
 	}
 
 	m.autostart = true
+	h, _ = observe(ctx)
+	sunday := time.Now().Add(24 * time.Hour)
+	h.State.Devices = []state.Device{{ID: "tv", Name: "TV"}, {ID: "guest", Name: "Guest", Until: &sunday}}
+	if err := state.Save(h.StatePath, h.State); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Execute(ctx, &Run{Sys: m}, observe, UninstallPlan, Options{}); err != nil {
 		t.Fatalf("uninstall: %v", err)
+	}
+	if !slices.Equal(blocked, []string{"guest"}) {
+		t.Fatalf("uninstall blocked %q, although only the guest's access was to end", blocked)
 	}
 	h, _ = observe(ctx)
 	conf, _ = os.ReadFile(h.Config.Path)
@@ -280,8 +303,6 @@ func TestSetupAndUninstall(t *testing.T) {
 	}
 }
 
-// TestMobileDataPlan turns a host set up for use at home into one that phones on
-// mobile data can reach.
 // A phone can restart the engine even if setting it up fails, so what allows that
 // comes first.
 func TestPhoneJobsComeBeforeTheEngine(t *testing.T) {
@@ -295,6 +316,8 @@ func TestPhoneJobsComeBeforeTheEngine(t *testing.T) {
 	}
 }
 
+// TestMobileDataPlan turns a host set up for use at home into one that phones on
+// mobile data can reach.
 func TestMobileDataPlan(t *testing.T) {
 	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true}
 	gamestream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

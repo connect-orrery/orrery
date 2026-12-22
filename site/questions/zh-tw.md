@@ -118,3 +118,11 @@ Orrery 就是在它們的基礎上做的。Moonlight 是每塊螢幕上的應用
 ### 我已經在用 Sunshine、Apollo 或 Vibepollo，會怎麼樣？
 
 Orrery 會保留它，已配對的裝置也都還在，你可以照常使用。
+
+### 怎麼解除安裝？
+
+在 Windows 裡打開**設定 > 應用程式**，解除安裝 Orrery。它對串流引擎做的改動會一起復原。引擎本身，也就是 Vibepollo，還有 Tailscale，都會留在電腦上，已加入的裝置仍然可以連線。不想這樣的話，在同一個地方把 Vibepollo 也解除安裝。
+
+如果 Add-on 停用過電視上的應用程式，請先在 Orrery 裡恢復它們。
+
+如果不用 Orrery、只繼續用 Vibepollo，它的設定頁需要重新設定登入名稱和密碼。以系統管理員身分打開 PowerShell，把 **& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD** 裡的 NAME 和 PASSWORD 換成你想要的名稱和密碼再執行，然後重新啟動電腦。

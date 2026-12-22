@@ -80,6 +80,36 @@ func TestToolsCoverOnlyInstalledAddons(t *testing.T) {
 	}
 }
 
+// The owner may allow an add-on while the AI is already connected.
+func TestToldAboutNewTools(t *testing.T) {
+	allowed := ""
+	s := &Server{Service: func(_ context.Context, _, path string, _, result any) error {
+		if path == "/v1/addons" {
+			return json.Unmarshal([]byte(strings.Replace(addonsJSON, `["tv/clean"]`, "["+allowed+"]", 1)), result)
+		}
+		return json.Unmarshal([]byte("{}"), result)
+	}}
+	say := func(method string) string {
+		var out bytes.Buffer
+		if err := s.Serve(t.Context(), strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"`+method+`","params":{"name":"orrery_overview"}}`), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	const news = "notifications/tools/list_changed"
+	say("tools/list")
+	if out := say("tools/call"); strings.Contains(out, news) {
+		t.Errorf("nothing changed, but: %s", out)
+	}
+	allowed = `"tv/clean"`
+	if out := say("tools/call"); strings.Count(out, news) != 1 {
+		t.Errorf("after the owner allowed an add-on: %s", out)
+	}
+	if out := say("tools/call"); strings.Contains(out, news) {
+		t.Errorf("told twice: %s", out)
+	}
+}
+
 func TestCalls(t *testing.T) {
 	call := func(name, args string) string {
 		return fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":%q,"arguments":%s}}`, name, args)

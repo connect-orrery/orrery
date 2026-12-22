@@ -71,7 +71,7 @@ func (c *Control) stop() {
 // mayControl reports whether the owner lets a phone control this PC now.
 func (s *Server) mayControl() bool {
 	st := s.state()
-	return s.Control != nil && st.PhoneControl && st.Usage != state.UsageHome && len(st.Locked) == 0
+	return s.Control != nil && st.PhoneControl && st.Usage != state.UsageHome && st.Locked == nil
 }
 
 // setControl saves whether a phone may control this PC. Turning it off also

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/connect-orrery/orrery/core/engine"
 	"github.com/connect-orrery/orrery/core/state"
@@ -43,6 +44,68 @@ func (e *lockEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]bool{"status": true})
 	default:
 		w.WriteHeader(http.StatusNotFound)
+	}
+}
+
+// A phone may lose its connection right after it asked for the lock.
+func TestLockGoesOnWithoutThePhone(t *testing.T) {
+	s, _ := newDeviceServer(t)
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+	req := httptest.NewRequestWithContext(gone, "POST", "/v1/lock", nil)
+	req.Host, req.RemoteAddr = "host", "100.64.0.2:1000"
+	rec := httptest.NewRecorder()
+	s.RemoteHandler([]string{"host"}).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || len(s.state().Locked) != 2 {
+		t.Errorf("got %d, and these are locked: %q", rec.Code, s.state().Locked)
+	}
+}
+
+// Only the owner ends a lock, even when no locked device is left.
+func TestLockStays(t *testing.T) {
+	locked := func(s *Server) bool {
+		rec := httptest.NewRecorder()
+		s.LocalHandler().ServeHTTP(rec, httptest.NewRequest("GET", "/v1/status", nil))
+		var status struct{ Locked bool }
+		json.Unmarshal(rec.Body.Bytes(), &status)
+		return status.Locked
+	}
+	for name, then := range map[string]func(s *Server, e *fakeEngine){
+		"nothing": func(*Server, *fakeEngine) {},
+		"the last device is removed": func(s *Server, _ *fakeEngine) {
+			ask(t, s, "POST", "/v1/devices/u-tv/remove", "", http.StatusOK)
+			ask(t, s, "POST", "/v1/devices/u-phone/remove", "", http.StatusOK)
+		},
+		"the time of the last guest is up": func(s *Server, _ *fakeEngine) {
+			past := time.Now().Add(-time.Minute)
+			s.editState(func(st *state.State) error {
+				for i := range st.Devices {
+					st.Devices[i].Until = &past
+				}
+				return nil
+			})
+			s.endGuests(t.Context(), time.Now())
+		},
+	} {
+		s, e := newDeviceServer(t)
+		ask(t, s, "GET", "/v1/devices", "", http.StatusOK)
+		ask(t, s, "POST", "/v1/lock", "", http.StatusOK)
+		then(s, e)
+		if !locked(s) {
+			t.Errorf("%s: the PC is no longer locked", name)
+		}
+		ask(t, s, "POST", "/v1/unlock", "", http.StatusOK)
+		if locked(s) {
+			t.Errorf("%s: the PC cannot be unlocked", name)
+		}
+	}
+	s, e := newDeviceServer(t)
+	for _, c := range e.clients {
+		c["enabled"] = false
+	}
+	ask(t, s, "POST", "/v1/lock", "", http.StatusOK)
+	if !locked(s) {
+		t.Error("a PC whose devices are all blocked cannot be locked")
 	}
 }
 

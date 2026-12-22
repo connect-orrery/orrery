@@ -146,7 +146,8 @@ These are outside of what Orrery can enforce:
   with a screen lock.
 - The tailnet is as secure as its accounts. Use two-factor authentication.
 - The end of a guest's access is kept by Orrery while it runs. If Orrery is not
-  running at that time, the access ends as soon as it starts.
+  running at that time, the access ends as soon as it starts. Uninstalling
+  Orrery ends it right away.
 - A paired device keeps its role until it is removed. If one is lost, remove it
   or lock the PC.
 - Add-ons for Android TV use USB debugging, which the TV offers to its network

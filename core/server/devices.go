@@ -254,7 +254,7 @@ func (s *Server) postPair(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	if len(s.state().Locked) > 0 {
+	if s.state().Locked != nil {
 		writeError(w, http.StatusConflict, errors.New("unlock this PC before adding a device"))
 		return
 	}

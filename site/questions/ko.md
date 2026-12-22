@@ -118,3 +118,11 @@ Sunshine을 직접 설정하는 것이 즐겁고 화면이 하나뿐이라면 Or
 ### 이미 Sunshine, Apollo, Vibepollo를 쓰고 있습니다. 어떻게 되나요?
 
 Orrery가 그대로 두며, 페어링한 기기도 모두 남습니다. 지금까지처럼 쓸 수 있습니다.
+
+### 어떻게 제거하나요?
+
+Windows에서 **설정 > 앱**을 열고 Orrery를 제거하세요. 스트리밍 엔진에 적용한 변경도 함께 되돌립니다. 엔진인 Vibepollo와 Tailscale은 PC에 남고, 추가한 기기는 계속 연결할 수 있습니다. 원하지 않으면 같은 곳에서 Vibepollo도 제거하세요.
+
+애드온이 TV에서 앱을 껐다면 먼저 Orrery에서 다시 켜 주세요.
+
+Orrery 없이 Vibepollo를 계속 쓰려면 설정 페이지의 로그인을 새로 만들어야 합니다. PowerShell을 관리자 권한으로 열고 **& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD**에서 NAME과 PASSWORD를 원하는 이름과 비밀번호로 바꿔 실행한 다음 PC를 다시 시작하세요.

@@ -77,7 +77,8 @@ func (s *Server) endGuests(ctx context.Context, now time.Time) error {
 	})
 }
 
-// postUntil sets when a device's access ends, or lets it stay without a time.
+// postUntil sets when a device's access ends, or lets it stay without a time. It
+// lets a blocked device in again.
 func (s *Server) postUntil(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Until *time.Time `json:"until"`
@@ -96,12 +97,12 @@ func (s *Server) postUntil(w http.ResponseWriter, r *http.Request) {
 			if d == nil {
 				return errNoDevice
 			}
-			ended := d.Ended(now)
 			d.Until = req.Until
-			if !ended {
+			enabled := slices.ContainsFunc(clients, func(c engine.Client) bool { return c.UUID == id && c.Enabled })
+			if enabled || slices.Contains(st.Locked, id) {
 				return nil
 			}
-			if len(st.Locked) > 0 {
+			if st.Locked != nil {
 				// It comes back with the others.
 				st.Locked = append(st.Locked, id)
 				return nil

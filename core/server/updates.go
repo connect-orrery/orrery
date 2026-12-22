@@ -208,7 +208,7 @@ func (s *Server) startUpdate(w http.ResponseWriter, r *http.Request, work string
 		writeError(w, http.StatusConflict, err)
 		return
 	}
-	ctx := context.WithoutCancel(r.Context())
+	ctx := r.Context()
 	go func() { s.Updates.end(run(ctx)) }()
 	writeJSON(w, http.StatusAccepted, s.Updates.Status())
 }
@@ -243,7 +243,7 @@ func (s *Server) postPhoneUpdates(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, err)
 		return
 	}
-	ctx := context.WithoutCancel(r.Context())
+	ctx := r.Context()
 	go func() {
 		err := phone.Allow(ctx, req.On)
 		phone.look()

@@ -84,7 +84,15 @@ func (t *TV) Save(v any) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(t.Journal+".tmp", data, 0o600); err != nil {
+	f, err := os.OpenFile(t.Journal+".tmp", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync() // a power cut must not leave an empty file
+	}
+	if err := errors.Join(err, f.Close()); err != nil {
 		return err
 	}
 	return os.Rename(t.Journal+".tmp", t.Journal)

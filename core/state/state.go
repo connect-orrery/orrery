@@ -93,8 +93,9 @@ type State struct {
 	// the key was unset.
 	PreviousWebUIOrigin *string `json:"previousWebUIOrigin,omitempty"`
 	// Locked lists the clients that lock disabled, so unlock re-enables
-	// exactly those.
-	Locked []string `json:"locked,omitempty"`
+	// exactly those. The PC is locked until it is nil: an empty list is a lock
+	// whose devices are gone.
+	Locked []string `json:"locked,omitzero"`
 	// Devices are the paired devices, with what the engine does not know
 	// about them.
 	Devices []Device `json:"devices,omitempty"`
@@ -131,7 +132,8 @@ func Path() (string, error) {
 
 // Load reads the state file at path. A missing file yields an empty State.
 func Load(path string) (State, error) {
-	data, err := os.ReadFile(path)
+	var data []byte
+	err := patiently(func() (err error) { data, err = os.ReadFile(path); return err })
 	if errors.Is(err, os.ErrNotExist) {
 		return State{SchemaVersion: SchemaVersion}, nil
 	}
@@ -174,7 +176,19 @@ func Save(path string, s State) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	return patiently(func() error { return os.Rename(tmp.Name(), path) })
+}
+
+// patiently repeats do for a moment while it fails, because Windows does not let
+// one program read a file while another replaces it.
+func patiently(do func() error) error {
+	for tries := 0; ; tries++ {
+		err := do()
+		if err == nil || errors.Is(err, os.ErrNotExist) || tries == 50 {
+			return err
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
 
 // ErrNoEngineAccess means setup has not saved engine access yet.
