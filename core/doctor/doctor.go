@@ -65,6 +65,9 @@ type Input struct {
 	Config                    engine.Config
 	ConfigErr                 error
 	Usage                     state.Usage
+	// Unattended is whether Tailscale also connects while nobody is signed in
+	// to this host, or nil if that is not known. Only Examine finds out.
+	Unattended *bool
 	// SleepAfter is when the host goes to sleep by itself; zero is never.
 	SleepAfter time.Duration
 	// KeepAwake says that Orrery keeps the host from doing so.
@@ -126,6 +129,16 @@ func tailnetChecks(in Input) []Check {
 			"HTTPS certificates are off in your tailnet, so your phone cannot open this panel.",
 			"Turn on HTTPS Certificates at {url}", "url", tailnet.DNSSettingsURL))
 	}
+	switch on := in.Unattended; {
+	case on == nil:
+	case *on:
+		checks = append(checks, newCheck("tailscale.unattended", OK,
+			"This PC also connects to the tailnet after a restart, before anybody signs in to Windows.", ""))
+	default:
+		checks = append(checks, newCheck("tailscale.unattended", Warn,
+			"After a restart, this PC can't be reached from outside until somebody signs in to Windows here.",
+			"Run: tailscale set --unattended"))
+	}
 	return checks
 }
 
@@ -167,7 +180,19 @@ func webUICheck(in Input) Check {
 	}
 }
 
-// Gather probes this host for everything the checks look at.
+// Examine runs every check on this host. It also returns what they looked at.
+func Examine(ctx context.Context) (Input, []Check) {
+	in := Gather(ctx)
+	if in.Tailnet.Running() {
+		if on, ok := tailnet.Unattended(ctx); ok {
+			in.Unattended = &on
+		}
+	}
+	return in, Evaluate(in)
+}
+
+// Gather probes this host for what the checks look at. It is called every few
+// seconds, so it leaves out what only Examine needs.
 func Gather(ctx context.Context) Input {
 	var in Input
 	in.Tailnet, in.TailnetErr = tailnet.Query(ctx)

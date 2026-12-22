@@ -34,6 +34,10 @@ func testServer() *Server {
 		Gather: func(context.Context) doctor.Input {
 			return doctor.Input{Tailnet: tailnet.Status{Installed: true, BackendState: "Running"}, EngineErr: errors.New("down")}
 		},
+		Examine: func(context.Context) (doctor.Input, []doctor.Check) {
+			in := doctor.Input{Tailnet: tailnet.Status{Installed: true, BackendState: "Running"}, EngineErr: errors.New("down")}
+			return in, doctor.Evaluate(in)
+		},
 		Admin: func() (*engine.Admin, error) { return nil, state.ErrNoEngineAccess },
 		Whois: func(_ context.Context, addr string) (tailnet.Identity, error) {
 			id, ok := identities[addr]
@@ -108,7 +112,7 @@ func TestRemotePanelPage(t *testing.T) {
 
 func TestLocalOnlyRoutes(t *testing.T) {
 	h := testServer().RemoteHandler([]string{"host"})
-	for path, want := range map[string]int{"/v1/events": http.StatusNotFound, "/v1/usage": http.StatusNotFound, "/v1/engine/start": http.StatusNotFound} {
+	for path, want := range map[string]int{"/v1/events": http.StatusNotFound, "/v1/usage": http.StatusNotFound, "/v1/engine/restart": http.StatusNotFound} {
 		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{}`))
 		req.Host, req.RemoteAddr = "host", "100.64.0.2:1000"
 		rec := httptest.NewRecorder()

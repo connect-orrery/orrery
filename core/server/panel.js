@@ -361,7 +361,7 @@ function home() {
   if (status.locked) {
     out.push(hero(t("Locked"), t("No device can connect to this PC until you unlock it."), button("Unlock", "", "lock", () => setLock(false))));
   } else if (!status.engine) {
-    out.push(hero(t("Streaming is not working"), t(engineText()),
+    out.push(hero(t("Streaming is not working"), engineText(),
       startButton(), button("See what's wrong", "quiet", "problems", () => go({ page: "status" }))));
   } else {
     const lock = press("btn danger", "lock", askLock, el("span", "long", t("Disconnect all and lock")), el("span", "short", t("Lock")));
@@ -388,33 +388,48 @@ function home() {
   return out;
 }
 
-// engineWait is until when the engine gets to start.
-let engineWait = 0;
+// mayRepair says that this page may restart and update the engine: at this PC,
+// where Windows asks the owner, or on a phone once this PC has allowed that.
+const mayRepair = () => onHost || !!(status.update && status.update.phone);
 
-const engineText = () => Date.now() < engineWait ? say("Starting. If Windows asks for permission, choose Yes.") : say("The streaming engine on this PC is not running.");
+const restarting = () => status.restart || {};
 
-// startButton starts the engine. Only someone at this PC can allow that.
-function startButton() {
-  if (!onHost) return null;
-  const b = button("Start it", "", "start engine", startEngine);
-  b.disabled = Date.now() < engineWait;
+const engineText = () => restarting().working ? t(onHost ? "Starting. If Windows asks for permission, choose Yes." : "Starting. This can take a minute.")
+  : (restarting().error ? sentence(restarting().error) + " " : "") + t("The streaming engine on this PC is not running.");
+
+// startButton starts an engine that has stopped.
+const startButton = () => mayRepair() ? restartButton("Start it", "", restartEngine) : null;
+
+function restartButton(text, cls, act) {
+  const b = button(text, cls, "restart engine", act);
+  b.disabled = !!restarting().working;
   return b;
 }
 
-async function startEngine() {
+// restartSection starts an engine again that runs but no longer does its work.
+function restartSection() {
+  if (!mayRepair() || !status.engine && !restarting().working) return [];
+  const { working, error } = restarting();
+  const r = row(t("Restart streaming"), working ? engineText() : error ? sentence(error)
+    : t("Helps when a device can't connect or shows no picture. It takes less than a minute."),
+  restartButton("Restart", "quiet", () => ask(t("Restart streaming?"), t("Devices that are streaming now are disconnected."), say("Restart"), restartEngine)));
+  if (error && !working) r.querySelector(".sub").classList.add("fail");
+  return [el("h2", "", t("Streaming engine")), el("div", "card", r)];
+}
+
+async function restartEngine() {
   try {
-    await post("/v1/engine/start");
+    await post("/v1/engine/restart");
   } catch (e) {
     tell(t("That did not work"), sentence(e.message));
     return;
   }
-  engineWait = Date.now() + 60000;
-  draw();
-  while (Date.now() < engineWait && !status.engine) {
-    await new Promise(r => setTimeout(r, 1500));
+  do {
     await load();
-  }
-  engineWait = 0;
+    draw();
+    await new Promise(r => setTimeout(r, 1500));
+  } while (restarting().working && !offline);
+  await load();
   if (place.page === "status") return loadStatusPage();
   draw();
 }
@@ -717,7 +732,7 @@ function add() {
   if (step === 5) {
     return wizard(5, t("Connected"), t("Go back to Moonlight and choose Desktop. You will see this PC."),
       [el("div", "card", row(t("How to leave the stream"), t(leaving[adding.type])), adding.type === "phone" ? touchHelp(false) : null),
-        adding.type === "phone" && onHost ? el("div", "card", manageRow()) : null, doneCard(), guestCard(), sleepNote()],
+        adding.type === "phone" && onHost ? el("div", "card", manageRow()) : null, doneCard(), guestCard(), sleepNote(), adding.away ? restartNote() : null],
       [button("Add another", "quiet", "wizard again", startAdding), button("Done", "", "wizard done", () => go({ page: "home" }))]);
   }
   return wizard(1, t("What do you want to add?"), "", [el("div", "stack", ...Object.entries(types).map(([type, [name, text]]) =>
@@ -809,6 +824,19 @@ function sleepNote() {
   const c = (checks || []).find(c => c.id === "host.sleep" && c.level !== "ok");
   return c ? el("div", "card notice", row(fill(c.summaryText, c.args || {}), t(awakeText), awakeButton())) : null;
 }
+
+// restartNote warns that a restart cuts this PC off from outside.
+function restartNote() {
+  const c = (checks || []).find(c => c.id === "tailscale.unattended" && c.level !== "ok");
+  return c ? el("div", "card notice", row(t(c.summaryText), t(unattendedText), unattendedButton())) : null;
+}
+
+const unattendedText = say("Windows restarts by itself for updates, often at night. Tailscale can connect without anybody signing in.");
+
+const unattendedButton = () => button("Turn it on", "", "unattended", async () => {
+  await post("/v1/tailscale/unattended").catch(e => tell(t("That did not work"), sentence(e.message)));
+  await loadStatusPage();
+});
 
 const awakeText = say("Orrery can keep it awake. Its screens still turn off, and on battery it sleeps as usual.");
 
@@ -1185,10 +1213,11 @@ function statusPage() {
     "engine.mobile-data": [mobileDataText(), onHost ? mobileDataControl : null],
     "tailscale.installed": [t("Devices away from home connect through it."), onHost ? tailscaleControl : () => link("tailscale")],
     "tailscale.connected": [t("Devices away from home connect through it."), onHost && (status.tailnet || {}).installed ? tailscaleControl : null],
+    "tailscale.unattended": [t(unattendedText), unattendedButton],
   };
   const view = c => {
     const [text, offer] = c.level !== "ok" && remedies[c.id] || [c.fixText ? fill(c.fixText, c.args || {}) : ""];
-    return el("div", "row", el("div", "", el("div", "", c.id === "engine.reachable" && offer ? t(engineText()) : fill(c.summaryText, c.args || {})), text ? el("div", "sub", text) : null),
+    return el("div", offer ? "row two" : "row", el("div", "", el("div", "", c.id === "engine.reachable" && offer ? engineText() : fill(c.summaryText, c.args || {})), text ? el("div", "sub", text) : null),
       offer ? offer() : null,
       el("span", "tick small" + (c.level === "ok" ? "" : " bad"), c.level === "ok" ? "✓" : "!"));
   };
@@ -1203,6 +1232,7 @@ function statusPage() {
     bad.length ? el("div", "card", ...bad.map(view)) : null,
     bad.length ? el("div", "space") : null,
     good.length ? el("div", "card", el("details", "", el("summary", "", t("See what was checked")), ...good.map(view))) : null,
+    ...restartSection(),
     el("h2", "", t("Recent use")),
     el("div", "card", ...((sessions || []).length
       ? sessions.map(s => row(names.get(s.client) || s.name || t("A device"),
@@ -1303,9 +1333,19 @@ function settings() {
     el("h2", "", t("About")),
     el("div", "card",
       row(t("Versions and updates"), "Orrery " + (saved.version || "?") + updatesReady(), button("Open", "quiet", "software", () => go({ page: "software" }))),
-      row(t("Report a problem"), t("On GitHub, where everyone can read it."), outside("issues"))),
+      row(t("Report a problem"), t("On GitHub, where everyone can read it."), button("Open", "quiet", "report", openReport))),
     starLine(),
   ];
+}
+
+// openReport gives the owner what others need to find a problem, ready to paste.
+function openReport() {
+  let text = "", error = "";
+  openSheet(t("Report a problem"), () => [error ? el("p", "fail", sentence(error)) : !text ? el("p", "", t("Checking…")) : steps([
+    [t("Copy this. It says what this PC runs and what Orrery checked, without names or addresses."), [copyBox(text)]],
+    [t("Open the form on GitHub, say what happened and paste it there. Everyone can read it."), [outside("report", "Open the form")]],
+  ])]);
+  get("/v1/report").then(r => { text = r.text; }, e => { error = e.message; }).then(drawSheet);
 }
 
 /* The phone as this PC's touchpad and keyboard */
@@ -1555,7 +1595,7 @@ function controlSetting() {
 function updateSetting() {
   const u = status && status.update;
   if (!u || u.phone === undefined) return null;
-  const label = say("Update Orrery from your phone");
+  const label = say("Updates and repairs from your phone");
   const b = onHost ? toggle("phone update", label, u.phone, async on => {
     settingsError = await post("/v1/update/phone", { on }).then(() => "", e => e.message);
     do {
@@ -1569,8 +1609,8 @@ function updateSetting() {
   }) : null;
   if (b) b.disabled = !!u.working;
   return row(t(label), t(u.working === "asking" ? updateWork.asking
-    : !onHost ? (u.phone ? say("On. Updates appear on the Devices page.") : say("Off. Only Orrery on the PC can turn it on."))
-      : u.phone ? say("Orrery then closes and opens again by itself. Nobody has to be at the PC.")
+    : !onHost ? (u.phone ? say("On. Updates appear on the Devices page, and the Status page can restart streaming.") : say("Off. Only Orrery on the PC can turn it on."))
+      : u.phone ? say("The phone can update Orrery and the streaming engine, and restart streaming. Nobody has to be at the PC.")
         : say("So that you don't have to be at the PC for it. Windows asks for permission when you turn this on.")), b);
 }
 
@@ -1662,7 +1702,7 @@ async function followUpdate() {
   const failure = status.update && status.update.error;
   updating = "";
   draw();
-  tell(t("That did not work"), sentence(failure || say("the update did not finish. Try again, or update at the PC")));
+  tell(t("That did not work"), sentence(failure || say("this did not finish. Try again, or do it at the PC")));
 }
 
 const updateWork = {
@@ -1744,12 +1784,13 @@ function softwarePage() {
 
 // softwareRow shows a program Orrery works with, and offers its update.
 function softwareRow(id, name) {
-  const p = software[id] || {}, busy = Object.values(software).some(x => x.working);
+  const p = software[id] || {}, busy = Object.values(software).some(x => x.working) || !!restarting().working;
+  const here = onHost || id === "engine" && mayRepair();
   const about = () => {
     if (!p.version) return t(id === "engine" ? "Not found on this PC. Run OrrerySetup again." : "Not installed. You only need it away from home.");
     const now = versionText(p.version) + (p.next ? " → " + p.next : "") + " · ";
     if (p.next) {
-      return now + t(!onHost ? say("Update it at the PC, because Windows asks for permission there.")
+      return now + t(!here ? say("Update it at the PC, because Windows asks for permission there.")
         : status.streaming ? say("A device is streaming. Update when it is done.")
           : id === "engine" ? say("Streaming stops for a few minutes. Your devices and settings stay.") : say("Devices away from home lose the connection for a moment."));
     }
@@ -1759,10 +1800,10 @@ function softwareRow(id, name) {
     }
     return (status.tailnet || {}).backendState === "Running" ? now + t("This is the newest version.") : versionText(p.version);
   };
-  const text = p.working ? t("Updating. This can take a few minutes. If Windows asks for permission, choose Yes.")
+  const text = p.working ? t(onHost ? "Updating. This can take a few minutes. If Windows asks for permission, choose Yes." : "Updating. This can take a few minutes.")
     : p.restart ? t("Restart this PC to finish the update.")
       : p.error ? sentence(p.error) : about();
-  const update = p.next && onHost ? button("Update", "", "update " + id, async () => {
+  const update = p.next && here ? button("Update", "", "update " + id, async () => {
     try {
       await post("/v1/software/" + id + "/update");
     } catch (e) {
@@ -1859,6 +1900,7 @@ function awaySteps(type) {
     ]),
     el("p", "", t("From then on there is nothing to switch. Away from home, Tailscale has to be on.")),
     sleepNote(),
+    restartNote(),
     type === "phone" ? el("p", "sub", t(streamFails)) : null,
     type !== "phone" ? null : el("p", "sub", t("On an iPhone, turn on VPN On Demand in the Tailscale app's settings so it connects by itself.")),
   ];

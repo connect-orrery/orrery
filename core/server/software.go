@@ -18,8 +18,9 @@ import (
 const (
 	softwareEngine    = "engine"
 	softwareTailscale = "tailscale"
-	// mobileData is not a program, but it must not change the engine during an update either.
-	mobileData = "mobile data"
+	// These are not programs, but they must not touch the engine during an update either.
+	mobileData    = "mobile data"
+	engineRestart = "restart"
 )
 
 var (
@@ -58,6 +59,9 @@ type Software struct {
 	InstallTailscale func(context.Context) error
 	Connect          func(context.Context) (signIn string, err error)
 	Open             func(address string) error
+	// StayConnected keeps Tailscale connected while nobody is signed in to
+	// Windows.
+	StayConnected func(context.Context) error
 	// AllowMobileData lets phones on mobile data reach the engine.
 	AllowMobileData func(context.Context) error
 
@@ -78,6 +82,7 @@ func NewSoftware() *Software {
 		InstallTailscale: tailnet.Install,
 		Connect:          tailnet.Connect,
 		Open:             proc.OpenURL,
+		StayConnected:    tailnet.SetUnattended,
 		AllowMobileData:  setup.AllowMobileData,
 	}
 	if source, ok := setup.OfficialEngines(); ok {
@@ -142,9 +147,13 @@ func (s *Server) getSoftware(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) postSoftwareUpdate(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+	s.updateSoftware(w, r, id, s.Software.Update[id])
+}
+
+// updateSoftware updates a program with run.
+func (s *Server) updateSoftware(w http.ResponseWriter, r *http.Request, id string, run func(context.Context, setup.Release) error) {
 	engine := s.engine()
 	next := softwareIn(s.Gather(r.Context()), engine)[id].Next
-	run := s.Software.Update[id]
 	switch {
 	case run == nil || next == "":
 		writeError(w, http.StatusConflict, errNoUpdate)
@@ -164,6 +173,28 @@ func (s *Server) postSoftwareUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 		s.Software.end(id, err)
 	}()
+	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+}
+
+// postRestartEngine starts the engine, or starts it again. Windows asks the owner
+// unless they have allowed this for their phone.
+func (s *Server) postRestartEngine(w http.ResponseWriter, r *http.Request) {
+	run := s.RestartEngine
+	if u := s.Updates; u != nil && u.Phone != nil && u.Phone.on.Load() {
+		run = u.Phone.RestartEngine
+	}
+	s.restartEngine(w, r, run)
+}
+
+// restartEngine restarts the engine with run. How that goes is part of the
+// status. Streams end, which is what the owner may want when one hangs.
+func (s *Server) restartEngine(w http.ResponseWriter, r *http.Request, run func(context.Context) error) {
+	if !s.Software.begin(engineRestart) {
+		writeError(w, http.StatusConflict, errUpdateBusy)
+		return
+	}
+	ctx := context.WithoutCancel(r.Context())
+	go func() { s.Software.end(engineRestart, run(ctx)) }()
 	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
 }
 
@@ -204,15 +235,23 @@ func (s *Server) postTailscaleConnect(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"signIn": address != ""})
 }
 
+// postUnattended keeps this PC reachable after a restart. A phone may ask for it
+// too, because the owner may think of it only when they are away.
+func (s *Server) postUnattended(w http.ResponseWriter, r *http.Request) {
+	if err := s.Software.StayConnected(r.Context()); err != nil {
+		writeError(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 // mobileDataStatus is what there is to do before phones on mobile data can reach
 // the engine, or nil.
 func (s *Server) mobileDataStatus(in doctor.Input) *SoftwareStatus {
 	if s.Software == nil || !in.MobileDataOff() {
 		return nil
 	}
-	s.Software.mu.Lock()
-	defer s.Software.mu.Unlock()
-	job := s.Software.jobs[mobileData]
+	job := s.Software.job(mobileData)
 	return &job
 }
 
@@ -232,6 +271,13 @@ func (s *Server) postMobileData(w http.ResponseWriter, r *http.Request) {
 	ctx := context.WithoutCancel(r.Context())
 	go func() { s.Software.end(mobileData, s.Software.AllowMobileData(ctx)) }()
 	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+}
+
+// job says how the last work on a program went, or that it goes on.
+func (p *Software) job(id string) SoftwareStatus {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.jobs[id]
 }
 
 // begin claims Software for the update of a program.

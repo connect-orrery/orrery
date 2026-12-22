@@ -32,6 +32,14 @@ func TestParseStatusNeedsLogin(t *testing.T) {
 	}
 }
 
+func TestParseUnattended(t *testing.T) {
+	for out, want := range map[string][2]bool{"true\r\n": {true, true}, "false\n": {false, true}, "": {}, "unknown setting": {}} {
+		if on, ok := parseUnattended(out); on != want[0] || ok != want[1] {
+			t.Errorf("%q: %v %v", out, on, ok)
+		}
+	}
+}
+
 func TestParseStatusInvalid(t *testing.T) {
 	if _, err := parseStatus([]byte("not json")); err == nil {
 		t.Fatal("expected an error for invalid JSON")

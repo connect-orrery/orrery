@@ -167,9 +167,24 @@ func TestStartingEngine(t *testing.T) {
 
 	// Devices that stay away are gone.
 	e.clients = nil
-	s.noClients.since = time.Now().Add(-2 * time.Minute)
+	s.noClients.since, s.noClients.last = time.Now().Add(-2*time.Minute), time.Now()
 	if got = ask(t, s, "GET", "/v1/devices", "", http.StatusOK); len(got) != 0 {
 		t.Fatalf("devices that are gone: %+v", got)
+	}
+}
+
+// TestSilence keeps a look at an engine that starts from counting as hours of
+// silence at the next start.
+func TestSilence(t *testing.T) {
+	start := time.Now()
+	var n silence
+	for _, c := range []struct {
+		after time.Duration
+		want  bool
+	}{{0, false}, {3 * time.Hour, false}, {3*time.Hour + 25*time.Second, false}, {3*time.Hour + 50*time.Second, false}, {3*time.Hour + 65*time.Second, true}} {
+		if got := n.long(start.Add(c.after)); got != c.want {
+			t.Errorf("after %s: %v", c.after, got)
+		}
 	}
 }
 

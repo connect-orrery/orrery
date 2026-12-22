@@ -1,0 +1,29 @@
+{
+  "id": "android-tv/home-screen",
+  "api": 1,
+  "name": "Calm home screen",
+  "description": "Replaces a TV's home screen with one without ads, guided by your AI, and can bring the old one back.",
+  "targets": ["android-tv"],
+  "needs": ["adb"],
+  "guide": "GUIDE.md",
+  "prompt": "Help me give my TV \"{device}\" a calmer home screen with Orrery.",
+  "commands": {
+    "look": { "title": "See which home screens the TV has" },
+    "store": {
+      "title": "Open an app's store page on the TV",
+      "writes": true,
+      "args": {
+        "app": { "type": "string", "description": "Package name of the app to show in the Play Store.", "required": true }
+      }
+    },
+    "switch": {
+      "title": "Use another home screen",
+      "writes": true,
+      "args": {
+        "app": { "type": "string", "description": "Package name of an installed home screen, as look lists it.", "required": true }
+      }
+    },
+    "insist": { "title": "Turn the old home screen off", "writes": true },
+    "undo": { "title": "Bring the old home screen back", "writes": true }
+  }
+}

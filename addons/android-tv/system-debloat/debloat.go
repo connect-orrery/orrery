@@ -6,17 +6,14 @@ package systemdebloat
 import (
 	"context"
 	_ "embed"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/connect-orrery/orrery/drivers/adb"
+	"github.com/connect-orrery/orrery/addons/android-tv/tv"
 	"github.com/connect-orrery/orrery/sdk"
 )
 
@@ -30,18 +27,16 @@ var (
 
 // Handlers are the add-on's commands.
 var Handlers = map[string]sdk.Handler{
-	"status":  withTV((*tv).status),
-	"verify":  withTV((*tv).verify),
-	"disable": withTV((*tv).disable),
-	"restore": withTV((*tv).restore),
+	"status":  tv.Handler(status),
+	"verify":  tv.Handler(verify),
+	"disable": tv.Handler(disable),
+	"restore": tv.Handler(restore),
 }
 
 const (
 	maxBatch  = 10
 	moonlight = "com.limelight"
 )
-
-var packageName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$`)
 
 // protected lists packages a TV does not work properly without. A name ending
 // in a dot covers everything under it.
@@ -72,46 +67,8 @@ func isProtected(name string) bool {
 	})
 }
 
-// tv is the device being worked on.
-type tv struct {
-	shell    func(ctx context.Context, command string) (string, error)
-	journal  string
-	progress func(string)
-}
-
-func withTV(do func(*tv, context.Context, []string) (any, error)) sdk.Handler {
-	return func(ctx context.Context, req sdk.Request, progress func(string)) (any, error) {
-		if req.Device == nil || req.Device.Address == "" {
-			return nil, errors.New("no device address was given")
-		}
-		var args struct {
-			Packages []string `json:"packages"`
-		}
-		if len(req.Args) > 0 {
-			if err := json.Unmarshal(req.Args, &args); err != nil {
-				return nil, err
-			}
-		}
-		progress("Connecting to " + req.Device.Name)
-		d, err := adb.Connect(ctx, req.Device.Address, func() {
-			progress("Accept the debugging prompt on " + req.Device.Name)
-		})
-		if err != nil {
-			return nil, err
-		}
-		defer d.Close()
-		// The serial number, unlike the address, stays with the TV.
-		serial, err := d.Shell(ctx, "getprop ro.serialno")
-		if err != nil {
-			return nil, err
-		}
-		serial = regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(serial, "")
-		if serial == "" {
-			return nil, errors.New("the TV did not give its serial number, so changes could not be undone later")
-		}
-		t := &tv{shell: d.Shell, journal: filepath.Join(req.DataDir, serial+".json"), progress: progress}
-		return do(t, ctx, args.Packages)
-	}
+type args struct {
+	Packages []string `json:"packages"`
 }
 
 // journalEntry is an app this add-on turned off.
@@ -120,50 +77,13 @@ type journalEntry struct {
 	Time    time.Time `json:"time"`
 }
 
-func (t *tv) load() ([]journalEntry, error) {
-	data, err := os.ReadFile(t.journal)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var entries []journalEntry
-	return entries, json.Unmarshal(data, &entries)
-}
-
-func (t *tv) save(entries []journalEntry) error {
-	data, err := json.MarshalIndent(entries, "", "  ")
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(t.journal+".tmp", data, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(t.journal+".tmp", t.journal)
-}
-
-func (t *tv) packages(ctx context.Context, flag string) (map[string]bool, error) {
-	out, err := t.shell(ctx, "pm list packages "+flag)
-	if err != nil {
-		return nil, err
-	}
-	names := map[string]bool{}
-	for line := range strings.Lines(out) {
-		if name, ok := strings.CutPrefix(strings.TrimSpace(line), "package:"); ok {
-			names[name] = true
-		}
-	}
-	return names, nil
-}
-
 // status lists the apps this add-on turned off, oldest first.
-func (t *tv) status(ctx context.Context, _ []string) (any, error) {
-	entries, err := t.load()
-	if err != nil {
+func status(t *tv.TV, ctx context.Context, _ args) (any, error) {
+	var entries []journalEntry
+	if err := t.Load(&entries); err != nil {
 		return nil, err
 	}
-	off, err := t.packages(ctx, "-d")
+	off, err := t.Packages(ctx, "-d")
 	if err != nil {
 		return nil, err
 	}
@@ -180,10 +100,7 @@ func (t *tv) status(ctx context.Context, _ []string) (any, error) {
 	return map[string]any{"turnedOff": rows}, nil
 }
 
-var (
-	homeActivity = regexp.MustCompile(`(?m)^([\w.]+)/\S+\s*$`)
-	component    = regexp.MustCompile(`([A-Za-z][\w]*(?:\.\w+)+)/`)
-)
+var component = regexp.MustCompile(`([A-Za-z][\w]*(?:\.\w+)+)/`)
 
 // Health is what must keep working on the TV.
 type Health struct {
@@ -194,28 +111,27 @@ type Health struct {
 	Problems  []string `json:"problems,omitempty"`
 }
 
-func (t *tv) health(ctx context.Context) (Health, error) {
+func health(t *tv.TV, ctx context.Context) (Health, error) {
 	h := Health{Moonlight: "not installed"}
-	out, err := t.shell(ctx, "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME")
+	home, err := t.Home(ctx)
 	if err != nil {
 		return h, err
 	}
-	if m := homeActivity.FindStringSubmatch(strings.ReplaceAll(out, "\r", "")); m != nil && m[1] != "android" {
-		h.Launcher = m[1]
-	} else {
+	if h.Launcher = tv.App(home); home == "" {
 		h.Problems = append(h.Problems, "no home screen")
 	}
-	if out, err = t.shell(ctx, "settings get secure default_input_method"); err != nil {
+	out, err := t.Shell(ctx, "settings get secure default_input_method")
+	if err != nil {
 		return h, err
 	}
 	if m := component.FindStringSubmatch(out); m != nil {
 		h.Keyboard = m[1]
 	}
-	all, err := t.packages(ctx, "")
+	all, err := t.Packages(ctx, "")
 	if err != nil {
 		return h, err
 	}
-	off, err := t.packages(ctx, "-d")
+	off, err := t.Packages(ctx, "-d")
 	if err != nil {
 		return h, err
 	}
@@ -233,15 +149,16 @@ func (t *tv) health(ctx context.Context) (Health, error) {
 	return h, nil
 }
 
-func (t *tv) verify(ctx context.Context, _ []string) (any, error) { return t.health(ctx) }
+func verify(t *tv.TV, ctx context.Context, _ args) (any, error) { return health(t, ctx) }
 
 // disable turns off a batch of apps and puts the batch back when the TV is not
 // healthy afterwards.
-func (t *tv) disable(ctx context.Context, packages []string) (any, error) {
+func disable(t *tv.TV, ctx context.Context, a args) (any, error) {
+	packages := a.Packages
 	if len(packages) == 0 || len(packages) > maxBatch {
 		return nil, fmt.Errorf("turn off between 1 and %d apps at a time", maxBatch)
 	}
-	before, err := t.health(ctx)
+	before, err := health(t, ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +166,7 @@ func (t *tv) disable(ctx context.Context, packages []string) (any, error) {
 		return nil, fmt.Errorf("the TV already has a problem (%s), so nothing was changed", strings.Join(before.Problems, ", "))
 	}
 	// TV inputs, such as the HDMI ports, are ordinary apps on many models.
-	out, err := t.shell(ctx, "dumpsys tv_input")
+	out, err := t.Shell(ctx, "dumpsys tv_input")
 	if err != nil {
 		return nil, err
 	}
@@ -257,18 +174,18 @@ func (t *tv) disable(ctx context.Context, packages []string) (any, error) {
 	for _, m := range component.FindAllStringSubmatch(out, -1) {
 		inUse[m[1]] = "a TV input"
 	}
-	all, err := t.packages(ctx, "")
+	all, err := t.Packages(ctx, "")
 	if err != nil {
 		return nil, err
 	}
-	off, err := t.packages(ctx, "-d")
+	off, err := t.Packages(ctx, "-d")
 	if err != nil {
 		return nil, err
 	}
 	var batch []string
 	for _, p := range packages {
 		switch {
-		case !packageName.MatchString(p):
+		case !tv.PackageName.MatchString(p):
 			return nil, fmt.Errorf("%q is not a package name; nothing was changed", p)
 		case isProtected(p):
 			return nil, fmt.Errorf("%s is protected because the TV needs it; nothing was changed", p)
@@ -283,8 +200,8 @@ func (t *tv) disable(ctx context.Context, packages []string) (any, error) {
 
 	// The journal is written first, so that an interrupted batch can still
 	// be undone.
-	entries, err := t.load()
-	if err != nil {
+	var entries []journalEntry
+	if err := t.Load(&entries); err != nil {
 		return nil, err
 	}
 	for _, p := range batch {
@@ -292,23 +209,22 @@ func (t *tv) disable(ctx context.Context, packages []string) (any, error) {
 			entries = append(entries, journalEntry{Package: p, Time: time.Now().UTC()})
 		}
 	}
-	if err := t.save(entries); err != nil {
+	if err := t.Save(entries); err != nil {
 		return nil, fmt.Errorf("nothing was changed, because the undo record could not be saved: %w", err)
 	}
 	var failed error
 	for _, p := range batch {
-		t.progress("Turning off " + p)
-		if out, err := t.shell(ctx, "pm disable-user --user 0 "+p); err != nil || !strings.Contains(out, "disabled") {
-			failed = fmt.Errorf("the TV refused to turn off %s", p)
+		t.Progress("Turning off " + p)
+		if failed = t.Off(ctx, p); failed != nil {
 			break
 		}
 	}
-	after, err := t.health(ctx)
+	after, err := health(t, ctx)
 	if failed == nil && err == nil && !after.OK {
 		failed = fmt.Errorf("the TV was not healthy afterwards (%s)", strings.Join(after.Problems, ", "))
 	}
 	if failed = errors.Join(failed, err); failed != nil {
-		if _, err := t.restore(context.WithoutCancel(ctx), batch); err != nil {
+		if _, err := restore(t, context.WithoutCancel(ctx), args{batch}); err != nil {
 			return nil, fmt.Errorf("%w. Turning the batch back on also failed: %w", failed, err)
 		}
 		return nil, fmt.Errorf("%w. The whole batch was turned back on", failed)
@@ -318,9 +234,10 @@ func (t *tv) disable(ctx context.Context, packages []string) (any, error) {
 
 // restore turns apps back on: the named ones, or all this add-on turned off.
 // It never touches an app it did not turn off.
-func (t *tv) restore(ctx context.Context, packages []string) (any, error) {
-	entries, err := t.load()
-	if err != nil {
+func restore(t *tv.TV, ctx context.Context, a args) (any, error) {
+	packages := a.Packages
+	var entries []journalEntry
+	if err := t.Load(&entries); err != nil {
 		return nil, err
 	}
 	for _, p := range packages {
@@ -336,15 +253,15 @@ func (t *tv) restore(ctx context.Context, packages []string) (any, error) {
 			left = append(left, e)
 			continue
 		}
-		t.progress("Turning on " + e.Package)
-		if out, err := t.shell(ctx, "pm enable --user 0 "+e.Package); err != nil || !strings.Contains(out, "enabled") {
+		t.Progress("Turning on " + e.Package)
+		if t.On(ctx, e.Package) != nil {
 			failed = append(failed, e.Package)
 			left = append(left, e)
 			continue
 		}
 		restored = append(restored, e.Package)
 	}
-	if err := t.save(left); err != nil {
+	if err := t.Save(left); err != nil {
 		return nil, err
 	}
 	if len(failed) > 0 {

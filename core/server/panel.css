@@ -151,7 +151,8 @@ dialog::backdrop { background: rgb(0 0 0 / 0.5); }
   .hero h1 { font-size: 30px; line-height: 38px; }
   .hero .btn { padding: 9px 12px; font-size: 14px; }
   /* A device's name needs the width, so its button goes below. */
-  .hero:has(> .pic) { flex-wrap: wrap; }
+  .hero:has(> .pic), .hero:has(.btn + .btn) { flex-wrap: wrap; }
+  .hero:has(.btn + .btn) > .actions { margin-left: 0; }
   .hero:has(> .pic) > .pic + div { flex: 1; min-width: 0; }
   .hero:has(> .pic) > .actions, .hero:has(> .pic) > .actions .btn { width: 100%; }
   .long { display: none; }
@@ -159,6 +160,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.5); }
   button.device .chip { grid-column: 2; justify-self: start; }
   button.add { min-height: 92px; padding: 14px; }
   .tool > .row, .row.two, .until { flex-wrap: wrap; }
+  .row.two > .tick { margin-left: auto; }
   .until .field { flex-basis: 100%; }
   .tool > .row > :first-child, .row.two > :first-child { flex-basis: 100%; }
   .pin input { flex: 1; width: auto; min-width: 0; }

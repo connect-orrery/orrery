@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/connect-orrery/orrery/core/doctor"
+	"github.com/connect-orrery/orrery/core/setup"
 	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/update"
 )
@@ -99,8 +101,15 @@ func TestUpdateFromPhone(t *testing.T) {
 			}
 			return answer
 		},
-		Start: func(context.Context) error { started <- true; return update.ErrNotFinished },
+		Update:        func(context.Context) error { started <- true; return update.ErrNotFinished },
+		RestartEngine: func(context.Context) error { started <- true; return nil },
+		UpdateEngine:  func(context.Context) error { started <- true; return update.ErrOffline },
 	}
+	s.Software = &Software{list: setup.EngineList{}}
+	s.Gather = func(context.Context) doctor.Input {
+		return doctor.Input{EngineName: setup.EngineName, EngineVersion: "0.0.1"}
+	}
+	s.RestartEngine = func(context.Context) error { return update.ErrRefused }
 	s.Updates = &Updates{Phone: phone, found: &update.Release{Version: "1.1.0"}}
 	call := func(h http.Handler, path, body string) int {
 		req := httptest.NewRequest("POST", path, strings.NewReader(body))
@@ -108,14 +117,21 @@ func TestUpdateFromPhone(t *testing.T) {
 		req.Host, req.RemoteAddr = "host", "100.64.0.2:1000"
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
-		for end := time.Now().Add(5 * time.Second); s.Updates.Status().Working != "" && time.Now().Before(end); {
+		for end := time.Now().Add(5 * time.Second); (s.Updates.Status().Working != "" || s.Software.job(engineRestart).Working || s.Software.job(softwareEngine).Working) && time.Now().Before(end); {
 			time.Sleep(time.Millisecond)
 		}
 		return rec.Code
 	}
 	here, there := s.LocalHandler(), s.RemoteHandler([]string{"host"})
-	if code := call(there, "/v1/update/install", ""); code != http.StatusForbidden {
-		t.Errorf("a phone could update before it was allowed: %d", code)
+	jobs := []string{"/v1/update/install", "/v1/engine/restart", "/v1/software/engine/update"}
+	for _, path := range jobs {
+		if code := call(there, path, ""); code != http.StatusForbidden {
+			t.Errorf("a phone could use %s before it was allowed: %d", path, code)
+		}
+	}
+	// At the PC, Windows asks instead.
+	if call(here, "/v1/engine/restart", ""); s.Software.job(engineRestart).Error != update.ErrRefused.Error() {
+		t.Errorf("after a refusal at the PC: %+v", s.Software.job(engineRestart))
 	}
 	if code := call(there, "/v1/update/phone", `{"on":true}`); code < 400 || allowed {
 		t.Errorf("a phone could allow itself to update: %d", code)
@@ -130,8 +146,14 @@ func TestUpdateFromPhone(t *testing.T) {
 		t.Fatalf("allowing: %d", code)
 	}
 	s.Sessions.list = []Session{{Client: "u-tv"}}
-	if code := call(there, "/v1/update/install", ""); code != http.StatusConflict {
-		t.Errorf("updating during a stream: %d", code)
+	for _, path := range []string{"/v1/update/install", "/v1/software/engine/update"} {
+		if code := call(there, path, ""); code != http.StatusConflict {
+			t.Errorf("%s during a stream: %d", path, code)
+		}
+	}
+	// A stream that hangs is a reason to restart the engine.
+	if code := call(there, "/v1/engine/restart", ""); code != http.StatusAccepted || !<-started {
+		t.Errorf("restarting the engine during a stream: %d", code)
 	}
 	s.Sessions.list = nil
 	if code := call(there, "/v1/update/install", ""); code != http.StatusAccepted || !<-started {
@@ -140,8 +162,20 @@ func TestUpdateFromPhone(t *testing.T) {
 	if st := s.Updates.Status(); st.Error != update.ErrNotFinished.Error() {
 		t.Errorf("after a failure: %+v", st)
 	}
+	if code := call(there, "/v1/software/engine/update", ""); code != http.StatusAccepted || !<-started || s.Software.job(softwareEngine).Error != update.ErrOffline.Error() {
+		t.Errorf("updating the engine: %d, %+v", code, s.Software.job(softwareEngine))
+	}
+	if code := call(there, "/v1/software/tailscale/update", ""); code < 400 {
+		t.Errorf("a phone could update Tailscale, which it is connected through: %d", code)
+	}
+	// Once allowed, nobody is asked at the PC either.
+	if call(here, "/v1/engine/restart", ""); s.Software.job(engineRestart).Error != "" || !<-started {
+		t.Errorf("restarting at the PC: %+v", s.Software.job(engineRestart))
+	}
 	call(here, "/v1/update/phone", `{"on":false}`)
-	if code := call(there, "/v1/update/install", ""); code != http.StatusForbidden {
-		t.Errorf("a phone could update after it was forbidden: %d", code)
+	for _, path := range jobs {
+		if code := call(there, path, ""); code != http.StatusForbidden {
+			t.Errorf("a phone could use %s after it was forbidden: %d", path, code)
+		}
 	}
 }

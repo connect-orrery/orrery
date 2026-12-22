@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/connect-orrery/orrery/core/engine"
+	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/update"
 )
 
@@ -48,6 +50,97 @@ func UpdateEngine(ctx context.Context, r Release) error {
 	defer os.Remove(installer)
 	return update.RunChecked(ctx, installer, r.SHA256, "/qn /norestart")
 }
+
+// installEngine downloads r and installs it, for which the process needs
+// administrator rights. It returns update.ErrRestart if Windows has to restart
+// afterwards. While Windows is busy with another installation it waits, and it
+// stops when already says that the engine is there.
+func installEngine(ctx context.Context, sys System, r Release, already func() bool) error {
+	installer, err := download(ctx, r, os.TempDir())
+	if err != nil {
+		return err
+	}
+	defer os.Remove(installer)
+	held, err := update.Hold(installer, r.SHA256)
+	if err != nil {
+		return err
+	}
+	defer held.Close()
+	for deadline := time.Now().Add(busyWait); ; {
+		err := sys.Exec(ctx, installer, "/qn", "/norestart")
+		var exit interface{ ExitCode() int }
+		if !errors.As(err, &exit) {
+			return err
+		}
+		switch known := update.ExitError(exit.ExitCode()); {
+		case known == update.ErrRestart:
+			return known
+		case known != update.ErrBusy:
+			return err
+		case time.Now().After(deadline):
+			return known
+		}
+		if err := update.WaitForWindows(ctx, deadline); err != nil {
+			return err
+		}
+		if already() {
+			return nil
+		}
+	}
+}
+
+// UpdateEngineNow is the work of update.UpdateEngineJob: it updates the engine to
+// the newest version that Orrery, whose own version it is given, works with.
+func UpdateEngineNow(ctx context.Context, orrery string) error {
+	list := EngineList{}
+	if source, ok := OfficialEngines(); ok {
+		var err error
+		if list, err = source.Read(ctx); err != nil {
+			return err
+		}
+	}
+	early := false
+	if path, err := state.Path(); err == nil {
+		st, _ := state.Load(path)
+		early = st.Settings.EarlyEngine
+	}
+	cfg, err := engine.FindConfig()
+	if err != nil {
+		return err
+	}
+	next := list.Best(orrery, early)
+	if name, version := engine.Installed(cfg); name != EngineName || !update.Later(next.Version, version) {
+		return update.ErrNothingNewer
+	}
+	err = installEngine(ctx, OS{}, next, func() bool { return false })
+	if network := new(url.Error); errors.As(err, &network) {
+		return update.ErrOffline
+	}
+	return err
+}
+
+// ErrEngineDown means the engine did not come back after a restart.
+var ErrEngineDown = errors.New("the streaming engine did not start. Restart this PC")
+
+// RestartEngineNow is the work of update.RestartEngineJob: it starts the engine,
+// or starts it again if it runs.
+func RestartEngineNow(ctx context.Context) error {
+	service := engineService(ctx, OS{})
+	if service == "" {
+		return errNoEngine
+	}
+	OS{}.Exec(ctx, "net", "stop", service) // fails when it does not run
+	if err := (OS{}).Exec(ctx, "net", "start", service); err != nil {
+		return ErrEngineDown
+	}
+	cfg, _ := engine.FindConfig()
+	if waitForEngine(ctx, cfg.Port()) != nil {
+		return ErrEngineDown
+	}
+	return nil
+}
+
+var errNoEngine = errors.New("no streaming engine was found on this PC. Run OrrerySetup again")
 
 const maxInstallerSize = 512 << 20
 

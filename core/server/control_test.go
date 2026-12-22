@@ -27,8 +27,13 @@ type fakeInput struct {
 	err      error
 }
 
-func (f *fakeInput) Do(e input.Event) error { f.did <- e; return f.err }
-func (f *fakeInput) Release()               { f.released <- true }
+func (f *fakeInput) Do(e input.Event) error {
+	err := f.err // a test may change it once it has received e
+	f.did <- e
+	return err
+}
+
+func (f *fakeInput) Release() { f.released <- true }
 
 type controlFixture struct {
 	*testing.T

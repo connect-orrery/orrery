@@ -52,21 +52,42 @@ This is off until the owner turns it on at the PC. A phone cannot turn it on.
   and it does not work while Orrery itself has administrator rights.
 - Locking the PC in Orrery ends it. What is typed is not logged.
 
-## Updates from a phone
+## Updates and repairs from a phone
 
 This is off until the owner turns it on at the PC, where Windows asks for
 permission. A phone cannot turn it on.
 
-- Windows then keeps a task named "Orrery Update" that has administrator rights.
-  Only an administrator can change it.
-- The task takes no input. It downloads the newest release by itself, checks its
-  signature, and installs it only if it is newer than the one on the PC. The
-  installer lies in a folder that only an administrator can write to.
-- Devices of the owner's Tailscale account can start it from Orrery's page. So
+- Windows then keeps three tasks that have administrator rights: "Orrery Update",
+  "Orrery Streaming Update" and "Orrery Streaming Restart". Only an administrator
+  can change them.
+- The tasks take no input. Each does one thing:
+  - The first downloads Orrery's newest release by itself, checks its signature,
+    and installs it only if it is newer than the one on the PC.
+  - The second does the same with the streaming engine. The versions come from a
+    list that Orrery's maker signs, and the installer must have the listed hash.
+  - The third stops the engine's service and starts it again.
+- The installers and the tasks' results lie in folders that only an administrator
+  can write to. The tasks ignore the environment variables of the Windows user.
+- Devices of the owner's Tailscale account can start them from Orrery's page. So
   can programs that run as the same Windows user. The most that either achieves
-  is an up-to-date Orrery.
+  is up-to-date software and an interrupted stream.
 - Orrery itself opens again without administrator rights.
-- Turning it off or uninstalling Orrery removes the task.
+- Turning it off or uninstalling Orrery removes the tasks. An owner who allowed
+  updates from a phone in an earlier version allowed what new versions bring, so
+  an update of Orrery adds the tasks that are missing.
+
+## After a restart
+
+Tailscale connects only while somebody is signed in to Windows, unless it runs
+unattended. Orrery turns that on when it signs the PC in to Tailscale, and
+otherwise offers it. The PC is then in the owner's tailnet at the Windows sign-in
+screen too. It still asks for the Windows password there.
+
+## Reports of problems
+
+**Report a problem** shows the owner a text to copy. Orrery does not send it. It
+holds versions, graphics cards, and the results of Orrery's checks. Names,
+addresses and paths are left out: only values from a fixed list are filled in.
 
 ## Credentials and data
 

@@ -9,7 +9,6 @@ import (
 	"github.com/connect-orrery/orrery/core/addonhost"
 	"github.com/connect-orrery/orrery/core/doctor"
 	"github.com/connect-orrery/orrery/core/engine"
-	"github.com/connect-orrery/orrery/core/setup"
 	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/tailnet"
 	"github.com/connect-orrery/orrery/core/update"
@@ -41,25 +40,27 @@ func RunHost(ctx context.Context, logger *log.Logger, version string, autostart 
 	}
 	remote := newRemotePanel(logger)
 	remote.srv = &Server{
-		Gather:       doctor.Gather,
-		Admin:        openAdmin,
-		Whois:        tailnet.Whois,
-		Route:        tailnet.StreamRoute,
-		Owners:       func() []string { return Owners(loadState(), remote.tailnet()) },
-		StatePath:    state.Path,
-		Remote:       remote.Status,
-		UsageChanged: remote.Wake,
-		StartEngine:  setup.StartEngine,
-		Sessions:     OpenSessions(filepath.Join(dataDir, "sessions.json")),
-		Addons:       addons,
-		Control:      control,
-		Software:     NewSoftware(),
-		Autostart:    autostart,
-		Version:      version,
+		Gather:        doctor.Gather,
+		Examine:       doctor.Examine,
+		Admin:         openAdmin,
+		Whois:         tailnet.Whois,
+		Route:         tailnet.StreamRoute,
+		Owners:        func() []string { return Owners(loadState(), remote.tailnet()) },
+		StatePath:     state.Path,
+		Remote:        remote.Status,
+		UsageChanged:  remote.Wake,
+		RestartEngine: update.RestartEngineJob.StartHere,
+		Sessions:      OpenSessions(filepath.Join(dataDir, "sessions.json")),
+		Addons:        addons,
+		Control:       control,
+		Software:      NewSoftware(),
+		Autostart:     autostart,
+		Version:       version,
 	}
 	if source, ok := update.Official(); ok {
 		remote.srv.Updates = &Updates{Source: source, Dir: filepath.Join(dataDir, "update"), Install: update.Install,
-			Phone: &PhoneUpdates{Allowed: update.UnattendedAllowed, Allow: update.AllowUnattended, Start: update.StartUnattended}}
+			Phone: &PhoneUpdates{Allowed: update.UnattendedAllowed, Allow: update.AllowUnattended,
+				Update: update.UpdateJob.Start, UpdateEngine: update.UpdateEngineJob.Start, RestartEngine: update.RestartEngineJob.Start}}
 		go remote.srv.Updates.Phone.look()
 	}
 	logger.Printf("local API on %s", sock)

@@ -57,7 +57,7 @@ var (
 	// ErrBusy means Windows is installing something else.
 	ErrBusy = errors.New("Windows is busy with another installation. Try again in a few minutes")
 	// ErrRefused means the owner did not let the installer start.
-	ErrRefused = errors.New("Windows did not get permission, so nothing was installed")
+	ErrRefused = errors.New("Windows did not get permission, so nothing was changed")
 )
 
 // Exit codes of Windows Installer.

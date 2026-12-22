@@ -90,8 +90,9 @@ type Host struct {
 	StartMenuLink string
 	// FirewallRule reports whether firewallRule exists.
 	FirewallRule bool
-	// UnattendedUpdates reports whether the owner's phone may update Orrery.
-	UnattendedUpdates bool
+	// Unattended reports whether the owner's phone may start jobs that need
+	// administrator rights, and UnattendedComplete whether each has its task.
+	Unattended, UnattendedComplete bool
 }
 
 func (h Host) engineInstalled() bool { return h.Config.Path != "" }
@@ -114,7 +115,8 @@ func Observe(ctx context.Context, sys System) (Host, error) {
 	h.AdminPort = h.Config.Port() + 1
 	h.Service = engineService(ctx, sys)
 	h.FirewallRule = sys.Exec(ctx, "netsh", "advfirewall", "firewall", "show", "rule", "name="+firewallRule) == nil
-	h.UnattendedUpdates = update.UnattendedAllowed()
+	h.Unattended = update.UnattendedAllowed()
+	h.UnattendedComplete = h.Unattended && update.UnattendedComplete()
 	if h.Exe, err = os.Executable(); err != nil {
 		return h, err
 	}
@@ -301,40 +303,15 @@ func SetupPlan(h Host, r *Run) []Step {
 		Detail:   fmt.Sprintf("Downloads %s and checks its SHA-256 before running it silently.", EngineRelease.URL),
 		elevated: true,
 		apply: func(ctx context.Context) error {
-			installer, err := download(ctx, EngineRelease, os.TempDir())
-			if err != nil {
-				return err
+			// A setup that was interrupted may have left this very installer
+			// running.
+			already := func() bool { return engineService(ctx, r.Sys) != "" }
+			err := installEngine(ctx, r.Sys, EngineRelease, already)
+			if errors.Is(err, update.ErrRestart) {
+				r.windowsRestart = true
+				return nil
 			}
-			defer os.Remove(installer)
-			held, err := update.Hold(installer, EngineRelease.SHA256)
-			if err != nil {
-				return err
-			}
-			defer held.Close()
-			for deadline := time.Now().Add(busyWait); ; {
-				err := r.Sys.Exec(ctx, installer, "/qn", "/norestart")
-				var exit interface{ ExitCode() int }
-				if !errors.As(err, &exit) {
-					return err
-				}
-				switch known := update.ExitError(exit.ExitCode()); {
-				case known == update.ErrRestart:
-					r.windowsRestart = true
-					return nil
-				case known != update.ErrBusy:
-					return err
-				case time.Now().After(deadline):
-					return known
-				}
-				if err := update.WaitForWindows(ctx, deadline); err != nil {
-					return err
-				}
-				// A setup that was interrupted may have left this very installer
-				// running.
-				if engineService(ctx, r.Sys) != "" {
-					return nil
-				}
-			}
+			return err
 		},
 	}, Step{
 		// A new engine writes its settings when it first starts.
@@ -460,6 +437,12 @@ func SetupPlan(h Host, r *Run) []Step {
 			h.State.Engine.ScopesVersion = engine.ScopesVersion
 			return state.Save(h.StatePath, h.State)
 		},
+	})
+	steps = append(steps, Step{
+		// Whoever lets a phone update Orrery trusts what a new version does.
+		ID: "update.jobs", Title: "Let the owner's phone start what this version can do",
+		Done: !h.Unattended || h.UnattendedComplete, elevated: true,
+		apply: func(ctx context.Context) error { return update.SetUnattended(ctx, true) },
 	})
 	if h.DesktopExe != "" {
 		steps = append(steps, Step{
@@ -631,7 +614,7 @@ func UninstallPlan(h Host, r *Run) []Step {
 	})
 	steps = append(steps, Step{
 		ID: "update.unattended", Title: "Stop updates from a phone",
-		Done: !h.UnattendedUpdates, elevated: true,
+		Done: !h.Unattended, elevated: true,
 		apply: func(ctx context.Context) error { return update.SetUnattended(ctx, false) },
 	})
 	if h.StartMenuLink != "" && fileExists(h.StartMenuLink) {
@@ -766,10 +749,10 @@ var errNotStarted = errors.New("The streaming engine is installed but has not st
 // settingsWait is how long a new engine has to write its settings.
 var settingsWait = 90 * time.Second
 
-// waitForSettings waits until the installed engine has written its settings.
 // busyWait is how long setup waits for another installation to finish.
 const busyWait = 10 * time.Minute
 
+// waitForSettings waits until the installed engine has written its settings.
 func waitForSettings(ctx context.Context, observe func(context.Context) (Host, error)) error {
 	deadline := time.Now().Add(settingsWait)
 	for {

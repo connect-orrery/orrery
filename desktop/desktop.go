@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 
 	"github.com/connect-orrery/orrery/core/proc"
+	"github.com/connect-orrery/orrery/core/setup"
 	"github.com/connect-orrery/orrery/core/update"
 	"github.com/connect-orrery/orrery/core/words"
 )
@@ -22,8 +23,9 @@ var version string
 // Run shows what the first argument names and returns the process's exit code.
 // Without one it opens the panel, with the tray icon if that is missing;
 // "background" only shows the icon, and "add" opens the panel to add a device.
-// "install" sets this PC up, and "panel" is the panel window itself. "update" is
-// for the task that updates Orrery from a phone, and "reopen" for the installer.
+// "install" sets this PC up, and "panel" is the panel window itself. The commands
+// of the jobs in package update are for their tasks, and "reopen" is for the
+// installer.
 func Run(v string, args []string) int {
 	version = v
 	arg := func(i int) string {
@@ -35,8 +37,12 @@ func Run(v string, args []string) int {
 	var err error
 	// These have administrator rights, so they stay away from the owner's files.
 	switch arg(0) {
-	case update.UnattendedCommand:
-		err = update.RunUnattended(v)
+	case update.UpdateJob.Command:
+		err = update.UpdateJob.Run(func(ctx context.Context, dir string) error { return update.InstallNewest(ctx, v, dir) })
+	case update.RestartEngineJob.Command:
+		err = update.RestartEngineJob.Run(func(ctx context.Context, _ string) error { return setup.RestartEngineNow(ctx) })
+	case update.UpdateEngineJob.Command:
+		err = update.UpdateEngineJob.Run(func(ctx context.Context, _ string) error { return setup.UpdateEngineNow(ctx, v) })
 	case "reopen":
 		err = reopen(arg(1))
 	default:

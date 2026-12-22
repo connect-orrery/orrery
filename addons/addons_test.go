@@ -5,7 +5,28 @@ import (
 	"testing"
 
 	"github.com/connect-orrery/orrery/core/addonhost"
+	"github.com/connect-orrery/orrery/core/words"
 )
+
+func TestAddonsAreTranslated(t *testing.T) {
+	installed, err := Installed("orrery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range installed {
+		texts := []string{a.Manifest.Name, a.Manifest.Description, a.Manifest.Prompt}
+		for _, c := range a.Manifest.Commands {
+			texts = append(texts, c.Title)
+		}
+		for _, text := range texts {
+			for _, l := range words.Languages() {
+				if text != "" && l.Code != "en" && words.Translate(l.Code, text) == text {
+					t.Errorf("%s: not translated: %q", l.Code, text)
+				}
+			}
+		}
+	}
+}
 
 func TestAddonsMatchTheirManifests(t *testing.T) {
 	installed, err := Installed("orrery")

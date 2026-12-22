@@ -9,6 +9,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/connect-orrery/orrery/addons/android-tv/tv"
+	"github.com/connect-orrery/orrery/addons/android-tv/tv/tvtest"
 )
 
 // fakeTV answers the shell commands the add-on sends.
@@ -57,40 +60,41 @@ func (f *fakeTV) shell(_ context.Context, command string) (string, error) {
 	return "", fmt.Errorf("unexpected command %q", command)
 }
 
-func newTV(t *testing.T) (*tv, *fakeTV) {
+func newTV(t *testing.T) (*tv.TV, *fakeTV) {
 	f := &fakeTV{installed: map[string]bool{}, off: map[string]bool{"com.example.already": true}}
 	for _, p := range []string{"com.example.home", "com.example.keyboard", "com.example.hdmi", "com.example.already",
 		"com.example.ads", "com.example.shop", "com.example.core", "com.limelight", "com.android.systemui"} {
 		f.installed[p] = true
 	}
-	return &tv{shell: f.shell, journal: filepath.Join(t.TempDir(), "tv.json"), progress: func(string) {}}, f
+	return &tv.TV{Shell: f.shell, Journal: filepath.Join(t.TempDir(), "tv.json"), Progress: func(string) {}}, f
 }
 
 func (f *fakeTV) offNames() string { return strings.Join(slices.Sorted(maps.Keys(f.off)), " ") }
 
 func TestDisableAndRestore(t *testing.T) {
-	tv, f := newTV(t)
+	d, f := newTV(t)
 	ctx := context.Background()
-	if _, err := tv.disable(ctx, []string{"com.example.ads", "com.example.shop", "com.example.already"}); err != nil {
+	if _, err := disable(d, ctx, args{[]string{"com.example.ads", "com.example.shop", "com.example.already"}}); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.offNames(); got != "com.example.ads com.example.already com.example.shop" {
 		t.Fatalf("off: %s", got)
 	}
-	if _, err := tv.restore(ctx, []string{"com.example.already"}); err == nil {
+	if _, err := restore(d, ctx, args{[]string{"com.example.already"}}); err == nil {
 		t.Fatal("restored an app the owner had turned off")
 	}
-	if _, err := tv.restore(ctx, []string{"com.example.ads"}); err != nil {
+	if _, err := restore(d, ctx, args{[]string{"com.example.ads"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tv.restore(ctx, nil); err != nil {
+	if _, err := restore(d, ctx, args{nil}); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.offNames(); got != "com.example.already" {
 		t.Fatalf("off after restoring all: %s", got)
 	}
-	if entries, _ := tv.load(); len(entries) != 0 {
-		t.Fatalf("journal still holds %v", entries)
+	var left []journalEntry
+	if err := d.Load(&left); err != nil || len(left) != 0 {
+		t.Fatalf("journal still holds %v", left)
 	}
 }
 
@@ -107,8 +111,8 @@ func TestDisableRefuses(t *testing.T) {
 		"TV input":          {"com.example.hdmi"},
 		"not on the device": {"com.example.unknown"},
 	} {
-		tv, f := newTV(t)
-		if _, err := tv.disable(context.Background(), packages); err == nil {
+		d, f := newTV(t)
+		if _, err := disable(d, context.Background(), args{packages}); err == nil {
 			t.Errorf("%s: allowed", name)
 		}
 		if got := f.offNames(); got != "com.example.already" {
@@ -122,9 +126,9 @@ func TestDisableUndoesABadBatch(t *testing.T) {
 		"home screen gone": func(f *fakeTV) { f.breaks = "com.example.core" },
 		"refused":          func(f *fakeTV) { f.stuck = "com.example.core" },
 	} {
-		tv, f := newTV(t)
+		d, f := newTV(t)
 		setup(f)
-		_, err := tv.disable(context.Background(), []string{"com.example.ads", "com.example.core"})
+		_, err := disable(d, context.Background(), args{[]string{"com.example.ads", "com.example.core"}})
 		if err == nil || !strings.Contains(err.Error(), "turned back on") {
 			t.Errorf("%s: got %v", name, err)
 		}
@@ -145,5 +149,40 @@ func TestProtectedVendorParts(t *testing.T) {
 		if isProtected(name) {
 			t.Errorf("%s is protected", name)
 		}
+	}
+}
+
+// TestOnDevice turns off an app that a new TV does not need, and turns it on
+// again.
+func TestOnDevice(t *testing.T) {
+	d := tvtest.Connect(t)
+	ctx := context.Background()
+	all, err := d.Packages(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var app string
+	for _, name := range []string{"com.google.android.youtube.tv", "com.google.android.katniss", "com.google.android.tts", "com.android.dreams.basic"} {
+		if all[name] {
+			app = name
+			break
+		}
+	}
+	if app == "" {
+		t.Fatal("no app to try with")
+	}
+	if out, err := disable(d, ctx, args{[]string{app}}); err != nil {
+		t.Fatal(err)
+	} else {
+		t.Logf("%+v", out)
+	}
+	if off, _ := d.Packages(ctx, "-d"); !off[app] {
+		t.Errorf("%s is still on", app)
+	}
+	if _, err := restore(d, ctx, args{}); err != nil {
+		t.Fatal(err)
+	}
+	if off, _ := d.Packages(ctx, "-d"); off[app] {
+		t.Errorf("%s is still off", app)
 	}
 }

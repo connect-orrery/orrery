@@ -20,6 +20,7 @@ const usage = `Usage: orrery <command> [flags]
 Commands:
   status                        Show the tailnet and streaming engine state
   doctor                        Check that this host is set up correctly
+  report                        Print details for a public report of a problem, without names or addresses
   pair <PIN> --name N [--role R] Finish pairing a Moonlight client and set its permissions
   clients                       List paired clients and their permissions
   role <client> <role>          Replace a paired client's permissions with a role's
@@ -32,7 +33,7 @@ Commands:
   acl                           Print a Tailscale policy for the streaming ports and the panel
   setup [--for home|anywhere]   Install and configure what this PC needs; --dry-run only shows it
   mobile-data                   Let phones on mobile data reach the engine
-  self-update <on|off>          Let the owner's phone update Orrery without a permission prompt
+  self-update <on|off>          Let the owner's phone update and repair this host without a permission prompt
   uninstall                     Undo setup's changes to the engine
   desktop [background|add]      Open the desktop app (Windows only)
   serve                         Run the background service (local API and tailnet panel)
@@ -49,6 +50,7 @@ type command func(ctx context.Context, fs *flag.FlagSet, args []string, out outp
 var commands = map[string]command{
 	"status":      runStatus,
 	"doctor":      runDoctor,
+	"report":      runReport,
 	"pair":        runPair,
 	"clients":     runClients,
 	"role":        runRole,

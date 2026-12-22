@@ -1,0 +1,57 @@
+# Tries the add-ons for TVs on emulated ones.
+name: Android TV
+
+on:
+  pull_request:
+    paths: ["addons/**", "drivers/adb/**", ".github/workflows/android-tv.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  add-ons:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [android-tv, google-tv]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ORRERY_TEST_TV: emulator-5554
+      ANDROID_AVD_HOME: /tmp/avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Start the TV
+        env:
+          IMAGE: system-images;android-34;${{ matrix.image }};x86
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          (yes || true) | sdkmanager --install "$IMAGE" emulator platform-tools > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name tv --package "$IMAGE" --device tv_1080p
+          # The TV trusts the key that is there when it starts.
+          mkdir -p ~/.android && adb keygen ~/.android/adbkey
+          nohup emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Give it a second home screen
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          platform=$(ls -d "$ANDROID_HOME"/platforms/android-* | sort -V | tail -1)
+          "$tools/aapt2" link -o launcher.apk -I "$platform/android.jar" --min-sdk-version 26 --target-sdk-version 34 \
+            --manifest addons/android-tv/tv/tvtest/launcher/AndroidManifest.xml
+          keytool -genkeypair -keystore test.keystore -storepass android -alias test -keyalg RSA -dname CN=test
+          "$tools/apksigner" sign --ks test.keystore --ks-pass pass:android launcher.apk
+          adb install launcher.apk
+      - run: go test -v -count=1 -p 1 -run TestOnDevice ./addons/android-tv/...
+      - name: Show what the emulator said
+        if: failure()
+        run: tail -50 emulator.log

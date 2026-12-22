@@ -8,6 +8,7 @@ import (
 	"io"
 
 	deviceinsight "github.com/connect-orrery/orrery/addons/android-tv/device-insight"
+	homescreen "github.com/connect-orrery/orrery/addons/android-tv/home-screen"
 	systemdebloat "github.com/connect-orrery/orrery/addons/android-tv/system-debloat"
 	"github.com/connect-orrery/orrery/core/addonhost"
 	"github.com/connect-orrery/orrery/drivers/adb"
@@ -24,6 +25,7 @@ type addon struct {
 var all = []addon{
 	{deviceinsight.Manifest, "", deviceinsight.Handlers},
 	{systemdebloat.Manifest, systemdebloat.Guide, systemdebloat.Handlers},
+	{homescreen.Manifest, homescreen.Guide, homescreen.Handlers},
 }
 
 // Installed lists the add-ons for the host to run with the orrery program at

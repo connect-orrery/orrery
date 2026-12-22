@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -15,11 +16,9 @@ import (
 	"github.com/connect-orrery/orrery/core/proc"
 )
 
-// failureName is the file in which an unattended update says why it failed.
-const failureName = "failure.txt"
-
-// finishWait is how long an unattended update may take until it closes Orrery.
-const finishWait = 5 * time.Minute
+// resultName is the file in which a job says how it ended. It is empty when the
+// job went well.
+const resultName = "result.txt"
 
 // installed returns Orrery's folder, which only an administrator can change. It
 // fails for a copy of Orrery elsewhere.
@@ -38,9 +37,9 @@ func installed() (string, error) {
 	return filepath.Dir(exe), nil
 }
 
-// downloads is where an unattended update puts the installer. Only an
-// administrator can write there, so nobody can swap what was checked.
-func downloads(dir string) string { return filepath.Join(dir, "update") }
+// folder is where a job puts its files. Only an administrator can write there, so
+// nobody can swap what was checked.
+func (j Job) folder(orrery string) string { return filepath.Join(orrery, j.Command) }
 
 func schtasks(ctx context.Context, args ...string) error {
 	system, err := windows.GetSystemDirectory()
@@ -50,12 +49,18 @@ func schtasks(ctx context.Context, args ...string) error {
 	return proc.Command(ctx, filepath.Join(system, "schtasks.exe"), args...).Run()
 }
 
-// UnattendedAllowed reports whether the owner allowed unattended updates.
-func UnattendedAllowed() bool {
-	return schtasks(context.Background(), "/query", "/tn", updateTask) == nil
+func (j Job) allowed() bool { return schtasks(context.Background(), "/query", "/tn", j.task) == nil }
+
+// UnattendedAllowed reports whether the owner allowed a phone to start jobs.
+func UnattendedAllowed() bool { return UpdateJob.allowed() }
+
+// UnattendedComplete reports whether every job has its task. A version of Orrery
+// that knew fewer jobs left some out.
+func UnattendedComplete() bool {
+	return !slices.ContainsFunc(jobs, func(j Job) bool { return !j.allowed() })
 }
 
-// AllowUnattended allows or forbids unattended updates. Windows asks the owner
+// AllowUnattended allows or forbids a phone to start jobs. Windows asks the owner
 // for permission first.
 func AllowUnattended(ctx context.Context, on bool) error {
 	dir, err := installed()
@@ -69,13 +74,16 @@ func AllowUnattended(ctx context.Context, on bool) error {
 	return RunElevated(ctx, filepath.Join(dir, "orrery.exe"), args)
 }
 
-// SetUnattended adds the task or removes it. It needs administrator rights.
+// SetUnattended adds the tasks or removes them. It needs administrator rights.
 func SetUnattended(ctx context.Context, on bool) error {
 	if !on {
-		if !UnattendedAllowed() {
-			return nil
+		var problems error
+		for _, j := range jobs {
+			if j.allowed() {
+				problems = errors.Join(problems, schtasks(ctx, "/delete", "/tn", j.task, "/f"))
+			}
 		}
-		return schtasks(ctx, "/delete", "/tn", updateTask, "/f")
+		return problems
 	}
 	dir, err := installed()
 	if err != nil {
@@ -85,14 +93,24 @@ func SetUnattended(ctx context.Context, on bool) error {
 	if err != nil {
 		return err
 	}
-	text, err := task{User: user.User.Sid.String(), Program: filepath.Join(dir, "orrery-desktop.exe"), Arguments: UnattendedCommand}.xml()
+	for _, j := range jobs {
+		if err := j.add(ctx, dir, user.User.Sid.String()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// add gives Windows the job's task.
+func (j Job) add(ctx context.Context, orrery, user string) error {
+	text, err := task{User: user, Program: filepath.Join(orrery, "orrery-desktop.exe"), Arguments: j.Command, About: j.about}.xml()
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(downloads(dir), 0o700); err != nil {
+	if err := os.MkdirAll(j.folder(orrery), 0o700); err != nil {
 		return err
 	}
-	path := filepath.Join(downloads(dir), "task.xml")
+	path := filepath.Join(j.folder(orrery), "task.xml")
 	data := []byte{0xFF, 0xFE}
 	for _, unit := range utf16.Encode([]rune(text)) {
 		data = binary.LittleEndian.AppendUint16(data, unit)
@@ -101,66 +119,100 @@ func SetUnattended(ctx context.Context, on bool) error {
 		return err
 	}
 	defer os.Remove(path)
-	return schtasks(ctx, "/create", "/tn", updateTask, "/xml", path, "/f")
+	return schtasks(ctx, "/create", "/tn", j.task, "/xml", path, "/f")
 }
 
-// StartUnattended starts an unattended update. It closes this process when it
-// goes well, so StartUnattended only returns an error.
-func StartUnattended(ctx context.Context) error {
+// Start runs the job with the permission that the owner gave ahead of time, and
+// waits for its end. UpdateJob closes this process when it goes well.
+func (j Job) Start(ctx context.Context) error {
+	return j.follow(ctx, func(string) error {
+		if schtasks(ctx, "/run", "/tn", j.task) != nil {
+			return ErrNotFinished
+		}
+		return nil
+	})
+}
+
+// StartHere runs the job after Windows has asked the owner, who is at the PC.
+func (j Job) StartHere(ctx context.Context) error {
+	return j.follow(ctx, func(orrery string) error {
+		err := RunElevated(ctx, filepath.Join(orrery, "orrery.exe"), "desktop "+j.Command)
+		if errors.Is(err, ErrRefused) {
+			return err
+		}
+		return nil // the job itself says what went wrong
+	})
+}
+
+// follow starts the job and waits until it has written how it ended.
+func (j Job) follow(ctx context.Context, start func(orrery string) error) error {
 	dir, err := installed()
 	if err != nil {
 		return err
 	}
 	started := time.Now()
-	if err := schtasks(ctx, "/run", "/tn", updateTask); err != nil {
-		return ErrNotFinished
+	if err := start(dir); err != nil {
+		return err
 	}
-	failure := filepath.Join(downloads(dir), failureName)
-	for time.Since(started) < finishWait {
+	result := filepath.Join(j.folder(dir), resultName)
+	for time.Since(started) < j.patience {
+		if info, err := os.Stat(result); err == nil && info.ModTime().After(started) {
+			text, err := os.ReadFile(result)
+			if err == nil && len(text) > 0 {
+				return asError(string(text))
+			}
+			if err == nil && !j.closes {
+				return nil
+			}
+		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-time.After(time.Second):
 		}
-		if info, err := os.Stat(failure); err == nil && info.ModTime().After(started) {
-			if text, err := os.ReadFile(failure); err == nil && len(text) > 0 {
-				return errors.New(string(text))
-			}
-		}
 	}
 	return ErrNotFinished
 }
 
-// RunUnattended is the unattended update itself, which Windows runs with
-// administrator rights. current is the version that is installed.
-func RunUnattended(current string) error {
+// Run is the job itself, which has administrator rights. It gives work a folder
+// that only an administrator can write to, and notes how work ended.
+func (j Job) Run(work func(ctx context.Context, folder string) error) error {
 	dir, err := installed()
 	if err != nil {
 		return err
 	}
-	if err := cleanEnvironment(downloads(dir)); err != nil {
+	if err := cleanEnvironment(j.folder(dir)); err != nil {
 		return err
 	}
-	if err := installNewest(current, downloads(dir)); err != nil {
-		os.MkdirAll(downloads(dir), 0o700)
-		os.WriteFile(filepath.Join(downloads(dir), failureName), []byte(err.Error()), 0o600)
+	ctx, cancel := context.WithTimeout(context.Background(), j.patience)
+	defer cancel()
+	if err := os.MkdirAll(j.folder(dir), 0o700); err != nil {
 		return err
 	}
-	return nil
+	err = work(ctx, j.folder(dir))
+	text := ""
+	if err != nil {
+		text = err.Error()
+	}
+	// Whoever waits must not see a half-written file.
+	os.MkdirAll(j.folder(dir), 0o700)
+	tmp := filepath.Join(j.folder(dir), resultName+".tmp")
+	return errors.Join(err, os.WriteFile(tmp, []byte(text), 0o600), os.Rename(tmp, filepath.Join(j.folder(dir), resultName)))
 }
 
-func installNewest(current, dir string) error {
+// InstallNewest updates Orrery to the newest release, if that is newer than
+// current. It is the work of UpdateJob, and dir the folder for the installer.
+func InstallNewest(ctx context.Context, current, dir string) error {
 	source, ok := Official()
 	if !ok {
-		return errNothingNewer
+		return ErrNothingNewer
 	}
-	ctx := context.Background()
 	r, err := source.Newer(ctx, current)
 	if err != nil {
 		return err
 	}
 	if r == nil {
-		return errNothingNewer
+		return ErrNothingNewer
 	}
 	path, err := source.Download(ctx, *r, dir)
 	if err != nil {
@@ -172,7 +224,7 @@ func installNewest(current, dir string) error {
 	}
 	defer f.Close()
 	// The installer closes Orrery, this process too, and opens it again.
-	return proc.Command(ctx, path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/unattended=1").Start()
+	return proc.Command(context.WithoutCancel(ctx), path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/unattended=1").Start()
 }
 
 // cleanEnvironment replaces this process's environment with that of Windows and

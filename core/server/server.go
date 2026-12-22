@@ -4,6 +4,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/connect-orrery/orrery/core/doctor"
 	"github.com/connect-orrery/orrery/core/engine"
+	"github.com/connect-orrery/orrery/core/setup"
 	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/tailnet"
 )
@@ -23,16 +25,18 @@ import (
 // Server holds the API's dependencies.
 type Server struct {
 	Gather func(context.Context) doctor.Input
-	Admin  func() (*engine.Admin, error)
-	Whois  func(ctx context.Context, remoteAddr string) (tailnet.Identity, error)
-	Owners func() []string
+	// Examine runs every check on this host.
+	Examine func(context.Context) (doctor.Input, []doctor.Check)
+	Admin   func() (*engine.Admin, error)
+	Whois   func(ctx context.Context, remoteAddr string) (tailnet.Identity, error)
+	Owners  func() []string
 	// Route finds how the running stream reaches a device on the tailnet.
 	Route func(context.Context) (tailnet.Route, bool)
 	// StatePath locates the state file that records locked clients.
 	StatePath func() (string, error)
-	// StartEngine starts the engine when it has stopped, which needs the owner
-	// at this PC.
-	StartEngine func(context.Context) error
+	// RestartEngine starts the engine, or starts it again if it runs. It needs
+	// the owner at this PC.
+	RestartEngine func(context.Context) error
 	// Remote reports on the tailnet panel; UsageChanged makes it catch up
 	// after the owner changes where they stream.
 	Remote       func() RemoteStatus
@@ -79,7 +83,6 @@ func (s *Server) LocalHandler() http.Handler {
 	mux := s.routes()
 	mux.HandleFunc("POST /v1/events", s.postEvent)
 	mux.HandleFunc("POST /v1/usage", s.postUsage)
-	mux.HandleFunc("POST /v1/engine/start", s.postStartEngine)
 	if s.Control != nil {
 		mux.HandleFunc("POST /v1/control", s.postControl)
 	}
@@ -89,6 +92,7 @@ func (s *Server) LocalHandler() http.Handler {
 	}
 	if s.Software != nil {
 		mux.HandleFunc("POST /v1/software/{id}/update", s.postSoftwareUpdate)
+		mux.HandleFunc("POST /v1/engine/restart", s.postRestartEngine)
 		mux.HandleFunc("POST /v1/engine/mobile-data", s.postMobileData)
 		mux.HandleFunc("POST /v1/tailscale/install", s.postTailscaleInstall)
 		mux.HandleFunc("POST /v1/tailscale/connect", s.postTailscaleConnect)
@@ -107,7 +111,17 @@ func (s *Server) RemoteHandler(hosts []string) http.Handler {
 		mux.HandleFunc("GET /v1/control", s.getControl)
 	}
 	if s.Updates != nil {
-		mux.HandleFunc("POST /v1/update/install", s.postPhoneInstall)
+		mux.HandleFunc("POST /v1/update/install", s.fromPhone(func(p *PhoneUpdates, w http.ResponseWriter, r *http.Request) {
+			s.startUpdate(w, r, updateInstalling, p.Update)
+		}))
+		if s.Software != nil {
+			mux.HandleFunc("POST /v1/software/engine/update", s.fromPhone(func(p *PhoneUpdates, w http.ResponseWriter, r *http.Request) {
+				s.updateSoftware(w, r, softwareEngine, func(ctx context.Context, _ setup.Release) error { return p.UpdateEngine(ctx) })
+			}))
+			mux.HandleFunc("POST /v1/engine/restart", s.fromPhone(func(p *PhoneUpdates, w http.ResponseWriter, r *http.Request) {
+				s.restartEngine(w, r, p.RestartEngine)
+			}))
+		}
 	}
 	return checkHost(hosts, s.requireOwner(http.NewCrossOriginProtection().Handler(mux)))
 }
@@ -116,6 +130,7 @@ func (s *Server) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/status", s.getStatus)
 	mux.HandleFunc("GET /v1/doctor", s.getDoctor)
+	mux.HandleFunc("GET /v1/report", s.getReport)
 	mux.HandleFunc("POST /v1/lock", s.postLock(Lock))
 	mux.HandleFunc("POST /v1/unlock", s.postLock(Unlock))
 	mux.HandleFunc("POST /v1/end", s.postEnd)
@@ -128,6 +143,7 @@ func (s *Server) routes() *http.ServeMux {
 	}
 	if s.Software != nil {
 		mux.HandleFunc("GET /v1/software", s.getSoftware)
+		mux.HandleFunc("POST /v1/tailscale/unattended", s.postUnattended)
 	}
 	if s.Addons != nil {
 		s.addonRoutes(mux)
@@ -171,6 +187,9 @@ func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	if m := s.mobileDataStatus(in); m != nil {
 		v["mobileData"] = m
 	}
+	if s.Software != nil {
+		v["restart"] = s.Software.job(engineRestart)
+	}
 	if s.Control != nil {
 		v["control"] = st.PhoneControl
 	}
@@ -185,16 +204,30 @@ func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, v)
 }
 
-func (s *Server) postStartEngine(w http.ResponseWriter, r *http.Request) {
-	if err := s.StartEngine(r.Context()); err != nil {
-		writeError(w, http.StatusConflict, err)
-		return
-	}
-	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+func (s *Server) getDoctor(w http.ResponseWriter, r *http.Request) {
+	_, checks := s.Examine(r.Context())
+	writeJSON(w, http.StatusOK, map[string]any{"checks": checks})
 }
 
-func (s *Server) getDoctor(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"checks": doctor.Evaluate(s.Gather(r.Context()))})
+// getReport describes this host for a public report of a problem.
+func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
+	in, checks := s.Examine(r.Context())
+	var kinds []string
+	devices, err := s.loadDevices(r.Context())
+	for _, d := range devices {
+		kind := d.Type + ", may: " + cmp.Or(d.Role, "custom")
+		if d.Kind != "" {
+			kind += ", add-ons: " + d.Kind
+		}
+		kinds = append(kinds, kind)
+	}
+	text := doctor.Report(s.Version, in, checks, kinds)
+	if errors.Is(err, state.ErrNoEngineAccess) {
+		text += "fail engine.access: " + err.Error() + "\n"
+	} else if err != nil {
+		text += "fail engine.devices: The engine did not list its devices.\n"
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"text": text})
 }
 
 // postLock serves lock and unlock, which share their shape.

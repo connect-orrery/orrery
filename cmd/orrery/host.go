@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/connect-orrery/orrery/core/doctor"
@@ -49,7 +50,7 @@ func runDoctor(ctx context.Context, fs *flag.FlagSet, args []string, out output)
 	if _, err := parse(fs, args); err != nil {
 		return 2
 	}
-	checks := doctor.Evaluate(doctor.Gather(ctx))
+	_, checks := doctor.Examine(ctx)
 	if *out.json {
 		out.writeJSON(map[string]any{"checks": checks})
 	} else {
@@ -58,6 +59,26 @@ func runDoctor(ctx context.Context, fs *flag.FlagSet, args []string, out output)
 	if doctor.Failed(checks) {
 		return 1
 	}
+	return 0
+}
+
+// runReport prints what helps others to find a problem. The service knows the
+// devices too, but a report also has to work when that is the problem.
+func runReport(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
+	if _, err := parse(fs, args); err != nil {
+		return 2
+	}
+	var report struct {
+		Text string `json:"text"`
+	}
+	if err := callService(ctx, http.MethodGet, "/v1/report", nil, &report); err != nil {
+		in, checks := doctor.Examine(ctx)
+		report.Text = doctor.Report(version, in, checks, nil) + "fail service: Orrery is not running.\n"
+	}
+	if *out.json {
+		return out.writeJSON(report)
+	}
+	fmt.Fprint(out.stdout, report.Text)
 	return 0
 }
 

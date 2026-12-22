@@ -27,11 +27,17 @@ func RunElevated(context.Context, string, string) error { return errors.ErrUnsup
 // UnattendedAllowed is for Windows hosts.
 func UnattendedAllowed() bool { return false }
 
+// UnattendedComplete is for Windows hosts.
+func UnattendedComplete() bool { return false }
+
 // AllowUnattended is for Windows hosts.
 func AllowUnattended(context.Context, bool) error { return errors.ErrUnsupported }
 
 // SetUnattended is for Windows hosts.
 func SetUnattended(context.Context, bool) error { return errors.ErrUnsupported }
 
-// StartUnattended is for Windows hosts.
-func StartUnattended(context.Context) error { return errors.ErrUnsupported }
+// Start is for Windows hosts.
+func (j Job) Start(context.Context) error { return errors.ErrUnsupported }
+
+// StartHere is for Windows hosts.
+func (j Job) StartHere(context.Context) error { return errors.ErrUnsupported }

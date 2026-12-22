@@ -21,6 +21,7 @@ var Links = map[string]string{
 	"tailscale-share": tailnet.MachinesURL,
 	"releases":        "https://github.com/connect-orrery/orrery/releases/latest",
 	"issues":          "https://github.com/connect-orrery/orrery/issues",
+	"report":          "https://github.com/connect-orrery/orrery/issues/new?template=bug.yml",
 	"repository":      "https://github.com/connect-orrery/orrery",
 }
 

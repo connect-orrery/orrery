@@ -2,12 +2,22 @@ package update
 
 import (
 	"encoding/xml"
+	"errors"
 	"strings"
 	"testing"
 )
 
+func TestAsError(t *testing.T) {
+	if err := asError(ErrRestart.Error()); err != ErrRestart {
+		t.Errorf("a job that needs a restart ended with %v", err)
+	}
+	if err := asError("something else"); err.Error() != "something else" || errors.Is(err, ErrRestart) {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestTask(t *testing.T) {
-	text, err := task{User: "S-1-5-21-1", Program: `C:\A & B\orrery-desktop.exe`, Arguments: UnattendedCommand}.xml()
+	text, err := task{User: "S-1-5-21-1", Program: `C:\A & B\orrery-desktop.exe`, Arguments: UpdateJob.Command}.xml()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/connect-orrery/orrery/addons/android-tv/tv/tvtest"
 )
 
 var outputs = map[string]string{
@@ -53,6 +55,18 @@ func TestRead(t *testing.T) {
 	}
 	if !reflect.DeepEqual(r, want) {
 		t.Fatalf("got  %+v\nwant %+v", r, want)
+	}
+}
+
+func TestOnDevice(t *testing.T) {
+	d := tvtest.Connect(t)
+	r, err := read(context.Background(), d.Shell, d.Progress)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("%+v", r)
+	if r.Launcher == "" || r.MemoryMB.Total == 0 || r.StorageMB.Total == 0 || len(r.DisplayModes) == 0 || len(r.Missing) > 0 || len(r.SystemApps) == 0 || len(r.TopMemory) == 0 {
+		t.Error("the report is not complete")
 	}
 }
 

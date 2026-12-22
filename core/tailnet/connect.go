@@ -20,7 +20,8 @@ const signInHost = "login.tailscale.com"
 const signInWait = 15 * time.Minute
 
 // Connect turns Tailscale on. If nobody is signed in, it returns the address
-// where the owner does that, and Tailscale connects by itself afterwards.
+// where the owner does that, and Tailscale connects by itself afterwards. From
+// then on it also connects while nobody is signed in to Windows.
 func Connect(ctx context.Context) (signIn string, err error) {
 	bin, ok := cliPath()
 	if !ok {
@@ -45,7 +46,11 @@ func Connect(ctx context.Context) (signIn string, err error) {
 	go func() {
 		defer stop()
 		readSignIn(out, answer)
-		ended <- cmd.Wait()
+		err := cmd.Wait()
+		if err == nil {
+			SetUnattended(ctx) // a check tells the owner if this did not work
+		}
+		ended <- err
 	}()
 	select {
 	case signIn = <-answer:

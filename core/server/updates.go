@@ -37,15 +37,19 @@ type Updates struct {
 	err     string
 }
 
-// PhoneUpdates are updates that the owner starts from a phone, which nobody has
-// to confirm at this PC. Only this PC can allow them.
+// PhoneUpdates are updates and repairs that the owner starts from a phone, which
+// nobody has to confirm at this PC. Only this PC can allow them.
 type PhoneUpdates struct {
 	Allowed func() bool
 	// Allow allows or forbids them, once the owner has confirmed that here.
 	Allow func(ctx context.Context, on bool) error
-	// Start installs the newest release, which closes Orrery. It only returns if
-	// that fails.
-	Start func(context.Context) error
+	// Update installs the newest release of Orrery, which closes it. It only
+	// returns if that fails.
+	Update func(context.Context) error
+	// UpdateEngine installs the newest tested version of the engine.
+	UpdateEngine func(context.Context) error
+	// RestartEngine starts the engine, or starts it again if it runs.
+	RestartEngine func(context.Context) error
 
 	on atomic.Bool
 }
@@ -65,7 +69,7 @@ var (
 	errUpdateBusy      = errors.New("an update is already running")
 	errUpdateStreaming = errors.New("a device is streaming. Update when it is done")
 	errNoUpdate        = errors.New("there is no update to install")
-	errNotFromPhone    = errors.New("updating from a phone is off. Turn it on in Orrery's settings on the PC")
+	errNotFromPhone    = errors.New("updates and repairs from a phone are off. Turn them on in Orrery's settings on the PC")
 )
 
 // UpdateStatus is what the panel shows about updates.
@@ -209,14 +213,16 @@ func (s *Server) startUpdate(w http.ResponseWriter, r *http.Request, work string
 	writeJSON(w, http.StatusAccepted, s.Updates.Status())
 }
 
-// postPhoneInstall starts an update from a phone.
-func (s *Server) postPhoneInstall(w http.ResponseWriter, r *http.Request) {
-	phone := s.Updates.Phone
-	if phone == nil || !phone.on.Load() {
-		writeError(w, http.StatusForbidden, errNotFromPhone)
-		return
+// fromPhone serves what a phone may only do once this PC has allowed it.
+func (s *Server) fromPhone(do func(*PhoneUpdates, http.ResponseWriter, *http.Request)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		phone := s.Updates.Phone
+		if phone == nil || !phone.on.Load() {
+			writeError(w, http.StatusForbidden, errNotFromPhone)
+			return
+		}
+		do(phone, w, r)
 	}
-	s.startUpdate(w, r, updateInstalling, phone.Start)
 }
 
 // postPhoneUpdates allows updates from a phone or forbids them. Windows asks

@@ -88,17 +88,22 @@ func pairedClients(ctx context.Context, admin *engine.Admin, st state.State) ([]
 
 // silence measures how long the engine has listed no clients.
 type silence struct {
-	mu    sync.Mutex
-	since time.Time
+	mu          sync.Mutex
+	since, last time.Time
 }
 
-// long reports whether it has gone on for longer than an engine takes to start.
+// long notes that the engine lists none now, and reports whether that has gone
+// on for longer than an engine takes to start. Nobody may have looked for hours,
+// and what the engine listed meanwhile is not known, so a long pause between two
+// looks starts it over.
 func (n *silence) long(now time.Time) bool {
+	const pause = 30 * time.Second
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	if n.since.IsZero() {
+	if n.since.IsZero() || now.Sub(n.last) > pause {
 		n.since = now
 	}
+	n.last = now
 	return now.Sub(n.since) > time.Minute
 }
 

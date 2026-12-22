@@ -2,6 +2,19 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## Next version
+
+**Your PC stays within reach when it restarts by itself.** Windows often restarts at night to install updates. Until now, Tailscale then waited until somebody signed in at the PC, and nobody could reach it from outside. Orrery now tells you, and one button fixes it: **Status**, **Turn it on**.
+
+**Fix streaming from your phone.** When a device can't connect, open **Status** on the phone and choose **Restart**. You can also update the streaming engine from there. Turn this on once at the PC: **Settings**, **On your phone**, **Updates and repairs from your phone**. If you already allowed updates from your phone, nothing more is needed.
+
+**A home screen without ads for your TV.** The new add-on **Calm home screen** replaces the home screen of an Android TV or Google TV with one that only shows your apps. Your AI walks you through it, and one step brings the old home screen back.
+
+Also better:
+
+- Orrery could forget what it knew about your devices, such as the day a guest's access ends. This happened when it asked the streaming engine for its devices at the wrong moment twice, hours apart.
+- **Report a problem** now gives you the details that help us find it, without names or addresses.
+
 ## 0.6.0
 
 **You can now update Orrery from your phone.** Open Orrery's page on the phone and choose **Update**. Orrery closes, installs the new version and opens again by itself, and the page comes back. Nobody has to be at the PC.
