@@ -152,12 +152,8 @@ func otherUser() bool {
 
 // setUpBefore reports whether setup was finished before.
 func setUpBefore() bool {
-	path, err := state.Path()
-	if err != nil {
-		return false
-	}
-	st, err := state.Load(path)
-	return err == nil && st.Engine != nil && len(st.Engine.Token) > 0
+	st, _ := state.Open()
+	return st.Engine != nil && len(st.Engine.Token) > 0
 }
 
 // setUp runs orrery setup, reports its steps and returns the IDs of those left
@@ -206,10 +202,8 @@ func setUp(usage string, replace bool, report func(step string)) ([]string, erro
 // ownerLanguage is the language the owner chose in Orrery before, or that of
 // Windows.
 func ownerLanguage() string {
-	if path, err := state.Path(); err == nil {
-		if st, err := state.Load(path); err == nil && st.Settings.Language != "" && st.Settings.Language != "auto" {
-			return st.Settings.Language
-		}
+	if st, _ := state.Open(); st.Settings.Language != "" && st.Settings.Language != "auto" {
+		return st.Settings.Language
 	}
 	return systemLanguage()
 }

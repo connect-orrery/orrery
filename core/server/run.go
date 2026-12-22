@@ -8,7 +8,6 @@ import (
 
 	"github.com/connect-orrery/orrery/core/addonhost"
 	"github.com/connect-orrery/orrery/core/doctor"
-	"github.com/connect-orrery/orrery/core/engine"
 	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/tailnet"
 	"github.com/connect-orrery/orrery/core/update"
@@ -40,12 +39,15 @@ func RunHost(ctx context.Context, logger *log.Logger, version string, autostart 
 	}
 	remote := newRemotePanel(logger)
 	remote.srv = &Server{
-		Gather:        doctor.Gather,
-		Examine:       doctor.Examine,
-		Admin:         openAdmin,
-		Whois:         tailnet.Whois,
-		Route:         tailnet.StreamRoute,
-		Owners:        func() []string { return Owners(loadState(), remote.tailnet()) },
+		Gather:  doctor.Gather,
+		Examine: doctor.Examine,
+		Admin:   state.OpenAdmin,
+		Whois:   tailnet.Whois,
+		Route:   tailnet.StreamRoute,
+		Owners: func() []string {
+			st, _ := state.Open()
+			return Owners(st, remote.tailnet())
+		},
 		StatePath:     state.Path,
 		Remote:        remote.Status,
 		UsageChanged:  remote.Wake,
@@ -84,34 +86,9 @@ func RunHost(ctx context.Context, logger *log.Logger, version string, autostart 
 // usage is where the owner streams. An unreadable state file counts as home
 // use, which keeps the tailnet panel closed.
 func usage() state.Usage {
-	path, err := state.Path()
-	if err != nil {
-		return state.UsageHome
-	}
-	st, err := state.Load(path)
+	st, err := state.Open()
 	if err != nil {
 		return state.UsageHome
 	}
 	return st.Usage
-}
-
-func loadState() state.State {
-	path, err := state.Path()
-	if err != nil {
-		return state.State{}
-	}
-	st, _ := state.Load(path)
-	return st
-}
-
-func openAdmin() (*engine.Admin, error) {
-	path, err := state.Path()
-	if err != nil {
-		return nil, err
-	}
-	st, err := state.Load(path)
-	if err != nil {
-		return nil, err
-	}
-	return st.EngineAdmin()
 }

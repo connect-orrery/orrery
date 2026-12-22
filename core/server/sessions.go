@@ -2,15 +2,14 @@ package server
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"sync"
 	"time"
 
 	"github.com/connect-orrery/orrery/core/engine"
+	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/tailnet"
 )
 
@@ -273,9 +272,5 @@ func (s *Sessions) save() error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
-		return err
-	}
-	tmp := s.path + ".tmp"
-	return errors.Join(os.WriteFile(tmp, data, 0o600), os.Rename(tmp, s.path))
+	return state.WriteFile(s.path, data)
 }

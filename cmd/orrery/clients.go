@@ -26,7 +26,7 @@ func runPair(ctx context.Context, fs *flag.FlagSet, args []string, out output) i
 	if _, err := req.Validate(); err != nil {
 		return out.fail(err)
 	}
-	admin, err := hostAdmin()
+	admin, err := state.OpenAdmin()
 	if err != nil {
 		return out.fail(err)
 	}
@@ -41,11 +41,8 @@ func runPair(ctx context.Context, fs *flag.FlagSet, args []string, out output) i
 	return 0
 }
 
-func runClients(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	if _, err := parse(fs, args); err != nil {
-		return 2
-	}
-	admin, err := hostAdmin()
+func runClients(ctx context.Context, _ []string, out output) int {
+	admin, err := state.OpenAdmin()
 	if err != nil {
 		return out.fail(err)
 	}
@@ -73,24 +70,7 @@ func runClients(ctx context.Context, fs *flag.FlagSet, args []string, out output
 	return 0
 }
 
-// hostAdmin opens the engine admin API using the saved engine access.
-func hostAdmin() (*engine.Admin, error) {
-	path, err := state.Path()
-	if err != nil {
-		return nil, err
-	}
-	s, err := state.Load(path)
-	if err != nil {
-		return nil, err
-	}
-	return s.EngineAdmin()
-}
-
-func runRole(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	pos, err := parse(fs, args)
-	if err != nil {
-		return 2
-	}
+func runRole(ctx context.Context, pos []string, out output) int {
 	if len(pos) != 2 {
 		return out.fail(fmt.Errorf("usage: orrery role <client name> <%s>", strings.Join(engine.RoleNames(), "|")))
 	}
@@ -98,7 +78,7 @@ func runRole(ctx context.Context, fs *flag.FlagSet, args []string, out output) i
 	if err != nil {
 		return out.fail(err)
 	}
-	admin, err := hostAdmin()
+	admin, err := state.OpenAdmin()
 	if err != nil {
 		return out.fail(err)
 	}
@@ -122,43 +102,35 @@ func runRole(ctx context.Context, fs *flag.FlagSet, args []string, out output) i
 	return out.fail(fmt.Errorf("no paired client named %q", pos[0]))
 }
 
-func runLock(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	return runLockChange(ctx, fs, args, out, server.Lock, "Blocked")
-}
-
-func runUnlock(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	return runLockChange(ctx, fs, args, out, server.Unlock, "Re-enabled")
-}
-
-func runLockChange(ctx context.Context, fs *flag.FlagSet, args []string, out output, change func(context.Context, *engine.Admin, string) (server.LockResult, error), verb string) int {
-	if _, err := parse(fs, args); err != nil {
-		return 2
-	}
-	admin, err := hostAdmin()
-	if err != nil {
-		return out.fail(err)
-	}
-	path, err := state.Path()
-	if err != nil {
-		return out.fail(err)
-	}
-	res, err := change(ctx, admin, path)
-	if err != nil {
-		return out.fail(err)
-	}
-	if *out.json {
-		return out.writeJSON(res)
-	}
-	if len(res.Clients) == 0 {
-		fmt.Fprintln(out.stdout, "No clients changed.")
-	} else {
-		fmt.Fprintf(out.stdout, "%s: %s\n", verb, strings.Join(res.Clients, ", "))
-	}
-	for _, p := range res.Problems {
-		fmt.Fprintln(out.stderr, "problem:", p)
-	}
-	if len(res.Problems) > 0 {
-		return 1
-	}
-	return 0
+// lockCommand is lock or unlock. verb says what change did to the clients.
+func lockCommand(change func(context.Context, *engine.Admin, string) (server.LockResult, error), verb string) command {
+	return plain(func(ctx context.Context, _ []string, out output) int {
+		admin, err := state.OpenAdmin()
+		if err != nil {
+			return out.fail(err)
+		}
+		path, err := state.Path()
+		if err != nil {
+			return out.fail(err)
+		}
+		res, err := change(ctx, admin, path)
+		if err != nil {
+			return out.fail(err)
+		}
+		if *out.json {
+			return out.writeJSON(res)
+		}
+		if len(res.Clients) == 0 {
+			fmt.Fprintln(out.stdout, "No clients changed.")
+		} else {
+			fmt.Fprintf(out.stdout, "%s: %s\n", verb, strings.Join(res.Clients, ", "))
+		}
+		for _, p := range res.Problems {
+			fmt.Fprintln(out.stderr, "problem:", p)
+		}
+		if len(res.Problems) > 0 {
+			return 1
+		}
+		return 0
+	})
 }

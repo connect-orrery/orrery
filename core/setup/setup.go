@@ -807,8 +807,7 @@ func hasHookAny(conf []byte) bool {
 // backupSuffix ends the name of the copy that writeConfig keeps.
 const backupSuffix = ".orrery-backup"
 
-// writeConfig keeps a one-time backup of the original config, then replaces
-// the file atomically.
+// writeConfig replaces the config and keeps a one-time backup of the original.
 func writeConfig(path string, data []byte) error {
 	backup := path + backupSuffix
 	if _, err := os.Stat(backup); errors.Is(err, os.ErrNotExist) {
@@ -820,23 +819,7 @@ func writeConfig(path string, data []byte) error {
 			return err
 		}
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".sunshine-*.conf")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(data)
-	if err == nil {
-		err = tmp.Sync() // a power cut must not leave an empty file
-	}
-	if err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), path)
+	return state.WriteFile(path, data)
 }
 
 func randomPassword() (string, error) {

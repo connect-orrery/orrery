@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/drivers/adb"
 	"github.com/connect-orrery/orrery/sdk"
 )
@@ -89,18 +90,7 @@ func (t *TV) Save(v any) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.OpenFile(t.Journal+".tmp", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(data)
-	if err == nil {
-		err = f.Sync() // a power cut must not leave an empty file
-	}
-	if err := errors.Join(err, f.Close()); err != nil {
-		return err
-	}
-	return os.Rename(t.Journal+".tmp", t.Journal)
+	return state.WriteFile(t.Journal, data)
 }
 
 // Packages names the installed apps. With the flag "-d" it names only those that

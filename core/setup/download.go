@@ -111,16 +111,12 @@ func UpdateEngineNow(ctx context.Context, orrery string) error {
 			return err
 		}
 	}
-	early := false
-	if path, err := state.Path(); err == nil {
-		st, _ := state.Load(path)
-		early = st.Settings.EarlyEngine
-	}
+	st, _ := state.Open()
 	cfg, err := engine.FindConfig()
 	if err != nil {
 		return err
 	}
-	next := list.Best(orrery, early)
+	next := list.Best(orrery, st.Settings.EarlyEngine)
 	if name, version := engine.Installed(cfg); name != EngineName || !update.Later(next.Version, version) {
 		return update.ErrNothingNewer
 	}

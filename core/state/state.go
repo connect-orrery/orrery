@@ -157,30 +157,40 @@ func Load(path string) (State, error) {
 	return s, nil
 }
 
-// Save writes s to path atomically, readable only by the current user.
+// Open loads this user's state.
+func Open() (State, error) {
+	path, err := Path()
+	if err != nil {
+		return State{}, err
+	}
+	return Load(path)
+}
+
+// Save writes s to path.
 func Save(path string, s State) error {
 	s.SchemaVersion = SchemaVersion
 	data, err := json.MarshalIndent(s, "", "  ")
 	if err != nil {
 		return err
 	}
+	return WriteFile(path, data)
+}
+
+// WriteFile replaces the file at path in one step, so that nobody finds half of
+// it. Only the current user can read it.
+func WriteFile(path string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".state-*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(data)
-	if err == nil {
+	if _, err = tmp.Write(data); err == nil {
 		err = tmp.Sync() // a power cut must not leave an empty file
 	}
-	if err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
+	if err := errors.Join(err, tmp.Close()); err != nil {
 		return err
 	}
 	return patiently(func() error { return os.Rename(tmp.Name(), path) })
@@ -217,6 +227,15 @@ func (s State) CheckAccess(ctx context.Context) error {
 		_, err = admin.Clients(ctx)
 	}
 	return err
+}
+
+// OpenAdmin opens the engine admin API with what setup saved for this user.
+func OpenAdmin() (*engine.Admin, error) {
+	s, err := Open()
+	if err != nil {
+		return nil, err
+	}
+	return s.EngineAdmin()
 }
 
 // EngineAdmin opens the engine admin API with the saved token and pinned

@@ -108,10 +108,7 @@ func runPanel(scale float64, page string) error {
 		return err
 	}
 	load := func(page string) {
-		var st state.State
-		if path, err := state.Path(); err == nil {
-			st, _ = state.Load(path)
-		}
+		st, _ := state.Open()
 		matchFrame(uintptr(w.Window()), st.Settings.Theme)
 		w.SetHtml(server.PanelPage(st.Settings, page))
 	}

@@ -213,7 +213,8 @@ func Examine(ctx context.Context) (Input, []Check) {
 		}
 	}
 	if in.EngineErr == nil {
-		err := loadState().CheckAccess(ctx)
+		st, _ := state.Open()
+		err := st.CheckAccess(ctx)
 		in.Access = &err
 	}
 	return in, Evaluate(in)
@@ -229,17 +230,7 @@ func Gather(ctx context.Context) Input {
 	in.EnginePort = in.Config.Port()
 	in.Engine, in.EngineErr = engine.Probe(ctx, in.EnginePort)
 	in.SleepAfter, _ = sleepAfter()
-	st := loadState()
+	st, _ := state.Open() // one that cannot be read counts as empty
 	in.Usage, in.KeepAwake = st.Usage, st.Settings.KeepAwake
 	return in
-}
-
-// loadState loads the saved state; one that cannot be read counts as empty.
-func loadState() state.State {
-	path, err := state.Path()
-	if err != nil {
-		return state.State{}
-	}
-	st, _ := state.Load(path)
-	return st
 }

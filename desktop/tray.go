@@ -4,9 +4,7 @@ package desktop
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -109,13 +107,15 @@ func onTrayReady(ctx context.Context, logger *log.Logger, opening string) {
 				if st.locked {
 					path = "/v1/unlock"
 				}
-				problems, err := post(ctx, path)
-				if err != nil {
+				var done struct {
+					Problems []string `json:"problems"`
+				}
+				if err := local(ctx, http.MethodPost, path, &done); err != nil {
 					logger.Printf("%s: %v", path, err)
 					openPanel(logger, "") // which shows how things stand
-				} else if len(problems) > 0 {
+				} else if len(done.Problems) > 0 {
 					// A device that was not blocked can still connect.
-					go messageBox("Orrery", words.Translate(st.language, "Not everything worked")+"\n\n"+strings.Join(problems, "\n"), false)
+					go messageBox("Orrery", words.Translate(st.language, "Not everything worked")+"\n\n"+strings.Join(done.Problems, "\n"), false)
 				}
 			case <-quit.ClickedCh:
 				systray.Quit()
@@ -137,11 +137,6 @@ type trayStatus struct {
 // trayState summarizes the host's state for the tray menu and icon.
 func trayState(ctx context.Context) trayStatus {
 	st := trayStatus{title: "Orrery service unavailable", icon: icon.Attention(), language: systemLanguage()}
-	resp, err := local(ctx, http.MethodGet, "/v1/status")
-	if err != nil {
-		return st
-	}
-	defer resp.Body.Close()
 	var status struct {
 		Locked    bool           `json:"locked"`
 		Waiting   int            `json:"waiting"`
@@ -149,7 +144,7 @@ func trayState(ctx context.Context) trayStatus {
 		Engine    *struct{}      `json:"engine"`
 		Settings  state.Settings `json:"settings"`
 	}
-	if json.NewDecoder(resp.Body).Decode(&status) != nil {
+	if local(ctx, http.MethodGet, "/v1/status", &status) != nil {
 		return st
 	}
 	if status.Settings.Language != "auto" && status.Settings.Language != "" {
@@ -180,34 +175,11 @@ func systemLanguage() string {
 	return words.Match(syscall.UTF16ToString(name[:]))
 }
 
-// local sends a request to the service's local API.
-func local(ctx context.Context, method, path string) (*http.Response, error) {
-	sock, err := server.SocketPath()
-	if err != nil {
-		return nil, err
-	}
-	req, err := http.NewRequestWithContext(ctx, method, "http://orrery"+path, nil)
-	if err != nil {
-		return nil, err
-	}
-	return server.LocalClient(sock, 20*time.Second).Do(req)
-}
-
-// post asks the service for a change and returns the parts that did not work.
-func post(ctx context.Context, path string) ([]string, error) {
-	resp, err := local(ctx, http.MethodPost, path)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
-	}
-	var done struct {
-		Problems []string `json:"problems"`
-	}
-	err = json.NewDecoder(resp.Body).Decode(&done)
-	return done.Problems, err
+// local asks the service, but does not hold up the tray's menu for long.
+func local(ctx context.Context, method, path string, result any) error {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	return server.Call(ctx, method, path, nil, result)
 }
 
 // command is a command of this program. It opens windows of its own but no

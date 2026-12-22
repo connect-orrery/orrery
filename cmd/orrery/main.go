@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/connect-orrery/orrery/core/proc"
+	"github.com/connect-orrery/orrery/core/server"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -49,27 +50,39 @@ Every command accepts --json for machine-readable output.
 // flags before parsing.
 type command func(ctx context.Context, fs *flag.FlagSet, args []string, out output) int
 
+// plain is a command without flags of its own. do gets what else is on the command
+// line.
+func plain(do func(ctx context.Context, pos []string, out output) int) command {
+	return func(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
+		pos, err := parse(fs, args)
+		if err != nil {
+			return 2
+		}
+		return do(ctx, pos, out)
+	}
+}
+
 var commands = map[string]command{
-	"status":      runStatus,
-	"doctor":      runDoctor,
-	"report":      runReport,
+	"status":      plain(runStatus),
+	"doctor":      plain(runDoctor),
+	"report":      plain(runReport),
 	"pair":        runPair,
-	"clients":     runClients,
-	"role":        runRole,
-	"lock":        runLock,
-	"unlock":      runUnlock,
-	"device":      runDevice,
-	"diagnose":    runDiagnose,
+	"clients":     plain(runClients),
+	"role":        plain(runRole),
+	"lock":        lockCommand(server.Lock, "Blocked"),
+	"unlock":      lockCommand(server.Unlock, "Re-enabled"),
+	"device":      plain(runDevice),
+	"diagnose":    plain(runDiagnose),
 	"addon":       runAddon,
-	"mcp":         runMCP,
-	"acl":         runACL,
+	"mcp":         plain(runMCP),
+	"acl":         plain(runACL),
 	"setup":       runSetup,
 	"mobile-data": runMobileData,
 	"uninstall":   runUninstall,
 	"self-update": runSelfUpdate,
-	"serve":       runServe,
+	"serve":       plain(runServe),
 	"hook":        runHook,
-	"version":     runVersion,
+	"version":     plain(runVersion),
 }
 
 // output carries the writers and the --json choice to a command.
@@ -148,10 +161,7 @@ func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 	}
 }
 
-func runVersion(_ context.Context, fs *flag.FlagSet, args []string, out output) int {
-	if _, err := parse(fs, args); err != nil {
-		return 2
-	}
+func runVersion(_ context.Context, _ []string, out output) int {
 	if *out.json {
 		return out.writeJSON(map[string]string{"version": version})
 	}

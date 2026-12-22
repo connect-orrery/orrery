@@ -1,9 +1,7 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
@@ -21,17 +19,11 @@ import (
 
 // owners loads the saved owners and adds the user this host is signed in as.
 func owners(ts tailnet.Status) []string {
-	var st state.State
-	if path, err := state.Path(); err == nil {
-		st, _ = state.Load(path)
-	}
+	st, _ := state.Open()
 	return server.Owners(st, ts)
 }
 
-func runServe(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	if _, err := parse(fs, args); err != nil {
-		return 2
-	}
+func runServe(ctx context.Context, _ []string, out output) int {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
 	defer stop()
 	exe, err := os.Executable()
@@ -64,35 +56,10 @@ func runHook(ctx context.Context, fs *flag.FlagSet, args []string, out output) i
 			event.Env[k] = v
 		}
 	}
-	if err := postEvent(ctx, event); err != nil {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if err := server.Call(ctx, http.MethodPost, "/v1/events", event, nil); err != nil {
 		fmt.Fprintln(out.stderr, "orrery: hook:", err)
 	}
 	return 0
-}
-
-func postEvent(ctx context.Context, e server.Event) error {
-	sock, err := server.SocketPath()
-	if err != nil {
-		return err
-	}
-	body, err := json.Marshal(e)
-	if err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://orrery/v1/events", bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := server.LocalClient(sock, 2*time.Second).Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusNoContent {
-		return fmt.Errorf("service answered HTTP %d", resp.StatusCode)
-	}
-	return nil
 }

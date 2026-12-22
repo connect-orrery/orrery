@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -23,46 +22,9 @@ import (
 	"github.com/connect-orrery/orrery/core/state"
 )
 
-// callService sends one request to the running Orrery service.
-func callService(ctx context.Context, method, path string, body, result any) error {
-	sock, err := server.SocketPath()
-	if err != nil {
-		return err
-	}
-	var data []byte
-	if body != nil {
-		if data, err = json.Marshal(body); err != nil {
-			return err
-		}
-	}
-	req, err := http.NewRequestWithContext(ctx, method, "http://orrery"+path, bytes.NewReader(data))
-	if err != nil {
-		return err
-	}
-	resp, err := server.LocalClient(sock, time.Minute).Do(req)
-	if err != nil {
-		return errors.New("the Orrery service is not running. Open Orrery from the Start menu, then try again")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode >= http.StatusBadRequest {
-		var problem struct {
-			Error string `json:"error"`
-		}
-		json.NewDecoder(resp.Body).Decode(&problem)
-		if problem.Error == "" {
-			problem.Error = fmt.Sprintf("the Orrery service answered HTTP %d", resp.StatusCode)
-		}
-		return errors.New(problem.Error)
-	}
-	return json.NewDecoder(resp.Body).Decode(result)
-}
-
 // runMCP serves an AI client on standard input and output.
-func runMCP(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	if _, err := parse(fs, args); err != nil {
-		return 2
-	}
-	s := &mcp.Server{Service: callService, Version: version}
+func runMCP(ctx context.Context, _ []string, out output) int {
+	s := &mcp.Server{Service: server.Call, Version: version}
 	if err := s.Serve(ctx, os.Stdin, out.stdout); err != nil {
 		fmt.Fprintln(out.stderr, "orrery:", err)
 		return 1
@@ -75,27 +37,40 @@ type addonList struct {
 	Devices []state.Device       `json:"devices"`
 }
 
-// runDiagnose says what slows down a device's stream.
-func runDiagnose(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	pos, err := parse(fs, args)
+// findDevice asks the service for its devices and returns where its API has the
+// one with a name.
+func findDevice(ctx context.Context, name string) (path string, err error) {
+	devices, err := listDevices(ctx)
 	if err != nil {
-		return 2
+		return "", err
 	}
-	if len(pos) != 1 {
-		return out.fail(errors.New("use: orrery diagnose <device>"))
+	for _, d := range devices {
+		if strings.EqualFold(d.Name, name) {
+			return "/v1/devices/" + url.PathEscape(d.ID), nil
+		}
 	}
+	return "", fmt.Errorf("there is no device named %q", name)
+}
+
+func listDevices(ctx context.Context) ([]server.Device, error) {
 	var list struct {
 		Devices []server.Device `json:"devices"`
 	}
-	if err := callService(ctx, http.MethodGet, "/v1/devices", nil, &list); err != nil {
+	err := server.Call(ctx, http.MethodGet, "/v1/devices", nil, &list)
+	return list.Devices, err
+}
+
+// runDiagnose says what slows down a device's stream.
+func runDiagnose(ctx context.Context, pos []string, out output) int {
+	if len(pos) != 1 {
+		return out.fail(errors.New("use: orrery diagnose <device>"))
+	}
+	path, err := findDevice(ctx, pos[0])
+	if err != nil {
 		return out.fail(err)
 	}
-	i := slices.IndexFunc(list.Devices, func(d server.Device) bool { return strings.EqualFold(d.Name, pos[0]) })
-	if i < 0 {
-		return out.fail(fmt.Errorf("there is no device named %q", pos[0]))
-	}
 	var d server.StreamDiagnosis
-	if err := callService(ctx, http.MethodGet, "/v1/devices/"+url.PathEscape(list.Devices[i].ID)+"/diagnosis", nil, &d); err != nil {
+	if err := server.Call(ctx, http.MethodGet, path+"/diagnosis", nil, &d); err != nil {
 		return out.fail(err)
 	}
 	if *out.json {
@@ -114,43 +89,15 @@ func runDiagnose(ctx context.Context, fs *flag.FlagSet, args []string, out outpu
 	return 0
 }
 
-func runDevice(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	pos, err := parse(fs, args)
-	if err != nil {
-		return 2
-	}
-	var list struct {
-		Devices []server.Device `json:"devices"`
-	}
-	if len(pos) == 0 {
-		pos = []string{""}
-	}
-	if err := callService(ctx, http.MethodGet, "/v1/devices", nil, &list); err != nil {
-		return out.fail(err)
-	}
+func runDevice(ctx context.Context, pos []string, out output) int {
 	if len(pos) == 1 && pos[0] == "list" {
-		if *out.json {
-			return out.writeJSON(list)
-		}
-		w := tabwriter.NewWriter(out.stdout, 0, 4, 2, ' ', 0)
-		for _, d := range list.Devices {
-			state := "idle"
-			if d.Active != nil {
-				state = "streaming"
-			} else if !d.Enabled {
-				state = "blocked"
-			}
-			fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", d.Name, d.Role, state, d.Address)
-		}
-		w.Flush()
-		return 0
+		return printDevices(ctx, out)
 	}
 	if len(pos) >= 2 {
-		i := slices.IndexFunc(list.Devices, func(d server.Device) bool { return strings.EqualFold(d.Name, pos[1]) })
-		if i < 0 {
-			return out.fail(fmt.Errorf("there is no device named %q", pos[1]))
+		path, err := findDevice(ctx, pos[1])
+		if err != nil {
+			return out.fail(err)
 		}
-		path := "/v1/devices/" + url.PathEscape(list.Devices[i].ID)
 		switch {
 		case pos[0] == "connect" && len(pos) <= 3:
 			body := map[string]string{}
@@ -158,7 +105,7 @@ func runDevice(ctx context.Context, fs *flag.FlagSet, args []string, out output)
 				body["address"] = pos[2]
 			}
 			var run server.Run
-			if err := callService(ctx, http.MethodPost, path+"/connect", body, &run); err != nil {
+			if err := server.Call(ctx, http.MethodPost, path+"/connect", body, &run); err != nil {
 				return out.fail(err)
 			}
 			return followRun(ctx, run, out)
@@ -171,6 +118,28 @@ func runDevice(ctx context.Context, fs *flag.FlagSet, args []string, out output)
 		}
 	}
 	return out.fail(errors.New("use: orrery device list | connect <name> [address] | stop <name> | rename <name> <new name> | remove <name>"))
+}
+
+func printDevices(ctx context.Context, out output) int {
+	devices, err := listDevices(ctx)
+	if err != nil {
+		return out.fail(err)
+	}
+	if *out.json {
+		return out.writeJSON(map[string]any{"devices": devices})
+	}
+	w := tabwriter.NewWriter(out.stdout, 0, 4, 2, ' ', 0)
+	for _, d := range devices {
+		state := "idle"
+		if d.Active != nil {
+			state = "streaming"
+		} else if !d.Enabled {
+			state = "blocked"
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", d.Name, d.Role, state, d.Address)
+	}
+	w.Flush()
+	return 0
 }
 
 func runAddon(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
@@ -200,7 +169,7 @@ func runAddon(ctx context.Context, fs *flag.FlagSet, args []string, out output) 
 			return out.fail(err)
 		}
 		var run server.Run
-		if err := callService(ctx, http.MethodPost, "/v1/addons/runs", req, &run); err != nil {
+		if err := server.Call(ctx, http.MethodPost, "/v1/addons/runs", req, &run); err != nil {
 			return out.fail(err)
 		}
 		return followRun(ctx, run, out)
@@ -213,7 +182,7 @@ func findAddon(ctx context.Context, id string) (guidedAddon, error) {
 	var list struct {
 		Addons []guidedAddon `json:"addons"`
 	}
-	if err := callService(ctx, http.MethodGet, "/v1/addons", nil, &list); err != nil {
+	if err := server.Call(ctx, http.MethodGet, "/v1/addons", nil, &list); err != nil {
 		return guidedAddon{}, err
 	}
 	for _, a := range list.Addons {
@@ -332,7 +301,7 @@ func followRun(ctx context.Context, run server.Run, out output) int {
 			fmt.Fprintln(out.stderr, note)
 			shown = note
 		}
-		if err := callService(ctx, http.MethodGet, "/v1/addons/runs/"+url.PathEscape(run.ID)+"?wait=1", nil, &run); err != nil {
+		if err := server.Call(ctx, http.MethodGet, "/v1/addons/runs/"+url.PathEscape(run.ID)+"?wait=1", nil, &run); err != nil {
 			return out.fail(err)
 		}
 	}
@@ -347,7 +316,7 @@ func followRun(ctx context.Context, run server.Run, out output) int {
 
 func listAddons(ctx context.Context, out output) int {
 	var list addonList
-	if err := callService(ctx, http.MethodGet, "/v1/addons", nil, &list); err != nil {
+	if err := server.Call(ctx, http.MethodGet, "/v1/addons", nil, &list); err != nil {
 		return out.fail(err)
 	}
 	if *out.json {
@@ -371,7 +340,7 @@ func listAddons(ctx context.Context, out output) int {
 
 func change(ctx context.Context, out output, path string, body any, done string) int {
 	var result map[string]any
-	if err := callService(ctx, http.MethodPost, path, body, &result); err != nil {
+	if err := server.Call(ctx, http.MethodPost, path, body, &result); err != nil {
 		return out.fail(err)
 	}
 	if *out.json {

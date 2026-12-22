@@ -1,9 +1,13 @@
 package server
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"crypto/tls"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -55,6 +59,41 @@ func LocalClient(path string, timeout time.Duration) *http.Client {
 			},
 		},
 	}
+}
+
+// Call asks this user's running service. body and result are JSON; body may be nil,
+// and so may a result that nobody needs.
+func Call(ctx context.Context, method, path string, body, result any) error {
+	sock, err := SocketPath()
+	if err != nil {
+		return err
+	}
+	var data []byte
+	if body != nil {
+		if data, err = json.Marshal(body); err != nil {
+			return err
+		}
+	}
+	req, err := http.NewRequestWithContext(ctx, method, "http://orrery"+path, bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	resp, err := LocalClient(sock, time.Minute).Do(req)
+	if err != nil {
+		return errors.New("the Orrery service is not running. Open Orrery from the Start menu, then try again")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= http.StatusBadRequest {
+		var problem struct {
+			Error string `json:"error"`
+		}
+		json.NewDecoder(resp.Body).Decode(&problem)
+		return errors.New(cmp.Or(problem.Error, fmt.Sprintf("the Orrery service answered HTTP %d", resp.StatusCode)))
+	}
+	if result == nil {
+		return nil
+	}
+	return json.NewDecoder(resp.Body).Decode(result)
 }
 
 // CertFiles serves a certificate from files that are renewed in place,

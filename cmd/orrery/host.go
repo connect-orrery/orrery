@@ -2,20 +2,17 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/connect-orrery/orrery/core/doctor"
 	"github.com/connect-orrery/orrery/core/engine"
+	"github.com/connect-orrery/orrery/core/server"
 	"github.com/connect-orrery/orrery/core/tailnet"
 )
 
-func runStatus(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	if _, err := parse(fs, args); err != nil {
-		return 2
-	}
+func runStatus(ctx context.Context, _ []string, out output) int {
 	in := doctor.Gather(ctx)
 	if *out.json {
 		v := map[string]any{"version": version, "tailnet": in.Tailnet}
@@ -47,10 +44,7 @@ func runStatus(ctx context.Context, fs *flag.FlagSet, args []string, out output)
 	return 0
 }
 
-func runDoctor(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	if _, err := parse(fs, args); err != nil {
-		return 2
-	}
+func runDoctor(ctx context.Context, _ []string, out output) int {
 	_, checks := doctor.Examine(ctx)
 	if *out.json {
 		out.writeJSON(map[string]any{"checks": checks})
@@ -65,14 +59,11 @@ func runDoctor(ctx context.Context, fs *flag.FlagSet, args []string, out output)
 
 // runReport prints what helps others to find a problem. The service knows the
 // devices too, but a report also has to work when that is the problem.
-func runReport(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	if _, err := parse(fs, args); err != nil {
-		return 2
-	}
+func runReport(ctx context.Context, _ []string, out output) int {
 	var report struct {
 		Text string `json:"text"`
 	}
-	if err := callService(ctx, http.MethodGet, "/v1/report", nil, &report); err != nil {
+	if err := server.Call(ctx, http.MethodGet, "/v1/report", nil, &report); err != nil {
 		in, checks := doctor.Examine(ctx)
 		report.Text = doctor.Report(version, in, checks, nil) + "fail service: Orrery is not running.\n"
 	}
@@ -94,10 +85,7 @@ func (o output) writeChecks(checks []doctor.Check, label string) {
 	}
 }
 
-func runACL(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	if _, err := parse(fs, args); err != nil {
-		return 2
-	}
+func runACL(ctx context.Context, _ []string, out output) int {
 	s, err := tailnet.Query(ctx)
 	if err != nil {
 		return out.fail(err)

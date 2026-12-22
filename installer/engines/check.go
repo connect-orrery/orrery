@@ -149,17 +149,9 @@ type checker struct {
 	devices   map[string]*moonlight // by name
 }
 
-func (c *checker) admin() (*engine.Admin, error) {
-	st, err := state.Load(c.statePath)
-	if err != nil {
-		return nil, err
-	}
-	return st.EngineAdmin()
-}
-
 // find returns what the engine says about a device.
 func (c *checker) find(ctx context.Context, name string) (*engine.Admin, engine.Client, error) {
-	a, err := c.admin()
+	a, err := state.OpenAdmin()
 	if err != nil {
 		return nil, engine.Client{}, err
 	}
@@ -175,7 +167,7 @@ func (c *checker) find(ctx context.Context, name string) (*engine.Admin, engine.
 }
 
 func (c *checker) pair(ctx context.Context, name, role string) error {
-	a, err := c.admin()
+	a, err := state.OpenAdmin()
 	if err != nil {
 		return err
 	}
@@ -238,7 +230,7 @@ func (c *checker) updated(ctx context.Context, version string) error {
 	if _, err := engine.Probe(ctx, config.Port()); err != nil {
 		return err
 	}
-	a, err := c.admin()
+	a, err := state.OpenAdmin()
 	if err != nil {
 		return err
 	}
@@ -287,7 +279,7 @@ func (c *checker) changes(ctx context.Context) error {
 }
 
 func (c *checker) lock(ctx context.Context) error {
-	a, err := c.admin()
+	a, err := state.OpenAdmin()
 	if err != nil {
 		return err
 	}
@@ -348,7 +340,7 @@ func (c *checker) settingsClosed(ctx context.Context) error {
 		return err
 	}
 	defer conn.Close()
-	st, err := state.Load(c.statePath)
+	st, err := state.Open()
 	if err != nil {
 		return err
 	}
