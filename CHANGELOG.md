@@ -63,6 +63,7 @@ Many smaller things are better too.
 ### The windows of Orrery
 
 - On a small screen, or one with a large scale in Windows, the windows of Orrery and its installer fit. Until now the top could be off the screen, and with it the button that closes the window.
+- The title bar of Orrery's windows matches the page below it. Until now it stayed white in dark mode.
 - Orrery is easier to use with a keyboard, a screen reader or the high contrast of Windows.
 - Explanations that you open on a page stay open.
 - **Report a problem** now gives you the details that help us find it, without names or addresses.

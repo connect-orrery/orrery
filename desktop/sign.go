@@ -115,7 +115,7 @@ func (s *sign) open() error {
 	}
 	// Windows 10 does not know these and shows a plain bar.
 	for attribute, value := range map[uintptr]uint32{33: 2 /* round corners */, 34: signBorder} {
-		syscall.NewLazyDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute").Call(s.window, attribute, uintptr(unsafe.Pointer(&value)), 4)
+		setFrame(s.window, attribute, value)
 	}
 	s.place()
 	return nil

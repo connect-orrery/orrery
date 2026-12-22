@@ -15,6 +15,7 @@ import (
 
 	webview2 "github.com/jchv/go-webview2"
 	"github.com/jchv/go-webview2/webviewloader"
+	"golang.org/x/sys/windows/registry"
 
 	"github.com/connect-orrery/orrery/core/server"
 	"github.com/connect-orrery/orrery/core/state"
@@ -111,6 +112,7 @@ func runPanel(scale float64, page string) error {
 		if path, err := state.Path(); err == nil {
 			st, _ = state.Load(path)
 		}
+		matchFrame(uintptr(w.Window()), st.Settings.Theme)
 		w.SetHtml(server.PanelPage(st.Settings, page))
 	}
 	// Bound functions must return before the page they were called from goes.
@@ -132,6 +134,38 @@ func enableHighDPI() float64 {
 		return float64(dpi) / 96
 	}
 	return 1
+}
+
+// setFrame sets how Windows draws a window's frame. It does nothing where Windows
+// does not know attribute.
+func setFrame(window, attribute uintptr, value uint32) {
+	syscall.NewLazyDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute").Call(window, attribute, uintptr(unsafe.Pointer(&value)), 4)
+}
+
+// matchFrame gives a window's title bar the color that the page below it has at
+// its upper edge in a theme, which is "light", "dark" or that of the system.
+// Windows 10 only knows light and dark.
+func matchFrame(window uintptr, theme string) {
+	// Windows orders colors as blue, green, red.
+	dark, bar, text := uint32(0), uint32(0xF0E2D2), uint32(0x1D1816)
+	if theme == "dark" || theme != "light" && systemIsDark() {
+		dark, bar, text = 1, 0x57381F, 0xF2F6F7
+	}
+	const darkMode, captionColor, textColor = 20, 35, 36
+	setFrame(window, darkMode, dark)
+	setFrame(window, captionColor, bar)
+	setFrame(window, textColor, text)
+}
+
+// systemIsDark reports whether apps are dark in the Windows settings.
+func systemIsDark() bool {
+	key, err := registry.OpenKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, registry.QUERY_VALUE)
+	if err != nil {
+		return false
+	}
+	defer key.Close()
+	light, _, err := key.GetIntegerValue("AppsUseLightTheme")
+	return err == nil && light == 0
 }
 
 // workArea is the main screen without the taskbar. It is empty if Windows does

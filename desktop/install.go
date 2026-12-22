@@ -72,6 +72,7 @@ func runInstall(scale float64, logger *log.Logger, update bool) (int, error) {
 	defer w.Destroy()
 	w.SetSize(int(width), int(height), webview2.HintFixed)
 	center(uintptr(w.Window()))
+	matchFrame(uintptr(w.Window()), "")
 
 	var (
 		work     sync.WaitGroup // the setup that runs
