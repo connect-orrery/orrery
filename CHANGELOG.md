@@ -2,7 +2,7 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
-## Next version
+## 0.7.0
 
 **Your PC stays within reach when it restarts by itself.** Windows often restarts at night to install updates. Until now, Tailscale then waited until somebody signed in at the PC, and nobody could reach it from outside. Orrery now tells you, and one button fixes it: **Status**, **Turn it on**.
 
