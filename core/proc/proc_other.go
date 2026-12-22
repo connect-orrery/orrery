@@ -12,3 +12,6 @@ import (
 func Command(ctx context.Context, bin string, args ...string) *exec.Cmd {
 	return exec.CommandContext(ctx, bin, args...)
 }
+
+// RunOutside is for Windows hosts.
+func RunOutside() (code int, ok bool) { return 0, false }

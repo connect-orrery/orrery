@@ -2,6 +2,12 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## 0.7.1
+
+**Orrery now also works when an AI app installed or opened it.** Some AI apps, such as Claude's desktop app, keep everything that their programs save in a private folder. Until now that included Orrery's settings: Orrery was missing from the Start menu, updates failed, and after a restart of the PC it could not reach the streaming engine. Orrery now leaves such an app by itself.
+
+**Did an update fail with “too many levels of symbolic links”?** This was the reason. Right-click the Orrery icon beside the clock, choose **Quit Orrery**, open Orrery from the Start menu and update again. If it is not in the Start menu, download OrrerySetup and run it yourself.
+
 ## 0.7.0
 
 **Your PC stays within reach when it restarts by itself.** Windows often restarts at night to install updates. Until now, Tailscale then waited until somebody signed in at the PC, and nobody could reach it from outside. Orrery now tells you, and one button fixes it: **Status**, **Turn it on**.

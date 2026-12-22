@@ -10,6 +10,8 @@ import (
 	"os"
 	"slices"
 	"time"
+
+	"github.com/connect-orrery/orrery/core/proc"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -95,6 +97,9 @@ func (o output) fail(err error) int {
 }
 
 func main() {
+	if code, ok := proc.RunOutside(); ok {
+		os.Exit(code)
+	}
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 

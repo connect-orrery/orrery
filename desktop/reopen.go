@@ -3,7 +3,6 @@
 package desktop
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -11,9 +10,9 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
-)
 
-var errNoShell = errors.New("nobody is signed in")
+	"github.com/connect-orrery/orrery/core/proc"
+)
 
 // reopen opens Orrery with the rights of the programs that the owner opens,
 // and passes page on. The installer calls it, because what an installer starts
@@ -64,15 +63,7 @@ func reopen(page string) error {
 // shellToken is a copy of the rights of Windows' shell, which are those of the
 // owner without administrator rights.
 func shellToken() (windows.Token, error) {
-	shell, _, _ := user32.NewProc("GetShellWindow").Call()
-	if shell == 0 {
-		return 0, errNoShell
-	}
-	var id uint32
-	if _, err := windows.GetWindowThreadProcessId(windows.HWND(shell), &id); err != nil {
-		return 0, err
-	}
-	process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, id)
+	process, err := proc.Shell(windows.PROCESS_QUERY_LIMITED_INFORMATION)
 	if err != nil {
 		return 0, err
 	}
