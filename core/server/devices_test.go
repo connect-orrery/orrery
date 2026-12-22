@@ -113,6 +113,31 @@ func ask(t *testing.T, s *Server, method, path, body string, want int) []Device 
 	return out.Devices
 }
 
+// TestDeviceType is about devices that were paired before Orrery came.
+func TestDeviceType(t *testing.T) {
+	s, e := newDeviceServer(t)
+	names := map[string]string{"Den": "tv", "Phone": "phone", "Mum's iPhone": "phone", "iPad": "phone", "MacBook": "pc", "Galaxy Book": "pc", "Gaming PC": "pc", "Shield": "tv", "Wohnzimmer": "tv"}
+	for name := range names {
+		if name != "Den" && name != "Phone" {
+			e.clients = append(e.clients, map[string]any{"uuid": "u-" + name, "name": name, "enabled": true, "perm": 0x71f1f7f})
+		}
+	}
+	for _, d := range ask(t, s, "GET", "/v1/devices", "", http.StatusOK) {
+		if d.Type != names[d.Name] {
+			t.Errorf("%s is taken for a %s, want %s", d.Name, d.Type, names[d.Name])
+		}
+	}
+	ask(t, s, "POST", "/v1/devices/u-Shield/type", `{"type":"fridge"}`, http.StatusBadRequest)
+	ask(t, s, "POST", "/v1/devices/u-gone/type", `{"type":"pc"}`, http.StatusNotFound)
+	ask(t, s, "POST", "/v1/devices/u-Wohnzimmer/type", `{"type":"phone"}`, http.StatusOK)
+	names["Wohnzimmer"] = "phone"
+	for _, d := range ask(t, s, "GET", "/v1/devices", "", http.StatusOK) {
+		if d.Type != names[d.Name] {
+			t.Errorf("after the change %s is a %s, want %s", d.Name, d.Type, names[d.Name])
+		}
+	}
+}
+
 func TestDevicesJoinWhatIsKnown(t *testing.T) {
 	s, _ := newDeviceServer(t)
 	path, _ := s.StatePath()

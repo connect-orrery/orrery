@@ -30,6 +30,8 @@ Also better:
 - Orrery is easier to use with a keyboard, a screen reader or the high contrast of Windows.
 - **Calm home screen** and the add-on that tidies up a TV can be undone in any order, and also after you removed an app from the TV yourself.
 - A blocked device can be let in again on its own page.
+- A phone or laptop that was paired before you had Orrery is no longer shown as a TV if its name gives it away, and you can say what a device is: open it and choose **Kind of device**.
+- On a phone, a wide button no longer squeezes the text beside it into a narrow column.
 - Explanations that you open on a page stay open.
 - An AI that is connected through MCP can use an add-on as soon as you allow it, and finds Orrery when Orrery starts after it. Until now you had to restart the AI.
 - The phone as a touchpad: **Left click** is also the left click when you swapped the mouse buttons in Windows, and a key you hold stops when you leave the page.

@@ -35,12 +35,18 @@ type Device struct {
 // deviceTypes are the types a device can have, and the role a new one gets.
 var deviceTypes = map[string]string{"tv": "tv", "phone": "mobile", "pc": "monitor"}
 
-// typeOf guesses the type of a device paired elsewhere from its role.
-func typeOf(role string) string {
-	switch role {
-	case "mobile":
+var (
+	pcName    = regexp.MustCompile(`(?i)book|laptop|desktop|windows|linux|deck|\b(mac|pc)\b`)
+	phoneName = regexp.MustCompile(`(?i)phone|ipad|tablet|pixel|galaxy`)
+)
+
+// typeOf guesses the type of a device paired elsewhere from its role, or from
+// its name if its permissions match no role.
+func typeOf(c engine.Client) string {
+	switch role := engine.RoleOf(c.Perm); {
+	case role == "mobile", role == "" && phoneName.MatchString(c.Name) && !pcName.MatchString(c.Name):
 		return "phone"
-	case "pc", "monitor":
+	case role == "pc", role == "monitor", role == "" && pcName.MatchString(c.Name):
 		return "pc"
 	default:
 		return "tv"
@@ -53,7 +59,7 @@ func typeOf(role string) string {
 func matchClients(st *state.State, clients []engine.Client) bool {
 	var devices []state.Device
 	for _, c := range clients {
-		d := state.Device{ID: c.UUID, Type: typeOf(engine.RoleOf(c.Perm))}
+		d := state.Device{ID: c.UUID, Type: typeOf(c)}
 		i := slices.IndexFunc(st.Devices, func(o state.Device) bool {
 			return o.ID == c.UUID || o.ID == "" && strings.EqualFold(o.Name, c.Name)
 		})
@@ -61,7 +67,7 @@ func matchClients(st *state.State, clients []engine.Client) bool {
 			d = st.Devices[i]
 			d.ID = c.UUID
 			if d.Type == "" {
-				d.Type = typeOf(engine.RoleOf(c.Perm))
+				d.Type = typeOf(c)
 			}
 		}
 		d.Name = c.Name
@@ -167,6 +173,7 @@ func (s *Server) deviceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/devices", s.getDevices)
 	mux.HandleFunc("POST /v1/devices/pair", s.postPair)
 	mux.HandleFunc("POST /v1/devices/{id}/name", s.postName)
+	mux.HandleFunc("POST /v1/devices/{id}/type", s.postType)
 	mux.HandleFunc("POST /v1/devices/{id}/role", s.postRole)
 	mux.HandleFunc("POST /v1/devices/{id}/screen", s.postScreen)
 	mux.HandleFunc("POST /v1/devices/{id}/disconnect", s.postDisconnect)
@@ -341,6 +348,34 @@ func (s *Server) postName(w http.ResponseWriter, r *http.Request) {
 	})
 	if ok {
 		writeJSON(w, http.StatusOK, map[string]string{"name": name})
+	}
+}
+
+// postType corrects the type of a device, which is a guess if Orrery did not
+// pair it.
+func (s *Server) postType(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Type string `json:"type"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if _, ok := deviceTypes[req.Type]; !ok {
+		writeError(w, http.StatusBadRequest, fmt.Errorf("unknown type of device %q", req.Type))
+		return
+	}
+	ok := s.changeClient(w, r, func(_ context.Context, _ *engine.Admin, _ []engine.Client, id string) error {
+		return s.editState(func(st *state.State) error {
+			d := findDevice(st, id)
+			if d == nil {
+				return errNoDevice
+			}
+			d.Type = req.Type
+			return nil
+		})
+	})
+	if ok {
+		writeJSON(w, http.StatusOK, map[string]string{"type": req.Type})
 	}
 }
 
