@@ -33,7 +33,7 @@ Also better:
 - The phone as a touchpad: **Left click** is also the left click when you swapped the mouse buttons in Windows, and a key you hold stops when you leave the page.
 - When a guest's time is up and its stream can't be ended at once, Orrery tries again until it has ended.
 - When Orrery looks for TVs, it asks several times, because Wi-Fi often loses the question.
-- OrrerySetup also works with a Vibepollo, Apollo or Sunshine that you installed in a folder of your own, and with settings of it that you wrote by hand over several lines. Until now it said that the streaming engine had not started.
+- OrrerySetup also works with a Vibepollo that you installed in a folder of your own, and with settings of it that you wrote by hand over several lines. Until now it said that the streaming engine had not started.
 - Orrery now reads the settings of the streaming engine exactly as the engine does. With a stray space or a comment behind a setting, Orrery said that only this PC can open the engine's admin page, while the other PCs in your home could too. **Status** now shows that, and running OrrerySetup again closes the page.
 - If your streaming engine uses another port than usual, the addresses that Orrery gives you for Moonlight include it.
 - A PC that is not online yet when it wakes up looks for updates again ten minutes later. Until now it waited a whole day.
