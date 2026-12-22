@@ -1,5 +1,4 @@
-// Package engine talks to a Sunshine-family streaming host such as Vibepollo,
-// Apollo or Sunshine.
+// Package engine finds the streaming engine on this PC and talks to Vibepollo.
 package engine
 
 import (

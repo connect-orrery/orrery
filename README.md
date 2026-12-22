@@ -141,7 +141,7 @@ Requirements: Windows 10 or 11 on a 64-bit Intel or AMD processor, and a graphic
 3. Choose **Add a device** and follow the steps for your device.
 
 > [!TIP]
-> Already using Sunshine, Apollo or Vibepollo? Orrery works with it, and your paired devices stay paired.
+> Already using Vibepollo? Orrery works with it, and your paired devices stay paired. Sunshine and Apollo have to be uninstalled first.
 
 ### Let your AI install it
 

@@ -117,7 +117,9 @@ Windows 10 oder 11 auf einem 64-Bit-Prozessor von Intel oder AMD und eine Grafik
 
 ### Ich nutze schon Sunshine, Apollo oder Vibepollo. Was passiert damit?
 
-Orrery behält es bei, mit allen gekoppelten Geräten. Deine Geräte verbinden sich wie bisher. Nur eines ändert sich: Orrery ersetzt die Zugangsdaten der Einstellungsseite, denn eingestellt wird jetzt alles in Orrery.
+Orrery arbeitet mit Vibepollo, das auf den beiden anderen aufbaut. Hast du Vibepollo, behält Orrery es bei, mit allen gekoppelten Geräten. Nur eines ändert sich: Orrery ersetzt die Zugangsdaten der Einstellungsseite, denn eingestellt wird jetzt alles in Orrery.
+
+Hast du Sunshine oder Apollo, deinstalliere es, bevor du OrrerySetup startest, und kopple deine Geräte danach neu.
 
 ### Wie ziehe ich auf einen neuen PC um?
 

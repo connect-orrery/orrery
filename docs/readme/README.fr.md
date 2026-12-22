@@ -141,7 +141,7 @@ Configuration requise : Windows 10 ou 11 sur un processeur Intel ou AMD 64 bits,
 3. Choisissez **Ajouter un appareil** et suivez les étapes pour le vôtre.
 
 > [!TIP]
-> Les installations existantes de Sunshine, Apollo et Vibepollo sont prises en charge, et les appareils associés sont conservés.
+> Vous utilisez déjà Vibepollo ? Orrery fonctionne avec, et vos appareils associés sont conservés. Sunshine et Apollo doivent d’abord être désinstallés.
 
 ### Confier l’installation à votre IA
 

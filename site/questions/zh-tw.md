@@ -117,7 +117,9 @@ Orrery 就是在它們的基礎上做的。Moonlight 是每塊螢幕上的應用
 
 ### 我已經在用 Sunshine、Apollo 或 Vibepollo，會怎麼樣？
 
-Orrery 會保留它，已配對的裝置也都還在，可以照常連線。只有一點會變：它的設定頁會換一組新的登入密碼，因為以後都在 Orrery 裡設定。
+Orrery 用的是 Vibepollo，它以另外兩個為基礎開發。如果你裝的是 Vibepollo，Orrery 會保留它，已配對的裝置也都還在。只有一點會變：它的設定頁會換一組新的登入密碼，因為以後都在 Orrery 裡設定。
+
+如果你裝的是 Sunshine 或 Apollo，請先解除安裝，再執行 OrrerySetup，然後把裝置重新配對一次。
 
 ### 換了新電腦怎麼辦？
 

@@ -141,7 +141,7 @@ Requisitos: Windows 10 u 11 en un procesador Intel o AMD de 64 bits y una tarjet
 3. Elige **Añadir un dispositivo** y sigue los pasos para el tuyo.
 
 > [!TIP]
-> Se admiten instalaciones existentes de Sunshine, Apollo y Vibepollo, y se conservan los dispositivos emparejados.
+> ¿Ya usas Vibepollo? Orrery funciona con él y conserva tus dispositivos emparejados. Sunshine y Apollo hay que desinstalarlos antes.
 
 ### Que lo instale tu IA
 

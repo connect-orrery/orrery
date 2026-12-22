@@ -37,6 +37,16 @@ var EngineRelease = Release{
 // EngineName is the engine that EngineRelease is a version of.
 const EngineName = "Vibepollo"
 
+// ToReplace names the engine that cfg belongs to if it is one that Vibepollo is
+// built on. Those lack what Orrery needs to sign in and to manage devices.
+func ToReplace(cfg engine.Config) string {
+	name, _ := engine.Installed(cfg)
+	if name == "Sunshine" || name == "Apollo" {
+		return name
+	}
+	return ""
+}
+
 // UpdateEngine replaces an older engine with r. Its settings and paired devices
 // stay. Windows asks the owner for permission.
 func UpdateEngine(ctx context.Context, r Release) error {
@@ -48,11 +58,12 @@ func UpdateEngine(ctx context.Context, r Release) error {
 	return update.RunChecked(ctx, installer, r.SHA256, "/qn /norestart")
 }
 
-// installEngine downloads r and installs it, for which the process needs
-// administrator rights. It returns update.ErrRestart if Windows has to restart
+// installEngine downloads r and installs it into dir, for which the process needs
+// administrator rights. Without dir the engine goes where it is, or where its
+// installer puts it. It returns update.ErrRestart if Windows has to restart
 // afterwards. While Windows is busy with another installation it waits, and it
 // stops when already says that the engine is there.
-func installEngine(ctx context.Context, sys System, r Release, already func() bool) error {
+func installEngine(ctx context.Context, sys System, r Release, dir string, already func() bool) error {
 	installer, err := download(ctx, r, os.TempDir())
 	if err != nil {
 		return err
@@ -63,8 +74,12 @@ func installEngine(ctx context.Context, sys System, r Release, already func() bo
 		return err
 	}
 	defer held.Close()
+	args := []string{"/qn", "/norestart"}
+	if dir != "" {
+		args = append(args, "INSTALL_ROOT="+dir)
+	}
 	for deadline := time.Now().Add(busyWait); ; {
-		err := sys.Exec(ctx, installer, "/qn", "/norestart")
+		err := sys.Exec(ctx, installer, args...)
 		var exit interface{ ExitCode() int }
 		if !errors.As(err, &exit) {
 			return err
@@ -109,7 +124,7 @@ func UpdateEngineNow(ctx context.Context, orrery string) error {
 	if name, version := engine.Installed(cfg); name != EngineName || !update.Later(next.Version, version) {
 		return update.ErrNothingNewer
 	}
-	err = installEngine(ctx, OS{}, next, func() bool { return false })
+	err = installEngine(ctx, OS{}, next, "", func() bool { return false })
 	if err == nil && waitForEngine(ctx, cfg.Port()) != nil {
 		return ErrEngineDown
 	}

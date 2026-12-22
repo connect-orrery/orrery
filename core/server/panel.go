@@ -61,12 +61,13 @@ func PanelPage(settings state.Settings, page string) string {
 }
 
 // InstallPage is the window that sets this PC up. engine says that the PC
-// already has a streaming engine; update starts at once and asks nothing. The
-// program around it provides window.orreryInstall, orreryLanguage and
-// orreryFinish, and calls orreryStep and orreryDone.
-func InstallPage(language, version string, engine, update bool) string {
+// already has a streaming engine, and replace names it if Vibepollo has to take
+// its place; update starts at once and asks nothing. The program around it
+// provides window.orreryInstall, orreryLanguage and orreryFinish, and calls
+// orreryStep and orreryDone.
+func InstallPage(language, version string, engine bool, replace string, update bool) string {
 	page := strings.NewReplacer("/*ICON*/", base64.StdEncoding.EncodeToString(iconPNG), "/*STYLE*/", baseCSS+installCSS, "/*SCRIPT*/", installJS).Replace(installHTML)
-	return withSetup(page, map[string]any{"language": language, "version": version, "engine": engine, "update": update})
+	return withSetup(page, map[string]any{"language": language, "version": version, "engine": engine, "replace": replace, "update": update})
 }
 
 // withSetup fills in what a page's script starts with, and the languages.

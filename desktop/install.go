@@ -22,6 +22,7 @@ import (
 	"github.com/connect-orrery/orrery/core/engine"
 	"github.com/connect-orrery/orrery/core/proc"
 	"github.com/connect-orrery/orrery/core/server"
+	"github.com/connect-orrery/orrery/core/setup"
 	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/desktop/icon"
 )
@@ -41,8 +42,11 @@ func runInstall(scale float64, logger *log.Logger, update bool) (int, error) {
 	if otherUser() {
 		return 1, errOtherUser
 	}
-	// One that was never finished starts over.
-	update = update && setUpBefore()
+	config, confErr := engine.FindConfig()
+	replace := setup.ToReplace(config)
+	// One that was never finished starts over, and the owner decides about another
+	// engine.
+	update = update && setUpBefore() && replace == ""
 	// The panel's browser data must not end up with files that only an
 	// administrator can change.
 	data, err := os.MkdirTemp("", "orrery-install-")
@@ -87,7 +91,7 @@ func runInstall(scale float64, logger *log.Logger, update bool) (int, error) {
 		w.Bind("orreryInstall", func(usage string) {
 			code = installDone
 			work.Go(func() {
-				manual, err := setUp(usage, func(step string) { call("orreryStep", step) })
+				manual, err := setUp(usage, replace != "", func(step string) { call("orreryStep", step) })
 				message := ""
 				if err != nil {
 					logger.Printf("setup: %v", err)
@@ -108,8 +112,7 @@ func runInstall(scale float64, logger *log.Logger, update bool) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	_, confErr := engine.FindConfig()
-	w.SetHtml(server.InstallPage(language, version, confErr == nil, update))
+	w.SetHtml(server.InstallPage(language, version, confErr == nil, replace, update))
 	w.Run()
 	// Closing the window does not stop what has begun, so that the engine is
 	// not left half set up.
@@ -157,8 +160,8 @@ func setUpBefore() bool {
 }
 
 // setUp runs orrery setup, reports its steps and returns the IDs of those left
-// to the owner.
-func setUp(usage string, report func(step string)) ([]string, error) {
+// to the owner. replace means that Vibepollo may take the place of the engine.
+func setUp(usage string, replace bool, report func(step string)) ([]string, error) {
 	program, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -166,6 +169,9 @@ func setUp(usage string, report func(step string)) ([]string, error) {
 	args := []string{"setup", "--yes", "--progress"}
 	if usage != "" {
 		args = append(args, "--for", usage)
+	}
+	if replace {
+		args = append(args, "--replace-engine")
 	}
 	cmd := proc.Command(context.Background(), program, args...)
 	var problems strings.Builder

@@ -47,6 +47,16 @@ type fakeMachine struct {
 	installs, slow int
 	// busy counts the installations that Windows refuses before that.
 	busy int
+	// other is the engine that is there instead of Vibepollo. Its uninstaller
+	// runs before the installation, which may then fail with broken.
+	other  string
+	broken error
+	path   string
+}
+
+func (m *fakeMachine) LeavePath(dirs ...string) error {
+	m.path = withoutDirs(m.path, dirs...)
+	return nil
 }
 
 // exitCode is how a program ended.
@@ -68,6 +78,13 @@ func (m *fakeMachine) Exec(_ context.Context, name string, args ...string) error
 		m.busy--
 		return fmt.Errorf("installer: %w", exitCode(1618))
 	case strings.HasPrefix(filepath.Base(name), "engine-"):
+		if m.other != "" && strings.Contains(m.path, m.other) {
+			m.t.Error("the uninstaller of the other engine was left to change the PATH")
+		}
+		m.other = ""
+		if m.broken != nil {
+			return m.broken
+		}
 		m.installs++
 		return fmt.Errorf("installer: %w", exitCode(3010))
 	case name == "netsh":
@@ -207,14 +224,7 @@ func TestSetupAndUninstall(t *testing.T) {
 	t.Cleanup(admin.Close)
 	m.adminCert = admin.Certificate().Raw
 
-	installer := []byte("fake installer")
-	files := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(installer) }))
-	t.Cleanup(files.Close)
-	sum := sha256.Sum256(installer)
-	defer func(r Release, c *http.Client) { EngineRelease, downloadClient = r, c }(EngineRelease, downloadClient)
-	EngineRelease = Release{Version: "test", URL: files.URL + "/setup.exe", SHA256: hex.EncodeToString(sum[:])}
-	downloadClient = files.Client()
-
+	serveInstaller(t)
 	ctx := context.Background()
 	observe := m.observe(portOf(t, admin))
 	manual, err := Execute(ctx, &Run{Sys: m, Usage: state.UsageAnywhere}, observe, SetupPlan, Options{})
@@ -323,6 +333,89 @@ func TestSetupAndUninstall(t *testing.T) {
 	}
 	if fileExists(filepath.Join(m.dir, "Orrery.lnk")) {
 		t.Fatal("uninstall left the Start menu shortcut")
+	}
+}
+
+// serveInstaller lets setup download an installer that does nothing.
+func serveInstaller(t *testing.T) {
+	installer := []byte("fake installer")
+	files := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(installer) }))
+	sum := sha256.Sum256(installer)
+	release, client := EngineRelease, downloadClient
+	t.Cleanup(func() {
+		files.Close()
+		EngineRelease, downloadClient = release, client
+	})
+	EngineRelease = Release{Version: "test", URL: files.URL + "/setup.exe", SHA256: hex.EncodeToString(sum[:])}
+	downloadClient = files.Client()
+}
+
+// TestReplaceEngine puts Vibepollo into the folder of an engine that Orrery
+// cannot work with, which is where the paired devices are.
+func TestReplaceEngine(t *testing.T) {
+	serveInstaller(t)
+	dir := filepath.Join(t.TempDir(), "Sunshine")
+	conf := engine.Config{Path: filepath.Join(dir, "config", "sunshine.conf")}
+	m := &fakeMachine{t: t, elevated: true, other: dir, path: `C:\Windows\;` + dir + ";" + dir + `\tools;C:\Tools\`}
+	statePath := filepath.Join(t.TempDir(), "state.json")
+	observe := func(context.Context) (Host, error) {
+		st, err := state.Load(statePath)
+		h := Host{StatePath: statePath, State: st}
+		switch {
+		case m.other != "":
+			h.Config, h.Replace, h.Service = conf, "Sunshine", "SunshineService"
+		case m.installs > 0:
+			h.Config, h.Service = conf, "ApolloService"
+		default:
+			h.Leftover = conf
+		}
+		return h, err
+	}
+	run := func(agreed bool) error {
+		_, err := Execute(context.Background(), &Run{Sys: m, ReplaceEngine: agreed}, observe, func(h Host, r *Run) []Step {
+			return slices.DeleteFunc(SetupPlan(h, r), func(s Step) bool { return s.ID != "engine.other" && s.ID != "engine.install" })
+		}, Options{})
+		return err
+	}
+	if err := run(false); err == nil || !strings.Contains(err.Error(), "--replace-engine") || len(m.calls) > 0 {
+		t.Fatalf("without the owner's consent: %v, calls %q", err, m.calls)
+	}
+	// The installation fails after the other engine is gone.
+	m.broken = fmt.Errorf("installer: %w", exitCode(1603))
+	if err := run(true); err == nil {
+		t.Fatal("a failed installation was not reported")
+	}
+	if m.path != `C:\Windows\;C:\Tools\` {
+		t.Fatalf("PATH is %q", m.path)
+	}
+	m.broken = nil
+	if err := run(false); err != nil {
+		t.Fatal(err)
+	}
+	installs := slices.DeleteFunc(m.calls, func(c string) bool { return !strings.HasPrefix(c, "engine-") })
+	if len(installs) != 2 || !strings.HasSuffix(installs[0], " INSTALL_ROOT="+dir) || !strings.HasSuffix(installs[1], " INSTALL_ROOT="+dir) {
+		t.Fatalf("installations: %q", installs)
+	}
+	// What an engine left that the owner uninstalled long ago does not count.
+	m.installs, m.calls = 0, nil
+	if err := run(false); err != nil {
+		t.Fatal(err)
+	}
+	if calls := strings.Join(m.calls, "\n"); strings.Contains(calls, "INSTALL_ROOT") {
+		t.Fatalf("calls: %s", calls)
+	}
+}
+
+func TestWithoutDirs(t *testing.T) {
+	const dir, tools = `C:\Program Files\Sunshine`, `C:\Program Files\Sunshine\tools`
+	for path, want := range map[string]string{
+		`%SystemRoot%\system32;C:\Windows\OpenSSH\;C:\Program Files\Sunshine;C:\Program Files\Sunshine\tools`: `%SystemRoot%\system32;C:\Windows\OpenSSH\`,
+		`c:\program files\sunshine\;"C:\Program Files\Sunshine\tools";C:\Go\bin;`:                             `C:\Go\bin;`,
+		`C:\Program Files\Sunshine Tools;C:\Go\bin`:                                                           `C:\Program Files\Sunshine Tools;C:\Go\bin`,
+	} {
+		if got := withoutDirs(path, dir, tools); got != want {
+			t.Errorf("%q became %q", path, got)
+		}
 	}
 }
 

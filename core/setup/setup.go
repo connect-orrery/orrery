@@ -74,7 +74,9 @@ type Host struct {
 	Tailnet tailnet.Status
 	Config  engine.Config
 	// Leftover is the config that an engine left when it was uninstalled.
-	Leftover  engine.Config
+	Leftover engine.Config
+	// Replace names the engine if Vibepollo has to take its place.
+	Replace   string
 	AdminPort int
 	Service   string
 	Exe       string
@@ -97,7 +99,9 @@ type Host struct {
 
 func (h Host) engineInstalled() bool { return h.Config.Path != "" }
 
-func (h Host) installDir() string { return filepath.Dir(filepath.Dir(h.Config.Path)) }
+func (h Host) installDir() string { return engineDir(h.Config) }
+
+func engineDir(cfg engine.Config) string { return filepath.Dir(filepath.Dir(cfg.Path)) }
 
 // Observe inspects the machine.
 func Observe(ctx context.Context, sys System) (Host, error) {
@@ -110,7 +114,7 @@ func Observe(ctx context.Context, sys System) (Host, error) {
 	case err != nil:
 		return h, err
 	default:
-		h.Config = cfg
+		h.Config, h.Replace = cfg, ToReplace(cfg)
 	}
 	h.AdminPort = h.Config.Port() + 1
 	h.Service = engineService(ctx, sys)
@@ -175,7 +179,10 @@ type Planner func(Host, *Run) []Step
 type Run struct {
 	Sys System
 	// Usage is the owner's choice for this run; empty keeps the saved one.
-	Usage          state.Usage
+	Usage state.Usage
+	// ReplaceEngine means the owner agrees that Vibepollo takes the place of
+	// another engine.
+	ReplaceEngine  bool
 	restartPending bool
 	retriedRestart bool
 	// newAccount means the engine did not take the saved login after a restart
@@ -299,6 +306,14 @@ func tailscaleSteps(h Host, r *Run) []Step {
 
 // SetupPlan lists the steps that make this host ready for Orrery.
 func SetupPlan(h Host, r *Run) []Step {
+	if h.Replace != "" && !r.ReplaceEngine {
+		return []Step{{
+			ID: "engine.other", Title: "Check the streaming engine", elevated: true,
+			apply: func(context.Context) error {
+				return fmt.Errorf("this PC has %s, which Orrery cannot work with. Run OrrerySetup, or orrery setup with --replace-engine, to put %s in its place. Its settings and paired devices stay", h.Replace, EngineName)
+			},
+		}}
+	}
 	usage := r.usage(h)
 	title := "Set up for streaming at home"
 	if usage == state.UsageAnywhere {
@@ -324,19 +339,43 @@ func SetupPlan(h Host, r *Run) []Step {
 	}
 	steps = append(steps, Step{
 		ID: "engine.install", Title: engineInstallTitle(h),
-		Done:     h.engineInstalled() || h.Service != "",
-		Detail:   fmt.Sprintf("Downloads %s and checks its SHA-256 before running it silently.", EngineRelease.URL),
+		Done:     h.Replace == "" && (h.engineInstalled() || h.Service != ""),
+		Detail:   engineInstallDetail(h),
 		elevated: true,
 		apply: func(ctx context.Context) error {
 			// A setup that was interrupted may have left this very installer
 			// running.
 			already := func() bool { return engineService(ctx, r.Sys) != "" }
-			err := installEngine(ctx, r.Sys, EngineRelease, already)
+			dir := ""
+			switch {
+			case h.Replace != "":
+				already = func() bool {
+					now, err := r.observe(ctx)
+					return err == nil && now.engineInstalled() && now.Replace == ""
+				}
+				// In the same folder Vibepollo finds the settings, the paired
+				// devices and the certificate that they know this PC by.
+				dir = h.installDir()
+				if err := h.save(func(st *state.State) { st.ReplacingEngine = true }); err != nil {
+					return err
+				}
+				// The uninstaller of Sunshine can damage the PATH of Windows when
+				// it takes these out itself.
+				if err := r.Sys.LeavePath(dir, filepath.Join(dir, "tools")); err != nil {
+					return err
+				}
+			case h.State.ReplacingEngine && h.Leftover.Path != "":
+				dir = engineDir(h.Leftover)
+			}
+			err := installEngine(ctx, r.Sys, EngineRelease, dir, already)
 			if errors.Is(err, update.ErrRestart) {
 				r.windowsRestart = true
-				return nil
+				err = nil
 			}
-			return err
+			if err != nil {
+				return err
+			}
+			return h.save(func(st *state.State) { st.ReplacingEngine = false })
 		},
 	}, Step{
 		// A new engine writes its settings when it first starts.
@@ -714,10 +753,29 @@ func inTempDir(path string) bool {
 }
 
 func engineInstallTitle(h Host) string {
+	if h.Replace != "" {
+		return fmt.Sprintf("Replace %s with Vibepollo %s", h.Replace, EngineRelease.Version)
+	}
 	if h.engineInstalled() {
 		return "Streaming engine is installed"
 	}
 	return "Install Vibepollo " + EngineRelease.Version
+}
+
+func engineInstallDetail(h Host) string {
+	detail := fmt.Sprintf("Downloads %s and checks its SHA-256 before running it silently.", EngineRelease.URL)
+	if h.Replace != "" {
+		detail += fmt.Sprintf(" It uninstalls %s, whose settings and paired devices stay.", h.Replace)
+	}
+	return detail
+}
+
+// withoutDirs returns a PATH without dirs.
+func withoutDirs(path string, dirs ...string) string {
+	return strings.Join(slices.DeleteFunc(strings.Split(path, ";"), func(entry string) bool {
+		entry = strings.TrimRight(strings.Trim(strings.TrimSpace(entry), `"`), `\/`)
+		return slices.ContainsFunc(dirs, func(dir string) bool { return strings.EqualFold(entry, dir) })
+	}), ";")
 }
 
 // shortcutScript creates a Windows shortcut at link that starts target. Paths

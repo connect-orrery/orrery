@@ -141,7 +141,7 @@ Add-on 歡迎所有人參與，什麼平台都行。你可以[自己寫一個](.
 3. 按一下**新增裝置**，依照對應裝置的步驟操作。
 
 > [!TIP]
-> 已經在用 Sunshine、Apollo 或 Vibepollo？Orrery 會直接沿用，配對過的裝置也都還在。
+> 已經在用 Vibepollo？Orrery 會直接沿用，配對過的裝置也都還在。Sunshine 和 Apollo 要先解除安裝。
 
 ### 讓 AI 幫你安裝
 

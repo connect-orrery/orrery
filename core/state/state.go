@@ -93,6 +93,9 @@ type State struct {
 	// setup changed it, so uninstall can restore it. An empty string means
 	// the key was unset.
 	PreviousWebUIOrigin *string `json:"previousWebUIOrigin,omitempty"`
+	// ReplacingEngine means that setup has begun to put another engine in the
+	// place of the one that was there, and has not finished.
+	ReplacingEngine bool `json:"replacingEngine,omitempty"`
 	// Locked lists the clients that lock disabled, so unlock re-enables
 	// exactly those. The PC is locked until it is nil: an empty list is a lock
 	// whose devices are gone.

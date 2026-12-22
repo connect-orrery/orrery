@@ -66,10 +66,12 @@ function usagePage() {
 }
 
 function enginePage() {
-  return [el("h1", "", t("This PC already has a streaming engine")), el("p", "lead", t("Orrery works with it and keeps your paired devices.")),
+  const old = { engine: setup.replace };
+  return [el("h1", "", setup.replace ? fill("This PC already has {engine}", old) : t("This PC already has a streaming engine")),
+    el("p", "lead", setup.replace ? fill("Orrery needs Vibepollo, which is built on {engine} and takes its place. Your settings and paired devices stay.", old) : t("Orrery works with it and keeps your paired devices.")),
     el("div", "note", el("span", "name", t("Its login will change")),
       el("p", "", t("Orrery replaces the login of the engine's own settings page with one that only Orrery knows. You will not need that page: devices, permissions and screens are set in Orrery."))),
-    el("div", "foot", button("Back", "quiet", () => go("usage")), button("Install", "", install))];
+    el("div", "foot", button("Back", "quiet", () => go("usage")), setup.replace ? button(fill("Replace {engine}", old), "", install) : button("Install", "", install))];
 }
 
 // parts are what the owner sees of the steps, in their order.

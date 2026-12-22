@@ -18,7 +18,8 @@ import (
 
 func runSetup(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
 	usage := fs.String("for", "", "where you stream: home, or anywhere (also installs Tailscale)")
-	return runPlan(ctx, fs, args, out, setup.SetupPlan, "Setup", usage)
+	replace := fs.Bool("replace-engine", false, "with --yes, let Vibepollo take the place of Sunshine or Apollo; their settings and paired devices stay")
+	return runPlan(ctx, fs, args, out, setup.SetupPlan, "Setup", &choices{usage, replace})
 }
 
 func runMobileData(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
@@ -43,7 +44,13 @@ func runUninstall(ctx context.Context, fs *flag.FlagSet, args []string, out outp
 	return runPlan(ctx, fs, args, out, setup.UninstallPlan, "Uninstall", nil)
 }
 
-func runPlan(ctx context.Context, fs *flag.FlagSet, args []string, out output, plan setup.Planner, verb string, usage *string) int {
+// choices are what the owner decides about a setup.
+type choices struct {
+	usage         *string
+	replaceEngine *bool
+}
+
+func runPlan(ctx context.Context, fs *flag.FlagSet, args []string, out output, plan setup.Planner, verb string, owners *choices) int {
 	dryRun := fs.Bool("dry-run", false, "show what would change without changing anything")
 	yes := fs.Bool("yes", false, "apply every step without asking")
 	admin := fs.Bool("admin-steps", false, "skip the steps that work without administrator rights")
@@ -58,11 +65,13 @@ func runPlan(ctx context.Context, fs *flag.FlagSet, args []string, out output, p
 	sys := setup.OS{}
 	observe := func(ctx context.Context) (setup.Host, error) { return setup.Observe(ctx, sys) }
 	run := &setup.Run{Sys: sys}
-	if usage != nil && *usage != "" {
-		run.Usage = state.Usage(*usage)
-		if !run.Usage.Valid() {
-			return out.fail(fmt.Errorf("--for must be home or anywhere, not %q", *usage))
+	if owners != nil {
+		run.Usage = state.Usage(*owners.usage)
+		if run.Usage != "" && !run.Usage.Valid() {
+			return out.fail(fmt.Errorf("--for must be home or anywhere, not %q", run.Usage))
 		}
+		// Without --yes the owner is asked before each step.
+		run.ReplaceEngine = *owners.replaceEngine || !*yes
 	}
 
 	if *dryRun {
@@ -90,7 +99,7 @@ func runPlan(ctx context.Context, fs *flag.FlagSet, args []string, out output, p
 			fmt.Fprintln(out.stdout, "==>", s.Title)
 		}
 	}}
-	if usage != nil && run.Usage == "" && !*yes {
+	if owners != nil && run.Usage == "" && !*yes {
 		h, err := observe(ctx)
 		if err != nil {
 			return out.fail(err)
@@ -119,7 +128,7 @@ func runPlan(ctx context.Context, fs *flag.FlagSet, args []string, out output, p
 	for _, s := range manual {
 		fmt.Fprintf(out.stdout, "Still to do yourself: %s. %s\n", s.Title, s.Detail)
 	}
-	if usage != nil {
+	if owners != nil {
 		fmt.Fprintln(out.stdout, "Next, open Orrery from the Start menu and choose Add a device. It guides you through your TV, phone or another PC.")
 	}
 	return 0

@@ -59,8 +59,9 @@ owner chooses where to use it. It downloads and installs the streaming engine,
 which takes a few minutes. Don't wait for the process to end. Ask the owner to tell
 you when the window says that it is done.
 
-If the PC already has Sunshine, Apollo or Vibepollo, Orrery keeps it and its paired
-devices.
+If the PC already has Vibepollo, Orrery keeps it and its paired devices. Orrery does not
+work with Sunshine or Apollo. If the PC has one of them, tell the owner before you start:
+it has to be uninstalled first, and its devices have to be paired again afterwards.
 
 ## 4. Check the result
 

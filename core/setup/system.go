@@ -14,6 +14,8 @@ type System interface {
 	Elevated() bool
 	// Exec runs a program and returns its combined output on failure.
 	Exec(ctx context.Context, name string, args ...string) error
+	// LeavePath takes dirs out of the PATH of Windows.
+	LeavePath(dirs ...string) error
 }
 
 // OS is the real System.
