@@ -3,6 +3,7 @@ package setup
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"github.com/connect-orrery/orrery/core/engine"
@@ -73,58 +74,29 @@ func prepCommands(data []byte) ([]prepCommand, error) {
 	return cmds, nil
 }
 
-// hasHook reports whether the config already runs exe's hook.
+// hasHook reports whether the config runs exe's hook, or any Orrery hook if exe is
+// empty.
 func hasHook(data []byte, exe string) bool {
 	cmds, err := prepCommands(data)
-	if err != nil {
-		return false
-	}
 	want := hookEntry(exe)["do"]
-	for _, c := range cmds {
-		if c["do"] == want {
-			return true
-		}
-	}
-	return false
+	return err == nil && slices.ContainsFunc(cmds, func(c prepCommand) bool { return c["do"] == want || exe == "" && isHookEntry(c) })
 }
 
-// withHook replaces any Orrery hook in the config with one for exe, keeping
-// the user's other prep commands.
-func withHook(data []byte, exe string) ([]byte, error) {
+// setHook replaces any Orrery hook in the config with one for exe, or with none if
+// exe is empty. The user's other prep commands stay.
+func setHook(data []byte, exe string) ([]byte, error) {
 	cmds, err := prepCommands(data)
 	if err != nil {
 		return nil, err
 	}
-	kept := []prepCommand{}
-	for _, c := range cmds {
-		if !isHookEntry(c) {
-			kept = append(kept, c)
-		}
+	cmds = slices.DeleteFunc(cmds, isHookEntry)
+	if exe != "" {
+		cmds = append(cmds, hookEntry(exe))
 	}
-	kept = append(kept, hookEntry(exe))
-	v, err := json.Marshal(kept)
-	if err != nil {
-		return nil, err
-	}
-	return confSet(data, prepKey, string(v)), nil
-}
-
-// withoutHook removes every Orrery hook from the config.
-func withoutHook(data []byte) ([]byte, error) {
-	cmds, err := prepCommands(data)
-	if err != nil {
-		return nil, err
-	}
-	kept := []prepCommand{}
-	for _, c := range cmds {
-		if !isHookEntry(c) {
-			kept = append(kept, c)
-		}
-	}
-	if len(kept) == 0 {
+	if len(cmds) == 0 {
 		return confSet(data, prepKey, ""), nil
 	}
-	v, err := json.Marshal(kept)
+	v, err := json.Marshal(cmds)
 	if err != nil {
 		return nil, err
 	}

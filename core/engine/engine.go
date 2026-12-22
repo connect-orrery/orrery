@@ -66,9 +66,17 @@ func parseServerInfo(r io.Reader) (ServerInfo, error) {
 
 // Config is the engine's sunshine.conf, reduced to the keys it sets.
 type Config struct {
-	Path   string            `json:"path"`
+	Path string `json:"path"`
+	// Text is what the file says, and Values the settings in it.
+	Text   []byte            `json:"-"`
 	Values map[string]string `json:"-"`
 }
+
+// Dir is the engine's folder.
+func (c Config) Dir() string { return filepath.Dir(filepath.Dir(c.Path)) }
+
+// Program is the engine's program file.
+func (c Config) Program() string { return filepath.Join(c.Dir(), "sunshine.exe") }
 
 // WebUIOrigin returns who may open the engine's admin page: "pc", "lan" or
 // "wan". Engines take it for "lan" when the key is unset or says anything else.
@@ -106,14 +114,14 @@ func FindLeftover() (Config, error) { return findConfig(configPaths(), false) }
 
 func findConfig(paths []string, installed bool) (Config, error) {
 	for _, p := range paths {
-		if _, err := os.Stat(filepath.Join(filepath.Dir(filepath.Dir(p)), "sunshine.exe")); installed && errors.Is(err, os.ErrNotExist) {
+		if _, err := os.Stat(Config{Path: p}.Program()); installed && errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		data, err := os.ReadFile(p)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		return Config{Path: p, Values: ParseConfig(string(data))}, err
+		return Config{Path: p, Text: data, Values: ParseConfig(string(data))}, err
 	}
 	return Config{}, ErrNoConfig
 }

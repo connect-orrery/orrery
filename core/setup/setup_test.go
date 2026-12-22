@@ -142,7 +142,7 @@ func (m *fakeMachine) observe(adminPort int) func(context.Context) (Host, error)
 		}
 		path := filepath.Join(m.dir, "Vibepollo", "config", "sunshine.conf")
 		if data, err := os.ReadFile(path); err == nil {
-			h.Config = engine.Config{Path: path, Values: engine.ParseConfig(string(data))}
+			h.Config = engine.Config{Path: path, Text: data, Values: engine.ParseConfig(string(data))}
 		}
 		var err error
 		h.State, err = state.Load(h.StatePath)
@@ -483,11 +483,11 @@ func TestUninstallWithoutEngine(t *testing.T) {
 	}
 	ctx := context.Background()
 	h, _ := found(ctx)
-	conf, err := withHook(confSet(confSet(mustRead(t, h.Config.Path), "address_family", "both"), "origin_web_ui_allowed", "pc"), h.Exe)
+	conf, err := setHook(confSet(confSet(mustRead(t, h.Config.Path), "address_family", "both"), "origin_web_ui_allowed", "pc"), h.Exe)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := writeConfig(h.Config.Path, conf); err != nil {
+	if err := new(Run).writeConfig(h, conf); err != nil {
 		t.Fatal(err)
 	}
 	lan := "lan"

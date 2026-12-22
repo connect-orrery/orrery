@@ -24,6 +24,9 @@ func RunChecked(context.Context, string, string, string) error { return errors.E
 // RunElevated is for Windows hosts.
 func RunElevated(context.Context, string, string) error { return errors.ErrUnsupported }
 
+// RunInstalled is for Windows hosts.
+func RunInstalled(context.Context, string) error { return errors.ErrUnsupported }
+
 // UnattendedAllowed is for Windows hosts.
 func UnattendedAllowed() bool { return false }
 

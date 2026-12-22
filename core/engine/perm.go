@@ -2,7 +2,8 @@ package engine
 
 import (
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -47,14 +48,7 @@ func RolePerm(role string) (Perm, error) {
 }
 
 // RoleNames lists the known roles in a stable order.
-func RoleNames() []string {
-	names := make([]string, 0, len(Roles))
-	for name := range Roles {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
-}
+func RoleNames() []string { return slices.Sorted(maps.Keys(Roles)) }
 
 var permNames = []struct {
 	bit  Perm

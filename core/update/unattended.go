@@ -46,7 +46,9 @@ var (
 	ErrNotFinished = errors.New("this did not finish. Try again, or do it at the PC")
 	// ErrNothingNewer means that the newest version is installed.
 	ErrNothingNewer = errors.New("there is no update to install")
-	errNotInstalled = errors.New("Orrery is not installed. Run OrrerySetup")
+	// ErrNotInstalled means that this is a copy of Orrery that somebody only
+	// downloaded.
+	ErrNotInstalled = errors.New("Orrery is not installed. Run OrrerySetup")
 )
 
 // asError turns what a job wrote about its end into the error it was.

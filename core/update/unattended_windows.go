@@ -14,6 +14,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/connect-orrery/orrery/core/proc"
+	"github.com/connect-orrery/orrery/core/state"
 )
 
 // resultName is the file in which a job says how it ended. It is empty when the
@@ -32,7 +33,7 @@ func installed() (string, error) {
 		return "", err
 	}
 	if rel, err := filepath.Rel(programs, exe); err != nil || !filepath.IsLocal(rel) {
-		return "", errNotInstalled
+		return "", ErrNotInstalled
 	}
 	return filepath.Dir(exe), nil
 }
@@ -63,13 +64,18 @@ func UnattendedComplete() bool {
 // AllowUnattended allows or forbids a phone to start jobs. Windows asks the owner
 // for permission first.
 func AllowUnattended(ctx context.Context, on bool) error {
+	if on {
+		return RunInstalled(ctx, "self-update on")
+	}
+	return RunInstalled(ctx, "self-update off")
+}
+
+// RunInstalled runs the installed orrery.exe with administrator rights and args.
+// Windows asks the owner for permission first.
+func RunInstalled(ctx context.Context, args string) error {
 	dir, err := installed()
 	if err != nil {
 		return err
-	}
-	args := "self-update off"
-	if on {
-		args = "self-update on"
 	}
 	return RunElevated(ctx, filepath.Join(dir, "orrery.exe"), args)
 }
@@ -125,7 +131,7 @@ func (j Job) add(ctx context.Context, orrery, user string) error {
 // Start runs the job with the permission that the owner gave ahead of time, and
 // waits for its end. UpdateJob closes this process when it goes well.
 func (j Job) Start(ctx context.Context) error {
-	return j.follow(ctx, func(string) error {
+	return j.follow(ctx, func() error {
 		if schtasks(ctx, "/run", "/tn", j.task) != nil {
 			return ErrNotFinished
 		}
@@ -135,9 +141,8 @@ func (j Job) Start(ctx context.Context) error {
 
 // StartHere runs the job after Windows has asked the owner, who is at the PC.
 func (j Job) StartHere(ctx context.Context) error {
-	return j.follow(ctx, func(orrery string) error {
-		err := RunElevated(ctx, filepath.Join(orrery, "orrery.exe"), "desktop "+j.Command)
-		if errors.Is(err, ErrRefused) {
+	return j.follow(ctx, func() error {
+		if err := RunInstalled(ctx, "desktop "+j.Command); errors.Is(err, ErrRefused) {
 			return err
 		}
 		return nil // the job itself says what went wrong
@@ -145,13 +150,13 @@ func (j Job) StartHere(ctx context.Context) error {
 }
 
 // follow starts the job and waits until it has written how it ended.
-func (j Job) follow(ctx context.Context, start func(orrery string) error) error {
+func (j Job) follow(ctx context.Context, start func() error) error {
 	dir, err := installed()
 	if err != nil {
 		return err
 	}
 	started := time.Now()
-	if err := start(dir); err != nil {
+	if err := start(); err != nil {
 		return err
 	}
 	result := filepath.Join(j.folder(dir), resultName)
@@ -181,24 +186,23 @@ func (j Job) Run(work func(ctx context.Context, folder string) error) error {
 	if err != nil {
 		return err
 	}
-	os.RemoveAll(j.folder(dir)) // what the last run left, such as logs
-	if err := cleanEnvironment(j.folder(dir)); err != nil {
+	folder := j.folder(dir)
+	os.RemoveAll(folder) // what the last run left, such as logs
+	if err := cleanEnvironment(folder); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), j.patience)
 	defer cancel()
-	if err := os.MkdirAll(j.folder(dir), 0o700); err != nil {
+	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return err
 	}
-	err = work(ctx, j.folder(dir))
+	err = work(ctx, folder)
 	text := ""
 	if err != nil {
 		text = err.Error()
 	}
 	// Whoever waits must not see a half-written file.
-	os.MkdirAll(j.folder(dir), 0o700)
-	tmp := filepath.Join(j.folder(dir), resultName+".tmp")
-	return errors.Join(err, os.WriteFile(tmp, []byte(text), 0o600), os.Rename(tmp, filepath.Join(j.folder(dir), resultName)))
+	return errors.Join(err, state.WriteFile(filepath.Join(folder, resultName), []byte(text)))
 }
 
 // InstallNewest updates Orrery to the newest release, if that is newer than

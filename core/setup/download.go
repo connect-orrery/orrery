@@ -84,12 +84,7 @@ func installEngine(ctx context.Context, sys System, r Release, dir string, alrea
 		if !errors.As(err, &exit) {
 			return err
 		}
-		switch known := update.ExitError(exit.ExitCode()); {
-		case known == update.ErrRestart:
-			return known
-		case known != update.ErrBusy:
-			return known
-		case time.Now().After(deadline):
+		if known := update.ExitError(exit.ExitCode()); known != update.ErrBusy || time.Now().After(deadline) {
 			return known
 		}
 		if err := update.WaitForWindows(ctx, deadline); err != nil {
@@ -137,12 +132,8 @@ func RestartEngineNow(ctx context.Context) error {
 	if service == "" {
 		return errNoEngine
 	}
-	OS{}.Exec(ctx, "net", "stop", service) // fails when it does not run
-	if err := (OS{}).Exec(ctx, "net", "start", service); err != nil {
-		return ErrEngineDown
-	}
 	cfg, _ := engine.FindConfig()
-	if waitForEngine(ctx, cfg.Port()) != nil {
+	if restartEngine(ctx, OS{}, service, cfg.Port()) != nil {
 		return ErrEngineDown
 	}
 	return nil
@@ -161,13 +152,9 @@ func download(ctx context.Context, r Release, dir string) (string, error) {
 	if !strings.HasPrefix(r.URL, "https://") {
 		return "", errors.New("engine installer URL must use HTTPS")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, r.URL, nil)
+	resp, err := update.Get(ctx, downloadClient, r.URL)
 	if err != nil {
 		return "", err
-	}
-	resp, err := downloadClient.Do(req)
-	if err != nil {
-		return "", update.ErrOffline
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

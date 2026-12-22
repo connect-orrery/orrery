@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/pem"
 	"errors"
@@ -98,10 +97,6 @@ type Host struct {
 }
 
 func (h Host) engineInstalled() bool { return h.Config.Path != "" }
-
-func (h Host) installDir() string { return engineDir(h.Config) }
-
-func engineDir(cfg engine.Config) string { return filepath.Dir(filepath.Dir(cfg.Path)) }
 
 // Observe inspects the machine.
 func Observe(ctx context.Context, sys System) (Host, error) {
@@ -355,7 +350,7 @@ func SetupPlan(h Host, r *Run) []Step {
 				}
 				// In the same folder Vibepollo finds the settings, the paired
 				// devices and the certificate that they know this PC by.
-				dir = h.installDir()
+				dir = h.Config.Dir()
 				if err := h.save(func(st *state.State) { st.ReplacingEngine = true }); err != nil {
 					return err
 				}
@@ -365,7 +360,7 @@ func SetupPlan(h Host, r *Run) []Step {
 					return err
 				}
 			case h.State.ReplacingEngine && h.Leftover.Path != "":
-				dir = engineDir(h.Leftover)
+				dir = h.Leftover.Dir()
 			}
 			err := installEngine(ctx, r.Sys, EngineRelease, dir, already)
 			if errors.Is(err, update.ErrRestart) {
@@ -383,7 +378,10 @@ func SetupPlan(h Host, r *Run) []Step {
 		Done: h.engineInstalled(), elevated: true,
 		apply: func(ctx context.Context) error {
 			r.Sys.Exec(ctx, "net", "start", h.Service) // fails when it already runs
-			return waitForSettings(ctx, r.observe)
+			return waitFor(ctx, settingsWait, func() (bool, error) {
+				now, err := r.observe(ctx)
+				return now.engineInstalled(), err
+			})
 		},
 	})
 	if !h.engineInstalled() {
@@ -394,46 +392,36 @@ func SetupPlan(h Host, r *Run) []Step {
 		Done: !r.windowsRestart, Manual: true,
 		Detail: "The streaming engine's virtual display works after a restart.",
 	})
-
-	conf, confErr := os.ReadFile(h.Config.Path)
 	steps = append(steps, Step{
 		ID: "engine.admin-page", Title: "Limit the engine admin page to this PC",
-		Done: confErr == nil && h.Config.WebUIOrigin() == "pc", elevated: true,
+		Done: h.Config.WebUIOrigin() == "pc", elevated: true,
 		apply: func(context.Context) error {
-			if confErr != nil {
-				return confErr
-			}
 			if h.State.PreviousWebUIOrigin == nil {
 				prev := h.Config.Values["origin_web_ui_allowed"]
 				if err := h.save(func(st *state.State) { st.PreviousWebUIOrigin = &prev }); err != nil {
 					return err
 				}
 			}
-			r.restartPending = true
-			return writeConfig(h.Config.Path, confSet(conf, "origin_web_ui_allowed", "pc"))
+			return r.writeConfig(h, confSet(h.Config.Text, "origin_web_ui_allowed", "pc"))
 		},
 	})
 	if usage == state.UsageAnywhere {
-		steps = append(steps, mobileDataStep(h, r, conf, confErr))
+		steps = append(steps, mobileDataStep(h, r))
 	}
 	steps = append(steps, Step{
 		ID: "engine.hook", Title: "Report streaming sessions to Orrery",
-		Done:     confErr == nil && hasHook(conf, h.Exe),
+		Done:     hasHook(h.Config.Text, h.Exe),
 		Detail:   fmt.Sprintf("Adds %s hook to the engine's global_prep_cmd; other entries are kept.", h.Exe),
 		elevated: true,
 		apply: func(context.Context) error {
-			if confErr != nil {
-				return confErr
-			}
 			if inTempDir(h.Exe) {
 				return fmt.Errorf("orrery is running from a temporary folder (%s); move it to a permanent folder and run setup again", h.Exe)
 			}
-			updated, err := withHook(conf, h.Exe)
+			updated, err := setHook(h.Config.Text, h.Exe)
 			if err != nil {
 				return fmt.Errorf("reading global_prep_cmd: %w", err)
 			}
-			r.restartPending = true
-			return writeConfig(h.Config.Path, updated)
+			return r.writeConfig(h, updated)
 		},
 	}, Step{
 		ID: "engine.account", Title: "Create the engine admin account for Orrery",
@@ -441,10 +429,7 @@ func SetupPlan(h Host, r *Run) []Step {
 		Detail:   "Replaces the engine's current admin login with a random password that only Orrery keeps.",
 		elevated: true,
 		apply: func(ctx context.Context) error {
-			password, err := randomPassword()
-			if err != nil {
-				return err
-			}
+			password := rand.Text()
 			sealed, err := secret.Protect([]byte(password))
 			if err != nil {
 				return err
@@ -454,8 +439,7 @@ func SetupPlan(h Host, r *Run) []Step {
 			if err := r.startEngine(ctx, h); err != nil {
 				return err
 			}
-			exe := filepath.Join(h.installDir(), "sunshine.exe")
-			if err := r.Sys.Exec(ctx, exe, "--creds", AdminUser, password); err != nil {
+			if err := r.Sys.Exec(ctx, h.Config.Program(), "--creds", AdminUser, password); err != nil {
 				return err
 			}
 			r.restartPending = true
@@ -475,7 +459,7 @@ func SetupPlan(h Host, r *Run) []Step {
 			if err := r.startEngine(ctx, h); err != nil {
 				return err
 			}
-			fp, err := certFingerprint(h.installDir())
+			fp, err := certFingerprint(h.Config.Dir())
 			if err != nil {
 				return err
 			}
@@ -530,24 +514,20 @@ func SetupPlan(h Host, r *Run) []Step {
 }
 
 // mobileDataStep lets phones on mobile data reach the engine.
-func mobileDataStep(h Host, r *Run, conf []byte, confErr error) Step {
+func mobileDataStep(h Host, r *Run) Step {
 	return Step{
 		ID: "engine.ipv6", Title: "Let phones on mobile data reach the engine",
-		Done:     confErr == nil && h.Config.IPv6(),
+		Done:     h.Config.IPv6(),
 		Detail:   "Moonlight on an iPhone needs Tailscale's IPv6 address on many mobile networks. A firewall rule first blocks the internet's IPv6 addresses, then the engine listens on IPv6.",
 		elevated: true,
 		apply: func(ctx context.Context) error {
-			if confErr != nil {
-				return confErr
-			}
 			// A rule left by a run that failed would be there twice.
 			r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+firewallRule)
 			if err := r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "add", "rule", "name="+firewallRule,
-				"dir=in", "action=block", "profile=any", "program="+filepath.Join(h.installDir(), "sunshine.exe"), "remoteip="+internetIPv6); err != nil {
+				"dir=in", "action=block", "profile=any", "program="+h.Config.Program(), "remoteip="+internetIPv6); err != nil {
 				return err
 			}
-			r.restartPending = true
-			return writeConfig(h.Config.Path, confSet(conf, "address_family", "both"))
+			return r.writeConfig(h, confSet(h.Config.Text, "address_family", "both"))
 		},
 	}
 }
@@ -561,12 +541,8 @@ func restartStep(h Host, r *Run) Step {
 			if h.Service == "" {
 				return errors.New("no engine service found")
 			}
-			r.Sys.Exec(ctx, "net", "stop", h.Service)
-			if r.Sys.Exec(ctx, "net", "start", h.Service) != nil {
-				return errNotStarted
-			}
 			r.restartPending = false
-			return waitForEngine(ctx, h.Config.Port())
+			return restartEngine(ctx, r.Sys, h.Service, h.Config.Port())
 		},
 	}
 }
@@ -578,14 +554,12 @@ func MobileDataPlan(h Host, r *Run) []Step {
 	if !h.engineInstalled() {
 		return nil
 	}
-	conf, err := os.ReadFile(h.Config.Path)
-	return []Step{mobileDataStep(h, r, conf, err), restartStep(h, r)}
+	return []Step{mobileDataStep(h, r), restartStep(h, r)}
 }
 
 var (
-	errNotInstalled = errors.New("Orrery is not installed. Run OrrerySetup")
-	errMobileData   = errors.New("the streaming engine could not be changed. Restart this PC, then try again")
-	errRepair       = errors.New("the repair did not work. Run OrrerySetup again")
+	errMobileData = errors.New("the streaming engine could not be changed. Restart this PC, then try again")
+	errRepair     = errors.New("the repair did not work. Run OrrerySetup again")
 )
 
 // Repair carries out SetupPlan again, for an engine that was installed anew or
@@ -607,24 +581,14 @@ func AllowMobileData(ctx context.Context) error {
 	return runAsAdmin(ctx, "mobile-data --yes", errMobileData)
 }
 
-// runAsAdmin runs this program with administrator rights and args. It returns
-// failed unless that worked or the owner refused.
+// runAsAdmin runs Orrery with administrator rights and args. It returns failed if
+// that did not work, except for what the owner can do something about.
 func runAsAdmin(ctx context.Context, args string, failed error) error {
-	exe, err := os.Executable()
-	if err != nil {
+	err := update.RunInstalled(ctx, args)
+	if err == nil || errors.Is(err, update.ErrRefused) || errors.Is(err, update.ErrNotInstalled) {
 		return err
 	}
-	// Only an administrator may be able to change a program that gets the rights of one.
-	programs := os.Getenv("ProgramFiles") + string(filepath.Separator)
-	if len(programs) < 2 || len(exe) < len(programs) || !strings.EqualFold(exe[:len(programs)], programs) {
-		return errNotInstalled
-	}
-	if err := update.RunElevated(ctx, exe, args); err != nil && !errors.Is(err, update.ErrRefused) {
-		return failed
-	} else if err != nil {
-		return err
-	}
-	return nil
+	return failed
 }
 
 // UninstallPlan lists the steps that undo setup's engine changes. Tailscale
@@ -652,37 +616,31 @@ func UninstallPlan(h Host, r *Run) []Step {
 		h.Config = h.Leftover
 	}
 	if h.Config.Path != "" {
-		conf, confErr := os.ReadFile(h.Config.Path)
-		hooked := confErr == nil && hasHookAny(conf)
+		conf := h.Config.Text
+		hooked := hasHook(conf, "")
 		restore := h.State.PreviousWebUIOrigin
 		// Setup turned IPv6 on only if its firewall rule is there.
 		ipv6 := h.FirewallRule && h.Config.IPv6()
 		steps = append(steps, Step{
 			ID: "engine.config", Title: "Remove Orrery's hook and restore the admin page setting",
-			Done: confErr == nil && !hooked && restore == nil && !ipv6, elevated: true,
+			Done: !hooked && restore == nil && !ipv6, elevated: true,
 			apply: func(context.Context) error {
-				if confErr != nil {
-					return confErr
-				}
-				updated := conf
 				if hooked {
 					var err error
-					if updated, err = withoutHook(conf); err != nil {
+					if conf, err = setHook(conf, ""); err != nil {
 						return err
 					}
 				}
 				if restore != nil {
-					updated = confSet(updated, "origin_web_ui_allowed", *restore)
-					h.State.PreviousWebUIOrigin = nil
-					if err := state.Save(h.StatePath, h.State); err != nil {
+					conf = confSet(conf, "origin_web_ui_allowed", *restore)
+					if err := h.save(func(st *state.State) { st.PreviousWebUIOrigin = nil }); err != nil {
 						return err
 					}
 				}
 				if ipv6 {
-					updated = confSet(updated, "address_family", "")
+					conf = confSet(conf, "address_family", "")
 				}
-				r.restartPending = true
-				return writeConfig(h.Config.Path, updated)
+				return r.writeConfig(h, conf)
 			},
 		}, Step{
 			ID: "engine.restart", Title: "Restart the engine service if its settings changed",
@@ -725,9 +683,7 @@ func UninstallPlan(h Host, r *Run) []Step {
 	if h.Autostart {
 		steps = append(steps, Step{
 			ID: "desktop.autostart", Title: "Stop starting the desktop app at sign-in",
-			apply: func(ctx context.Context) error {
-				return r.Sys.Exec(ctx, "reg", "delete", runKey, "/v", runValue, "/f")
-			},
+			apply: func(context.Context) error { return Autostart{r.Sys, h.DesktopExe}.SetEnabled(false) },
 		})
 	}
 	_, statErr := os.Stat(h.StatePath)
@@ -791,43 +747,19 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-func hasHookAny(conf []byte) bool {
-	cmds, err := prepCommands(conf)
-	if err != nil {
-		return false
-	}
-	for _, c := range cmds {
-		if isHookEntry(c) {
-			return true
-		}
-	}
-	return false
-}
-
 // backupSuffix ends the name of the copy that writeConfig keeps.
 const backupSuffix = ".orrery-backup"
 
-// writeConfig replaces the config and keeps a one-time backup of the original.
-func writeConfig(path string, data []byte) error {
-	backup := path + backupSuffix
-	if _, err := os.Stat(backup); errors.Is(err, os.ErrNotExist) {
-		orig, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		if err := os.WriteFile(backup, orig, 0o600); err != nil {
+// writeConfig replaces the engine's settings, which it then has to read again. The
+// first time it keeps a copy of the original.
+func (r *Run) writeConfig(h Host, data []byte) error {
+	r.restartPending = true
+	if backup := h.Config.Path + backupSuffix; !fileExists(backup) {
+		if err := os.WriteFile(backup, h.Config.Text, 0o600); err != nil {
 			return err
 		}
 	}
-	return state.WriteFile(path, data)
-}
-
-func randomPassword() (string, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	return base64.RawURLEncoding.EncodeToString(b), nil
+	return state.WriteFile(h.Config.Path, data)
 }
 
 // certFingerprint hashes the engine's certificate, which only administrators
@@ -852,25 +784,6 @@ var settingsWait = 90 * time.Second
 // busyWait is how long setup waits for another installation to finish.
 const busyWait = 10 * time.Minute
 
-// waitForSettings waits until the installed engine has written its settings.
-func waitForSettings(ctx context.Context, observe func(context.Context) (Host, error)) error {
-	deadline := time.Now().Add(settingsWait)
-	for {
-		h, err := observe(ctx)
-		if err != nil || h.engineInstalled() {
-			return err
-		}
-		if time.Now().After(deadline) {
-			return errNotStarted
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(time.Second):
-		}
-	}
-}
-
 // startEngine starts the engine if it does not run, and waits until it answers.
 func (r *Run) startEngine(ctx context.Context, h Host) error {
 	if h.Service != "" {
@@ -881,10 +794,29 @@ func (r *Run) startEngine(ctx context.Context, h Host) error {
 
 func waitForEngine(ctx context.Context, port int) error {
 	// A slow PC takes a while to try out its graphics card.
-	deadline := time.Now().Add(90 * time.Second)
+	return waitFor(ctx, 90*time.Second, func() (bool, error) {
+		_, err := engine.Probe(ctx, port)
+		return err == nil, nil
+	})
+}
+
+// restartEngine starts the engine's service again, or starts it if it does not run,
+// and waits until the engine answers.
+func restartEngine(ctx context.Context, sys System, service string, port int) error {
+	sys.Exec(ctx, "net", "stop", service) // fails when it does not run
+	if sys.Exec(ctx, "net", "start", service) != nil {
+		return errNotStarted
+	}
+	return waitForEngine(ctx, port)
+}
+
+// waitFor asks once a second whether the engine is ready, but not longer than
+// patience.
+func waitFor(ctx context.Context, patience time.Duration, ready func() (bool, error)) error {
+	deadline := time.Now().Add(patience)
 	for {
-		if _, err := engine.Probe(ctx, port); err == nil {
-			return nil
+		if ok, err := ready(); ok || err != nil {
+			return err
 		}
 		if time.Now().After(deadline) {
 			return errNotStarted

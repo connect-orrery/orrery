@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -134,9 +133,8 @@ func keepRunning(ctx context.Context) {
 			if strings.Contains(string(out), "sunshine.exe") || err != nil {
 				continue
 			}
-			program := filepath.Join(filepath.Dir(filepath.Dir(config.Path)), "sunshine.exe")
-			c := exec.Command(program)
-			c.Dir = filepath.Dir(program)
+			c := exec.Command(config.Program())
+			c.Dir = config.Dir()
 			if c.Start() == nil {
 				own = c
 			}

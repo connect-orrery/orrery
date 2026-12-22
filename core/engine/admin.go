@@ -114,16 +114,7 @@ func (a *Admin) CreateToken(ctx context.Context, scopes []Scope) (string, error)
 // SubmitPIN completes a pairing request started by a Moonlight client and
 // names the new client.
 func (a *Admin) SubmitPIN(ctx context.Context, pin, name string) error {
-	var out struct {
-		Status bool `json:"status"`
-	}
-	if err := a.call(ctx, http.MethodPost, "/api/pin", map[string]string{"pin": pin, "name": name}, &out); err != nil {
-		return err
-	}
-	if !out.Status {
-		return ErrNoPendingPair
-	}
-	return nil
+	return a.change(ctx, "/api/pin", map[string]string{"pin": pin, "name": name}, ErrNoPendingPair)
 }
 
 // Clients lists every paired client.
@@ -162,60 +153,29 @@ func (a *Admin) setFields(ctx context.Context, uuid string, fields map[string]an
 			continue
 		}
 		for k, v := range fields {
-			encoded, err := json.Marshal(v)
-			if err != nil {
+			var err error
+			if record[k], err = json.Marshal(v); err != nil {
 				return err
 			}
-			record[k] = encoded
 		}
-		var out struct {
-			Status bool `json:"status"`
-		}
-		if err := a.call(ctx, http.MethodPost, "/api/clients/update", record, &out); err != nil {
-			return err
-		}
-		if !out.Status {
-			return fmt.Errorf("engine refused to update client %s", uuid)
-		}
-		return nil
+		return a.change(ctx, "/api/clients/update", record, fmt.Errorf("engine refused to update client %s", uuid))
 	}
 	return fmt.Errorf("no paired client with uuid %s", uuid)
 }
 
 // SetEnabled allows or blocks a client without touching its other settings.
 func (a *Admin) SetEnabled(ctx context.Context, uuid string, enabled bool) error {
-	var out struct {
-		Status bool `json:"status"`
-	}
-	if err := a.call(ctx, http.MethodPost, "/api/clients/update", map[string]any{"uuid": uuid, "enabled": enabled}, &out); err != nil {
-		return err
-	}
-	if !out.Status {
-		return fmt.Errorf("engine refused to change client %s", uuid)
-	}
-	return nil
+	return a.change(ctx, "/api/clients/update", map[string]any{"uuid": uuid, "enabled": enabled}, fmt.Errorf("engine refused to change client %s", uuid))
 }
 
 // Unpair takes back a client's access for good.
 func (a *Admin) Unpair(ctx context.Context, uuid string) error {
-	var out struct {
-		Status bool `json:"status"`
-	}
-	if err := a.call(ctx, http.MethodPost, "/api/clients/unpair", map[string]string{"uuid": uuid}, &out); err != nil {
-		return err
-	}
-	if !out.Status {
-		return fmt.Errorf("engine refused to remove client %s", uuid)
-	}
-	return nil
+	return a.change(ctx, "/api/clients/unpair", map[string]string{"uuid": uuid}, fmt.Errorf("engine refused to remove client %s", uuid))
 }
 
 // Disconnect ends a client's active session.
 func (a *Admin) Disconnect(ctx context.Context, uuid string) error {
-	var out struct {
-		Status bool `json:"status"`
-	}
-	return a.call(ctx, http.MethodPost, "/api/clients/disconnect", map[string]string{"uuid": uuid}, &out)
+	return a.change(ctx, "/api/clients/disconnect", map[string]string{"uuid": uuid}, nil)
 }
 
 // DesktopApp is the engine's name for streaming the whole desktop.
@@ -238,16 +198,20 @@ func (a *Admin) Running(ctx context.Context) (Running, error) {
 // CloseApp ends what the engine streams or holds open, which also removes its
 // virtual display.
 func (a *Admin) CloseApp(ctx context.Context) error {
+	return a.change(ctx, "/api/apps/close", struct{}{}, errors.New("the engine could not close the app"))
+}
+
+// change has the engine change something. It returns refused if the engine answers
+// that it did not.
+func (a *Admin) change(ctx context.Context, path string, in any, refused error) error {
 	var out struct {
 		Status bool `json:"status"`
 	}
-	if err := a.call(ctx, http.MethodPost, "/api/apps/close", struct{}{}, &out); err != nil {
-		return err
+	err := a.call(ctx, http.MethodPost, path, in, &out)
+	if err == nil && !out.Status {
+		return refused
 	}
-	if !out.Status {
-		return errors.New("the engine could not close the app")
-	}
-	return nil
+	return err
 }
 
 func (a *Admin) call(ctx context.Context, method, path string, in, out any) error {

@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-	"path/filepath"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -14,7 +13,7 @@ func Installed(cfg Config) (name, version string) {
 	if cfg.Path == "" {
 		return "", ""
 	}
-	return programInfo(filepath.Join(filepath.Dir(filepath.Dir(cfg.Path)), "sunshine.exe"))
+	return programInfo(cfg.Program())
 }
 
 // programInfo reads the product name and version that a program file shows in

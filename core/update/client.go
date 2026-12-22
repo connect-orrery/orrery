@@ -1,6 +1,8 @@
 package update
 
 import (
+	"context"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -13,6 +15,40 @@ import (
 // not work.
 func NewClient(timeout time.Duration) *http.Client {
 	return &http.Client{Timeout: timeout, Transport: newProxied(systemProxy, http.DefaultTransport.(*http.Transport))}
+}
+
+// Get asks for the file at address. It returns ErrOffline if there is no answer.
+func Get(ctx context.Context, client *http.Client, address string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, ErrOffline
+	}
+	return res, nil
+}
+
+// GetSmall fetches the file at address, but no more than limit bytes. One that does
+// not exist is nil, as before the first release.
+func GetSmall(ctx context.Context, client *http.Client, address string, limit int64) ([]byte, error) {
+	res, err := Get(ctx, client, address)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode == http.StatusNotFound {
+		return nil, nil
+	}
+	if res.StatusCode != http.StatusOK {
+		return nil, ErrOffline
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit))
+	if err != nil {
+		return nil, ErrOffline
+	}
+	return data, nil
 }
 
 // proxied sends requests through a proxy, or directly if there is none or it

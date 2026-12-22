@@ -121,11 +121,11 @@ func Sign(r Release, key ed25519.PrivateKey) (descriptor, signature []byte, err 
 
 // Newer returns the latest release if it is newer than current, or else nil.
 func (s Source) Newer(ctx context.Context, current string) (*Release, error) {
-	descriptor, err := s.get(ctx, "/latest/download/"+ReleaseName, maxDescriptor)
+	descriptor, err := s.get(ctx, "/latest/download/"+ReleaseName)
 	if err != nil || descriptor == nil {
 		return nil, err
 	}
-	text, err := s.get(ctx, "/latest/download/"+SignatureName, maxDescriptor)
+	text, err := s.get(ctx, "/latest/download/"+SignatureName)
 	if err != nil {
 		return nil, err
 	}
@@ -145,37 +145,8 @@ func (s Source) Newer(ctx context.Context, current string) (*Release, error) {
 	return &r, nil
 }
 
-// get fetches a small file. One that does not exist is nil, as before the first
-// release.
-func (s Source) get(ctx context.Context, path string, limit int64) ([]byte, error) {
-	res, err := s.open(ctx, path)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-	if res.StatusCode == http.StatusNotFound {
-		return nil, nil
-	}
-	if res.StatusCode != http.StatusOK {
-		return nil, ErrOffline
-	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, limit))
-	if err != nil {
-		return nil, ErrOffline
-	}
-	return data, nil
-}
-
-func (s Source) open(ctx context.Context, path string) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.URL+path, nil)
-	if err != nil {
-		return nil, err
-	}
-	res, err := s.Client.Do(req)
-	if err != nil {
-		return nil, ErrOffline
-	}
-	return res, nil
+func (s Source) get(ctx context.Context, path string) ([]byte, error) {
+	return GetSmall(ctx, s.Client, s.URL+path, maxDescriptor)
 }
 
 // Download fetches the installer of r into dir, which it empties first, and
@@ -187,7 +158,7 @@ func (s Source) Download(ctx context.Context, r Release, dir string) (string, er
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	res, err := s.open(ctx, "/download/v"+r.Version+"/"+InstallerName)
+	res, err := Get(ctx, s.Client, s.URL+"/download/v"+r.Version+"/"+InstallerName)
 	if err != nil {
 		return "", err
 	}

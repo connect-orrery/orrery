@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"regexp"
 	"strings"
@@ -125,24 +124,9 @@ func (l EngineList) Sign(key ed25519.PrivateKey) ([]byte, error) {
 
 // Read fetches the list. It is empty before the first one is published.
 func (s EngineSource) Read(ctx context.Context) (EngineList, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.URL, nil)
-	if err != nil {
+	data, err := update.GetSmall(ctx, s.Client, s.URL, maxEngineList)
+	if err != nil || data == nil {
 		return EngineList{}, err
-	}
-	res, err := s.Client.Do(req)
-	if err != nil {
-		return EngineList{}, update.ErrOffline
-	}
-	defer res.Body.Close()
-	if res.StatusCode == http.StatusNotFound {
-		return EngineList{}, nil
-	}
-	if res.StatusCode != http.StatusOK {
-		return EngineList{}, update.ErrOffline
-	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, maxEngineList))
-	if err != nil {
-		return EngineList{}, update.ErrOffline
 	}
 	first, list, _ := bytes.Cut(data, []byte("\n"))
 	sig, err := base64.StdEncoding.DecodeString(string(first))

@@ -32,35 +32,35 @@ func TestHookMergeKeepsUserCommands(t *testing.T) {
 	if hasHook(in, exe) {
 		t.Fatal("hook reported before it was added")
 	}
-	out, err := withHook(in, exe)
+	out, err := setHook(in, exe)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !hasHook(out, exe) || !strings.Contains(string(out), "user.exe start") {
 		t.Fatalf("after add: %s", out)
 	}
-	again, err := withHook(out, `D:\new\orrery.exe`)
+	again, err := setHook(out, `D:\new\orrery.exe`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Count(string(again), "hook session-start") != 1 || !hasHook(again, `D:\new\orrery.exe`) {
 		t.Fatalf("re-adding must replace the old hook: %s", again)
 	}
-	removed, err := withoutHook(again)
+	removed, err := setHook(again, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(string(removed), "orrery") || !strings.Contains(string(removed), "user.exe start") {
 		t.Fatalf("after remove: %s", removed)
 	}
-	empty, err := withoutHook(out[:0])
+	empty, err := setHook(out[:0], "")
 	if err != nil || len(empty) != 0 {
 		t.Fatalf("remove from empty: %q %v", empty, err)
 	}
 }
 
 func TestHookMergeRejectsBrokenValue(t *testing.T) {
-	if _, err := withHook([]byte("global_prep_cmd = [not json\n"), "orrery.exe"); err == nil {
+	if _, err := setHook([]byte("global_prep_cmd = [not json\n"), "orrery.exe"); err == nil {
 		t.Fatal("expected an error for an unreadable global_prep_cmd")
 	}
 }
