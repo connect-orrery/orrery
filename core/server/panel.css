@@ -165,6 +165,10 @@ dialog::backdrop { background: rgb(0 0 0 / 0.5); }
   .row.two > .tick { margin-left: auto; }
   .until .field { flex-basis: 100%; }
   .tool > .row > :first-child, .row.two > :first-child { flex-basis: 100%; }
+  /* A control goes below its text rather than squeeze it. */
+  .row { flex-wrap: wrap; }
+  .row > :first-child { flex-basis: 170px; }
+  .row:has(> .pick) > :first-child { flex-basis: auto; }
   .pin input { flex: 1; width: auto; min-width: 0; }
 }
 
