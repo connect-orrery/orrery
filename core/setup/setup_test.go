@@ -247,6 +247,34 @@ func TestSetupAndUninstall(t *testing.T) {
 	if !fileExists(filepath.Join(m.dir, "Orrery.lnk")) {
 		t.Fatal("setup did not add the Start menu shortcut")
 	}
+	// Orrery's login no longer opens an engine that was installed anew. Setup
+	// makes another one and keeps the rest.
+	if err := h.save(func(st *state.State) { st.Devices = []state.Device{{ID: "1", Name: "TV"}} }); err != nil {
+		t.Fatal(err)
+	}
+	old := m.password
+	lost := func(ctx context.Context) (Host, error) {
+		h, err := observe(ctx)
+		h.AccessLost = m.password == old
+		return h, err
+	}
+	if _, err := Execute(ctx, &Run{Sys: m}, lost, SetupPlan, Options{AdminSteps: true}); err != nil {
+		t.Fatalf("repair: %v", err)
+	}
+	if h, _ = observe(ctx); m.password == old || h.State.Engine == nil || len(h.State.Engine.Token) == 0 || len(h.State.Devices) != 1 {
+		t.Fatalf("after the repair: %+v", h.State)
+	}
+	// The same when only the token has to be renewed, and somebody has changed
+	// the login meanwhile.
+	m.password = "changed"
+	if err := h.save(func(st *state.State) { st.Engine.ScopesVersion = 0 }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Execute(ctx, &Run{Sys: m}, observe, SetupPlan, Options{}); err != nil || m.password == "changed" {
+		t.Fatalf("after the login was changed: %v", err)
+	}
+	h, _ = observe(ctx)
+
 	sumCert := sha256.Sum256(m.adminCert)
 	if h.State.Engine == nil || h.State.Engine.CertSHA256 != hex.EncodeToString(sumCert[:]) || len(h.State.Engine.Token) == 0 {
 		t.Fatalf("engine access not saved: %+v", h.State.Engine)

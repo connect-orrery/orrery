@@ -37,7 +37,15 @@ function drawing(...paths) {
 // offline tells a missing connection apart from other failures.
 const offline = text => /dial tcp|no such host|timeout|timed out|connection (was )?(reset|refused)|TLS handshake|network is unreachable/i.test(text);
 
-const go = next => { page = next; draw(); };
+// go shows another page. Its heading gets the focus, so that a screen reader
+// says what is on it.
+function go(next) {
+  page = next;
+  draw();
+  const heading = document.querySelector("#main h1");
+  heading.tabIndex = -1;
+  heading.focus();
+}
 
 function usagePage() {
   const choice = (value, picture, name, text) => {
@@ -45,7 +53,9 @@ function usagePage() {
     b.type = "button";
     b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", String(usage === value));
-    b.addEventListener("click", () => { usage = value; draw(); document.querySelector('[aria-checked="true"]').focus(); });
+    const choose = to => { usage = to; draw(); document.querySelector('[aria-checked="true"]').focus(); };
+    b.addEventListener("click", () => choose(value));
+    b.addEventListener("keydown", ev => { if (ev.key.startsWith("Arrow")) choose(value === "home" ? "anywhere" : "home"); });
     return b;
   };
   const choices = el("div", "",

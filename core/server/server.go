@@ -93,6 +93,7 @@ func (s *Server) LocalHandler() http.Handler {
 	if s.Software != nil {
 		mux.HandleFunc("POST /v1/software/{id}/update", s.postSoftwareUpdate)
 		mux.HandleFunc("POST /v1/engine/restart", s.postRestartEngine)
+		mux.HandleFunc("POST /v1/engine/repair", s.postRepair)
 		mux.HandleFunc("POST /v1/engine/mobile-data", s.postMobileData)
 		mux.HandleFunc("POST /v1/tailscale/install", s.postTailscaleInstall)
 		mux.HandleFunc("POST /v1/tailscale/connect", s.postTailscaleConnect)
@@ -200,7 +201,7 @@ func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 		v["mobileData"] = m
 	}
 	if s.Software != nil {
-		v["restart"] = s.Software.job(engineRestart)
+		v["restart"], v["repair"] = s.Software.job(engineRestart), s.Software.job(engineRepair)
 	}
 	if s.Control != nil {
 		v["control"] = st.PhoneControl

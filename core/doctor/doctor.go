@@ -61,10 +61,13 @@ type Input struct {
 	// EngineName and EngineVersion are those of the installed engine. A running
 	// one only tells the version of the protocol it speaks.
 	EngineName, EngineVersion string
-	EnginePort                int
-	Config                    engine.Config
-	ConfigErr                 error
-	Usage                     state.Usage
+	// Access is what came of signing in to the engine, or nil if nobody tried.
+	// Only Examine does.
+	Access     *error
+	EnginePort int
+	Config     engine.Config
+	ConfigErr  error
+	Usage      state.Usage
 	// Unattended is whether Tailscale also connects while nobody is signed in
 	// to this host, or nil if that is not known. Only Examine finds out.
 	Unattended *bool
@@ -165,6 +168,15 @@ func engineChecks(in Input) []Check {
 			version = in.Engine.AppVersion
 		}
 		checks = append(checks, newCheck("engine.reachable", OK, "The streaming engine on {host} is running (version {version}).", "", "host", in.Engine.HostName, "version", version))
+		if in.Access != nil {
+			const id = "engine.access"
+			switch err := *in.Access; {
+			case err == nil:
+				checks = append(checks, newCheck(id, OK, "Orrery can sign in to the streaming engine.", ""))
+			case errors.Is(err, state.ErrNoEngineAccess) || state.AccessLost(err):
+				checks = append(checks, newCheck(id, Fail, "Orrery can't sign in to the streaming engine, so it can't show or change your devices.", "Run OrrerySetup again."))
+			}
+		}
 		if ready := in.Engine.VirtualDisplayDriverReady; ready != nil {
 			c := newCheck("engine.virtual-display", OK, "The virtual display driver is ready.", "")
 			if !*ready {
@@ -200,6 +212,10 @@ func Examine(ctx context.Context) (Input, []Check) {
 			in.Unattended = &on
 		}
 	}
+	if in.EngineErr == nil {
+		err := loadState().CheckAccess(ctx)
+		in.Access = &err
+	}
 	return in, Evaluate(in)
 }
 
@@ -213,9 +229,17 @@ func Gather(ctx context.Context) Input {
 	in.EnginePort = in.Config.Port()
 	in.Engine, in.EngineErr = engine.Probe(ctx, in.EnginePort)
 	in.SleepAfter, _ = sleepAfter()
-	if path, err := state.Path(); err == nil {
-		st, _ := state.Load(path)
-		in.Usage, in.KeepAwake = st.Usage, st.Settings.KeepAwake
-	}
+	st := loadState()
+	in.Usage, in.KeepAwake = st.Usage, st.Settings.KeepAwake
 	return in
+}
+
+// loadState loads the saved state; one that cannot be read counts as empty.
+func loadState() state.State {
+	path, err := state.Path()
+	if err != nil {
+		return state.State{}
+	}
+	st, _ := state.Load(path)
+	return st
 }

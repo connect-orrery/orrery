@@ -21,6 +21,7 @@ const (
 	// These are not programs, but they must not touch the engine during an update either.
 	mobileData    = "mobile data"
 	engineRestart = "restart"
+	engineRepair  = "repair"
 )
 
 var (
@@ -64,6 +65,8 @@ type Software struct {
 	StayConnected func(context.Context) error
 	// AllowMobileData lets phones on mobile data reach the engine.
 	AllowMobileData func(context.Context) error
+	// Repair sets the engine up again.
+	Repair func(context.Context) error
 
 	mu   sync.Mutex
 	jobs map[string]SoftwareStatus // only Working, Restart and Error
@@ -84,6 +87,7 @@ func NewSoftware() *Software {
 		Open:             proc.OpenURL,
 		StayConnected:    tailnet.SetUnattended,
 		AllowMobileData:  setup.AllowMobileData,
+		Repair:           setup.Repair,
 	}
 	if source, ok := setup.OfficialEngines(); ok {
 		s.Engines = &source
@@ -195,6 +199,18 @@ func (s *Server) restartEngine(w http.ResponseWriter, r *http.Request, run func(
 	}
 	ctx := r.Context()
 	go func() { s.Software.end(engineRestart, run(ctx)) }()
+	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+}
+
+// postRepair sets the engine up again, which restarts it. How that goes is part of
+// the status.
+func (s *Server) postRepair(w http.ResponseWriter, r *http.Request) {
+	if !s.Software.begin(engineRepair) {
+		writeError(w, http.StatusConflict, errUpdateBusy)
+		return
+	}
+	ctx := r.Context()
+	go func() { s.Software.end(engineRepair, s.Software.Repair(ctx)) }()
 	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
 }
 

@@ -211,7 +211,11 @@ blockquote { margin: 22px 0 0; padding: 16px 20px; border-left: 3px solid var(--
 .frame { fill: var(--solid); }
 @media (max-width: 760px) { body::before { background-position: 74% 50%; } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { body::before { display: none; } .cards > *, .modes svg, .choices span, .clean { background: var(--solid); } }
-@media (forced-colors: active) { .cards > *, .clean { border: 1px solid; } }
+@media (forced-colors: active) {
+  body::before { display: none; }
+  .cards > *, .clean, .btn, .choices span { border: 1px solid; }
+  .choices input:checked + span { outline: 3px solid Highlight; }
+}
 
 /* The questions and answers */
 .contents { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 30px; }

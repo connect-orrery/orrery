@@ -18,6 +18,7 @@ body::after { background: var(--grain); opacity: 0.05; pointer-events: none; }
 .bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; color: var(--ink-muted); }
 .bar select { height: 40px; border-radius: var(--radius-full); border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--ink); padding: 0 14px; font-size: 15px; }
 main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+h1:focus { outline: none; }
 h1 { font-family: var(--font-display); font-size: 30px; line-height: 38px; font-weight: 600; margin: 14px 0 6px; }
 .lead { font-size: 16px; line-height: 24px; color: var(--ink-muted); margin-bottom: 22px; }
 .sub { display: block; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
@@ -48,4 +49,8 @@ li.now i { border-color: var(--brass); border-right-color: transparent; animatio
   body::before, body::after { display: none; }
   .choice, .note { background: var(--surface-raised); }
 }
-@media (forced-colors: active) { .choice, .note { border: 1px solid; } }
+@media (forced-colors: active) {
+  body::before, body::after { display: none; }
+  .choice, .note, .btn { border: 1px solid; }
+  .choice[aria-checked="true"] { border: 3px solid Highlight; }
+}

@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -93,6 +94,8 @@ type Host struct {
 	// Unattended reports whether the owner's phone may start jobs that need
 	// administrator rights, and UnattendedComplete whether each has its task.
 	Unattended, UnattendedComplete bool
+	// AccessLost reports that the engine no longer takes what State holds for it.
+	AccessLost bool
 }
 
 func (h Host) engineInstalled() bool { return h.Config.Path != "" }
@@ -130,8 +133,21 @@ func Observe(ctx context.Context, sys System) (Host, error) {
 	if h.StatePath, err = state.Path(); err != nil {
 		return h, err
 	}
-	h.State, err = state.Load(h.StatePath)
-	return h, err
+	if h.State, err = state.Load(h.StatePath); err != nil {
+		return h, err
+	}
+	h.AccessLost = h.State.Engine != nil && len(h.State.Engine.Token) > 0 && state.AccessLost(h.State.CheckAccess(ctx))
+	return h, nil
+}
+
+// save changes what is saved. Orrery may run and save something else meanwhile.
+func (h Host) save(change func(*state.State)) error {
+	st, err := state.Load(h.StatePath)
+	if err != nil {
+		return err
+	}
+	change(&st)
+	return state.Save(h.StatePath, st)
 }
 
 // engineService is the name of the installed engine's service, or empty.
@@ -165,6 +181,9 @@ type Run struct {
 	Usage          state.Usage
 	restartPending bool
 	retriedRestart bool
+	// newAccount means the engine did not take the saved login after a restart
+	// either, so it gets another one.
+	newAccount bool
 	// noTailscale means Tailscale could not be installed.
 	noTailscale bool
 	// windowsRestart means the engine's drivers need Windows to restart.
@@ -292,8 +311,7 @@ func SetupPlan(h Host, r *Run) []Step {
 		ID: "usage", Title: title,
 		Done: h.State.Usage == usage,
 		apply: func(context.Context) error {
-			h.State.Usage = usage
-			return state.Save(h.StatePath, h.State)
+			return h.save(func(st *state.State) { st.Usage = usage })
 		},
 	}}
 	steps = append(steps, Step{
@@ -351,8 +369,7 @@ func SetupPlan(h Host, r *Run) []Step {
 			}
 			if h.State.PreviousWebUIOrigin == nil {
 				prev, _ := confGet(conf, "origin_web_ui_allowed")
-				h.State.PreviousWebUIOrigin = &prev
-				if err := state.Save(h.StatePath, h.State); err != nil {
+				if err := h.save(func(st *state.State) { st.PreviousWebUIOrigin = &prev }); err != nil {
 					return err
 				}
 			}
@@ -384,7 +401,7 @@ func SetupPlan(h Host, r *Run) []Step {
 		},
 	}, Step{
 		ID: "engine.account", Title: "Create the engine admin account for Orrery",
-		Done:     h.State.Engine != nil && len(h.State.Engine.AdminPassword) > 0,
+		Done:     h.State.Engine != nil && len(h.State.Engine.AdminPassword) > 0 && !h.AccessLost,
 		Detail:   "Replaces the engine's current admin login with a random password that only Orrery keeps.",
 		elevated: true,
 		apply: func(ctx context.Context) error {
@@ -408,9 +425,10 @@ func SetupPlan(h Host, r *Run) []Step {
 			if err := r.Sys.Exec(ctx, exe, "--creds", AdminUser, password); err != nil {
 				return err
 			}
-			h.State.Engine = &state.Engine{Port: h.AdminPort, AdminUser: AdminUser, AdminPassword: sealed}
 			r.restartPending = true
-			return state.Save(h.StatePath, h.State)
+			return h.save(func(st *state.State) {
+				st.Engine = &state.Engine{Port: h.AdminPort, AdminUser: AdminUser, AdminPassword: sealed}
+			})
 		},
 	}, restartStep(h, r), Step{
 		ID: "engine.token", Title: "Pin the engine certificate and create Orrery's API token",
@@ -435,6 +453,10 @@ func SetupPlan(h Host, r *Run) []Step {
 				r.retriedRestart, r.restartPending = true, true
 				return nil
 			}
+			if errors.Is(err, engine.ErrUnauthorized) && !r.newAccount {
+				r.newAccount = true
+				return h.save(func(st *state.State) { st.Engine = nil })
+			}
 			if err != nil {
 				return err
 			}
@@ -442,10 +464,9 @@ func SetupPlan(h Host, r *Run) []Step {
 			if err != nil {
 				return err
 			}
-			h.State.Engine.CertSHA256 = hex.EncodeToString(fp[:])
-			h.State.Engine.Token = sealed
-			h.State.Engine.ScopesVersion = engine.ScopesVersion
-			return state.Save(h.StatePath, h.State)
+			access := *h.State.Engine
+			access.CertSHA256, access.Token, access.ScopesVersion = hex.EncodeToString(fp[:]), sealed, engine.ScopesVersion
+			return h.save(func(st *state.State) { st.Engine = &access })
 		},
 	})
 	if h.DesktopExe != "" {
@@ -527,11 +548,31 @@ func MobileDataPlan(h Host, r *Run) []Step {
 var (
 	errNotInstalled = errors.New("Orrery is not installed. Run OrrerySetup")
 	errMobileData   = errors.New("the streaming engine could not be changed. Restart this PC, then try again")
+	errRepair       = errors.New("the repair did not work. Run OrrerySetup again")
 )
+
+// Repair carries out SetupPlan again, for an engine that was installed anew or
+// that no longer takes Orrery's login. Windows asks the owner for permission
+// first.
+func Repair(ctx context.Context) error {
+	owner, err := user.Current()
+	if err != nil {
+		return err
+	}
+	// Somebody else's administrator account has its own state, which must not
+	// get the access.
+	return runAsAdmin(ctx, "setup --yes --admin-steps --owner "+owner.Uid, errRepair)
+}
 
 // AllowMobileData carries out MobileDataPlan with administrator rights. Windows
 // asks the owner for permission first.
 func AllowMobileData(ctx context.Context) error {
+	return runAsAdmin(ctx, "mobile-data --yes", errMobileData)
+}
+
+// runAsAdmin runs this program with administrator rights and args. It returns
+// failed unless that worked or the owner refused.
+func runAsAdmin(ctx context.Context, args string, failed error) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -541,8 +582,8 @@ func AllowMobileData(ctx context.Context) error {
 	if len(programs) < 2 || len(exe) < len(programs) || !strings.EqualFold(exe[:len(programs)], programs) {
 		return errNotInstalled
 	}
-	if err := update.RunElevated(ctx, exe, "mobile-data --yes"); err != nil && !errors.Is(err, update.ErrRefused) {
-		return errMobileData
+	if err := update.RunElevated(ctx, exe, args); err != nil && !errors.Is(err, update.ErrRefused) {
+		return failed
 	} else if err != nil {
 		return err
 	}

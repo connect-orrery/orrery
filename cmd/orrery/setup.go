@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/user"
 	"strings"
 
 	"github.com/connect-orrery/orrery/core/setup"
@@ -47,8 +48,12 @@ func runPlan(ctx context.Context, fs *flag.FlagSet, args []string, out output, p
 	yes := fs.Bool("yes", false, "apply every step without asking")
 	admin := fs.Bool("admin-steps", false, "skip the steps that work without administrator rights")
 	progress := fs.Bool("progress", false, "with --yes, print only the ID of each step as it starts and of those left to you, for the installer")
+	owner := fs.String("owner", "", "stop unless the Windows account with this SID runs this, for Orrery's own use")
 	if _, err := parse(fs, args); err != nil {
 		return 2
+	}
+	if me, err := user.Current(); *owner != "" && (err != nil || me.Uid != *owner) {
+		return out.fail(errors.New("another Windows account set Orrery up on this PC"))
 	}
 	sys := setup.OS{}
 	observe := func(ctx context.Context) (setup.Host, error) { return setup.Observe(ctx, sys) }

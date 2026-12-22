@@ -1,7 +1,9 @@
 package doctor
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -153,6 +155,22 @@ func TestReportIsAnonymous(t *testing.T) {
 	for _, want := range []string{"1.2.3", "Vibepollo 2.18.9", "Device     tv, View only", "warn tailscale.unattended: After a restart", "after 30 minutes"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("%q is missing from:\n%s", want, got)
+		}
+	}
+}
+
+func TestLostAccessFails(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		want Level
+	}{
+		{nil, OK}, {state.ErrNoEngineAccess, Fail}, {state.ErrAccessLost, Fail}, {engine.ErrCertMismatch, Fail},
+		{fmt.Errorf("GET /api: %w", engine.ErrUnauthorized), Fail}, {context.DeadlineExceeded, ""},
+	} {
+		in := healthy()
+		in.Access = &c.err
+		if got := levels(Evaluate(in))["engine.access"]; got != c.want {
+			t.Errorf("%v: got %q, want %q", c.err, got, c.want)
 		}
 	}
 }

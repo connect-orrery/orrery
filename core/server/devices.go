@@ -125,6 +125,9 @@ func (s *Server) loadDevices(ctx context.Context) ([]Device, error) {
 		// The engine has had its time, so the devices are gone.
 		clients, err = nil, nil
 	}
+	if state.AccessLost(err) {
+		return nil, state.ErrAccessLost
+	}
 	if err != nil {
 		return nil, err
 	}

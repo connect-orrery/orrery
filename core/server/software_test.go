@@ -3,17 +3,22 @@ package server
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/connect-orrery/orrery/core/doctor"
+	"github.com/connect-orrery/orrery/core/engine"
 	"github.com/connect-orrery/orrery/core/setup"
+	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/update"
 )
 
@@ -193,6 +198,39 @@ func TestTailscaleFromThePanel(t *testing.T) {
 	if code, _ := post(local, "/v1/tailscale/connect"); code != http.StatusOK || opened != address {
 		t.Errorf("signing in: %d, opened %q", code, opened)
 	}
+}
+
+// An engine that refuses Orrery's login says so in a way that the panel can
+// translate, and only someone at the PC can repair it.
+func TestRepair(t *testing.T) {
+	s, _ := newDeviceServer(t)
+	repaired := make(chan bool, 1)
+	s.Software = &Software{Repair: func(context.Context) error { repaired <- true; return nil }}
+	refuses := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusUnauthorized) }))
+	t.Cleanup(refuses.Close)
+	s.Admin = func() (*engine.Admin, error) {
+		_, port, _ := net.SplitHostPort(refuses.Listener.Addr().String())
+		n, _ := strconv.Atoi(port)
+		return engine.NewAdmin(n, sha256.Sum256(refuses.Certificate().Raw), engine.BearerAuth("old")), nil
+	}
+	rec := httptest.NewRecorder()
+	s.LocalHandler().ServeHTTP(rec, httptest.NewRequest("GET", "/v1/devices", nil))
+	if !strings.Contains(rec.Body.String(), state.ErrAccessLost.Error()) {
+		t.Errorf("devices: HTTP %d, %s", rec.Code, rec.Body)
+	}
+	for _, c := range []struct {
+		h    http.Handler
+		want int
+	}{{s.RemoteHandler([]string{"host"}), http.StatusNotFound}, {s.LocalHandler(), http.StatusAccepted}} {
+		req := httptest.NewRequest("POST", "/v1/engine/repair", nil)
+		req.Host, req.RemoteAddr = "host", "100.64.0.2:1000"
+		rec := httptest.NewRecorder()
+		c.h.ServeHTTP(rec, req)
+		if rec.Code != c.want {
+			t.Errorf("repair: HTTP %d, want %d", rec.Code, c.want)
+		}
+	}
+	<-repaired
 }
 
 func TestMobileData(t *testing.T) {

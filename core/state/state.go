@@ -2,6 +2,7 @@
 package state
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -194,6 +195,24 @@ func patiently(do func() error) error {
 // ErrNoEngineAccess means setup has not saved engine access yet.
 var ErrNoEngineAccess = errors.New("engine access is not set up on this host yet")
 
+// ErrAccessLost means that what setup saved no longer opens the engine, as after
+// the engine was installed anew.
+var ErrAccessLost = errors.New("Orrery can't sign in to the streaming engine")
+
+// AccessLost reports whether err is one that only another setup ends.
+func AccessLost(err error) bool {
+	return errors.Is(err, ErrAccessLost) || errors.Is(err, engine.ErrUnauthorized) || errors.Is(err, engine.ErrCertMismatch)
+}
+
+// CheckAccess signs in to the engine.
+func (s State) CheckAccess(ctx context.Context) error {
+	admin, err := s.EngineAdmin()
+	if err == nil {
+		_, err = admin.Clients(ctx)
+	}
+	return err
+}
+
 // EngineAdmin opens the engine admin API with the saved token and pinned
 // certificate.
 func (s State) EngineAdmin() (*engine.Admin, error) {
@@ -202,11 +221,13 @@ func (s State) EngineAdmin() (*engine.Admin, error) {
 	}
 	fp, err := hex.DecodeString(s.Engine.CertSHA256)
 	if err != nil || len(fp) != 32 {
-		return nil, errors.New("the saved engine certificate fingerprint is invalid")
+		return nil, ErrAccessLost
 	}
 	token, err := secret.Unprotect(s.Engine.Token)
 	if err != nil {
-		return nil, fmt.Errorf("decrypting the engine token: %w", err)
+		// Windows only decrypts it for the account and the installation of
+		// Windows that encrypted it.
+		return nil, ErrAccessLost
 	}
 	return engine.NewAdmin(s.Engine.Port, [32]byte(fp), engine.BearerAuth(string(token))), nil
 }
