@@ -29,6 +29,7 @@ h1 { font-family: var(--font-display); font-size: 30px; line-height: 38px; font-
 .choice[aria-checked="true"]::before { padding: 2px; background: var(--brass); }
 .pic { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--bead); box-shadow: var(--shine); display: grid; place-items: center; color: var(--brass); }
 .note { background: var(--glass); border-radius: 20px; padding: 20px; }
+.note + .note { margin-top: 12px; }
 .note::before { background: var(--brass); }
 .note p { margin-top: 6px; font-size: 15px; line-height: 23px; color: var(--ink-muted); overflow-wrap: anywhere; }
 .foot { margin-top: auto; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
