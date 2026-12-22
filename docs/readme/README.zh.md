@@ -142,7 +142,7 @@ Add-on 欢迎所有人参与，什么平台都行。你可以[自己写一个](.
 3. 点击**添加设备**，按照对应设备的步骤操作。
 
 > [!TIP]
-> 已经在用 Vibepollo？Orrery 会直接沿用，配对过的设备也都还在。Sunshine 和 Apollo 要先卸载。
+> 已经在用 Sunshine、Apollo 或 Vibepollo？配对过的设备都还在。Orrery 用的是 Vibepollo，会用它换掉另外两个。
 
 ### 让 AI 帮你安装
 

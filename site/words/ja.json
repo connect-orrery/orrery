@@ -43,7 +43,7 @@
   "GitHub builds every release from the public source code. [See for yourself].": "どのバージョンも、公開されたソースコードから GitHub がビルドします。[自分で確かめる]こともできます。",
   "Ready in three steps": "3 ステップで、準備完了",
   "Run OrrerySetup": "OrrerySetup を実行",
-  "It installs the streaming engine. Already using Vibepollo? Orrery works with it.": "ストリーミングエンジンをインストールします。すでに Vibepollo をお使いなら、それをそのまま使います。",
+  "It installs the streaming engine. Already using Sunshine, Apollo or Vibepollo? Your paired devices stay.": "ストリーミングエンジンをインストールします。Sunshine、Apollo、Vibepollo をお使いでも、ペアリング済みのデバイスはそのまま残ります。",
   "Choose where you'll use it": "使う場所を選ぶ",
   "Just at home, or on the road as well. You can change your mind later.": "家だけで使うか、外でも使うか。あとから変えられます。",
   "Install the Moonlight app on it, and type in the 4 digits it shows.": "デバイスに Moonlight を入れて、表示された 4 桁の数字を入力します。",

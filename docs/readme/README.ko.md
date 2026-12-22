@@ -142,7 +142,7 @@ Orrery만 열면 됩니다. 나머지는 알아서 설치하고, 업데이트가
 3. **기기 추가** 버튼을 누르고 기기에 맞는 단계를 따릅니다.
 
 > [!TIP]
-> 이미 Vibepollo를 쓰고 있나요? Orrery가 그대로 사용하며, 페어링된 기기도 유지됩니다. Sunshine과 Apollo는 먼저 제거해야 합니다.
+> 이미 Sunshine, Apollo, Vibepollo를 쓰고 있나요? 페어링된 기기는 그대로 유지됩니다. Orrery는 Vibepollo를 사용하며, 나머지 둘은 Vibepollo로 바꿉니다.
 
 ### AI에게 설치 맡기기
 

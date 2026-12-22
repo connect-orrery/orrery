@@ -127,7 +127,7 @@ Windows 10 ou 11 sur un processeur Intel ou AMD 64 bits, et une carte graphique 
 
 Orrery fonctionne avec Vibepollo, qui est basé sur les deux autres. Si vous avez Vibepollo, Orrery le conserve, avec tous les appareils associés. Une seule chose change : Orrery remplace l’identifiant de sa page de réglages, car tout se règle désormais dans Orrery.
 
-Si vous avez Sunshine ou Apollo, désinstallez-le avant de lancer OrrerySetup, puis associez de nouveau vos appareils.
+Si vous avez Sunshine ou Apollo, OrrerySetup vous demande votre accord, puis met Vibepollo à sa place. Vos réglages sont conservés et vos appareils se connectent comme avant, sans nouvelle association.
 
 ### Comment passer à un nouveau PC ?
 

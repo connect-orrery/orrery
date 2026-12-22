@@ -127,7 +127,7 @@ Sunshine을 직접 설정하는 것이 즐겁고 화면이 하나뿐이라면 Or
 
 Orrery는 나머지 둘을 바탕으로 만든 Vibepollo를 사용합니다. Vibepollo를 쓰고 있다면 그대로 두며, 페어링한 기기도 모두 남습니다. 바뀌는 것은 하나, 설정 페이지의 로그인입니다. 이제 모든 설정은 Orrery에서 하므로 Orrery가 새 로그인으로 바꿉니다.
 
-Sunshine이나 Apollo를 쓰고 있다면 OrrerySetup을 실행하기 전에 제거하고, 그다음 기기를 다시 페어링하세요.
+Sunshine이나 Apollo를 쓰고 있다면 OrrerySetup이 먼저 물어본 뒤 Vibepollo로 바꿉니다. 설정은 그대로 남고, 기기는 다시 페어링하지 않아도 지금까지처럼 연결됩니다.
 
 ### 새 PC로 옮기려면 어떻게 하나요?
 

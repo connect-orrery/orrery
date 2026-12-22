@@ -142,7 +142,7 @@ Voraussetzungen: Windows 10 oder 11 auf einem 64-Bit-Prozessor von Intel oder AM
 3. Wähle **Gerät hinzufügen** und folge den Schritten für dein Gerät.
 
 > [!TIP]
-> Du nutzt schon Vibepollo? Orrery arbeitet damit, und deine gekoppelten Geräte bleiben. Sunshine und Apollo müssen vorher deinstalliert werden.
+> Du nutzt schon Sunshine, Apollo oder Vibepollo? Deine gekoppelten Geräte bleiben. Orrery arbeitet mit Vibepollo und setzt es an die Stelle der beiden anderen.
 
 ### Von deiner KI installieren lassen
 
