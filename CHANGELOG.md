@@ -6,48 +6,63 @@ The newest version comes first. Its part becomes the text of the release.
 
 **Your PC stays within reach when it restarts by itself.** Windows often restarts at night to install updates. Until now, Tailscale then waited until somebody signed in at the PC, and nobody could reach it from outside. Orrery now tells you, and one button fixes it: **Status**, **Turn it on**.
 
+**Already using Sunshine or Apollo? Your devices stay paired.** Orrery needs Vibepollo, which is built on both. OrrerySetup now asks you and then puts it in their place. Your settings stay, and your devices connect as before without pairing again. Until now setup stopped halfway, after it had already replaced the login of Sunshine or Apollo.
+
 **Fix streaming from your phone.** When a device can't connect, open **Status** on the phone and choose **Restart**. You can also update the streaming engine from there. Turn this on once at the PC: **Settings**, **On your phone**, **Updates and repairs from your phone**. If you already allowed updates from your phone, nothing more is needed.
 
 **A home screen without ads for your TV.** The new add-on **Calm home screen** replaces the home screen of an Android TV or Google TV with one that only shows your apps. Your AI walks you through it, and one step brings the old home screen back.
 
-Also better:
+Many smaller things are better too.
 
-- Orrery could forget what it knew about your devices, such as the day a guest's access ends. This happened when it asked the streaming engine for its devices at the wrong moment twice, hours apart.
+### On your phone and away from home
+
 - When the PC doesn't answer, Orrery's page still opens on your phone and says what to do. Until now you only saw an error of your browser.
 - When your phone loses its connection for a moment, **Settings** and **Versions and updates** come back by themselves. Until now they could stay on an error until you closed the page, or say that the streaming engine is not on this PC.
 - Tailscale signs a PC out after about six months, and then nobody can reach it from outside. Orrery tells you a month before.
-- After an update of the streaming engine, Orrery checks that it runs again.
-- When a phone lost its connection right after it asked for something, such as locking the PC, Orrery could stop halfway. It now finishes what it began.
-- A locked PC stays locked until you unlock it. Until now the lock ended when no device was left that it had blocked, for example after you removed the last one.
 - **Turn it on** and **Sign in** for Tailscale also work after you changed something in Tailscale itself.
-- Before you uninstall Orrery, it says what stays on the PC. It also ends the access of guests, and remembers which apps it turned off on a TV in case you install it again.
-- If you install the streaming engine again, Orrery notices that it can't sign in to it any more. **Repair** under **Status** sets it up again. Until now you only saw an error in English.
-- When something goes wrong during the installation, Orrery says why in your language and what to do. Until now most of it was in English and hard to understand.
-- If this PC has Sunshine or Apollo, OrrerySetup asks you and then puts Vibepollo in its place. Orrery needs Vibepollo, which is built on both. Your settings stay, and your devices connect as before without pairing again. Until now setup stopped halfway, after it had already replaced the login of Sunshine or Apollo.
-- After you add a device, Orrery reminds you if the PC still needs its restart for the streaming engine.
-- A TV that got a new address, for example from a new router, can be found again: **Change** next to its address. Orrery also remembers which TV it is, so an add-on never works on another one that has the old address now.
+- When a phone lost its connection right after it asked for something, such as locking the PC, Orrery could stop halfway. It now finishes what it began.
+- Orrery's page rests while nobody looks at it, and no longer says that it can't reach the PC in the moment after you unlock your phone.
+- The phone as a touchpad: **Left click** is also the left click when you swapped the mouse buttons in Windows, and a key you hold stops when you leave the page.
+- On a phone, a wide button no longer squeezes the text beside it into a narrow column.
+- A PC that is not online yet when it wakes up looks for updates again ten minutes later. Until now it waited a whole day.
+
+### Devices, guests and the lock
+
+- Orrery could forget what it knew about your devices, such as the day a guest's access ends. This happened when it asked the streaming engine for its devices at the wrong moment twice, hours apart.
+- A locked PC stays locked until you unlock it. Until now the lock ended when no device was left that it had blocked, for example after you removed the last one.
 - When you lock the PC from the icon next to the clock and a device can't be disconnected, Orrery says so.
-- Orrery is easier to use with a keyboard, a screen reader or the high contrast of Windows.
-- **Calm home screen** and the add-on that tidies up a TV can be undone in any order, and also after you removed an app from the TV yourself.
+- When a guest's time is up and its stream can't be ended at once, Orrery tries again until it has ended.
 - A blocked device can be let in again on its own page.
 - A phone or laptop that was paired before you had Orrery is no longer shown as a TV if its name gives it away, and you can say what a device is: open it and choose **Kind of device**.
-- On a phone, a wide button no longer squeezes the text beside it into a narrow column.
-- Explanations that you open on a page stay open.
-- An AI that is connected through MCP can use an add-on as soon as you allow it, and finds Orrery when Orrery starts after it. Until now you had to restart the AI.
-- The phone as a touchpad: **Left click** is also the left click when you swapped the mouse buttons in Windows, and a key you hold stops when you leave the page.
-- When a guest's time is up and its stream can't be ended at once, Orrery tries again until it has ended.
+- When a new phone has the name an old one had before, Orrery no longer mixes up their streams when it explains why the picture stutters.
+- If your streaming engine uses another port than usual, the addresses that Orrery gives you for Moonlight include it.
+
+### TVs and add-ons
+
+- A TV that got a new address, for example from a new router, can be found again: **Change** next to its address. Orrery also remembers which TV it is, so an add-on never works on another one that has the old address now.
 - When Orrery looks for TVs, it asks several times, because Wi-Fi often loses the question.
+- If Windows can no longer read the key that your TV knows this PC by, as after your Windows password was reset, Orrery makes a new one and the TV asks you again. Until now an add-on could not reach the TV any more.
+- **Calm home screen** and the add-on that tidies up a TV can be undone in any order, and also after you removed an app from the TV yourself.
+- **TV report** said that a TV has no HDR when an older Android just doesn't say what the screen can do. What can't be read is now left out and named under **Could not be read**.
+- An AI that is connected through MCP can use an add-on as soon as you allow it, and finds Orrery when Orrery starts after it. Until now you had to restart the AI.
+
+### Installing and repairing
+
+- When something goes wrong during the installation, Orrery says why in your language and what to do. Until now most of it was in English and hard to understand.
+- If you install the streaming engine again, Orrery notices that it can't sign in to it any more. **Repair** under **Status** sets it up again. Until now you only saw an error in English.
+- After an update of the streaming engine, Orrery checks that it runs again.
+- After you add a device, Orrery reminds you if the PC still needs its restart for the streaming engine.
 - OrrerySetup also works with a Vibepollo that you installed in a folder of your own, and with settings of it that you wrote by hand over several lines. Until now it said that the streaming engine had not started.
 - Orrery now reads the settings of the streaming engine exactly as the engine does. With a stray space or a comment behind a setting, Orrery said that only this PC can open the engine's admin page, while the other PCs in your home could too. **Status** now shows that, and running OrrerySetup again closes the page.
-- If your streaming engine uses another port than usual, the addresses that Orrery gives you for Moonlight include it.
-- A PC that is not online yet when it wakes up looks for updates again ten minutes later. Until now it waited a whole day.
-- Orrery's page rests while nobody looks at it, and no longer says that it can't reach the PC in the moment after you unlock your phone.
 - The installer says right away when a PC has an ARM processor, on which streaming does not work yet.
-- On a small screen, or one with a large scale in Windows, the windows of Orrery and its installer fit. Until now the top could be off the screen, and with it the button that closes the window.
-- If Windows can no longer read the key that your TV knows this PC by, as after your Windows password was reset, Orrery makes a new one and the TV asks you again. Until now an add-on could not reach the TV any more.
 - When somebody with another Windows account on the same PC opens the installer and cancels it, your Orrery stays. Until now that removed it.
-- **TV report** said that a TV has no HDR when an older Android just doesn't say what the screen can do. What can't be read is now left out and named under **Could not be read**.
-- When a new phone has the name an old one had before, Orrery no longer mixes up their streams when it explains why the picture stutters.
+- Before you uninstall Orrery, it says what stays on the PC. It also ends the access of guests, and remembers which apps it turned off on a TV in case you install it again.
+
+### The windows of Orrery
+
+- On a small screen, or one with a large scale in Windows, the windows of Orrery and its installer fit. Until now the top could be off the screen, and with it the button that closes the window.
+- Orrery is easier to use with a keyboard, a screen reader or the high contrast of Windows.
+- Explanations that you open on a page stay open.
 - **Report a problem** now gives you the details that help us find it, without names or addresses.
 
 ## 0.6.0
