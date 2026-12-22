@@ -68,6 +68,7 @@
   "Rename": "改名",
   "Now called “{name}”": "现在叫「{name}」",
   "Change": "修改",
+  "Kind of device": "设备类型",
   "Remove this device": "移除设备",
   "It can no longer connect to this PC, unless you add it again.": "它不能再连接这台电脑，除非重新添加。",
   "New name": "新名字",

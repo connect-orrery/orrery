@@ -68,6 +68,7 @@
   "Rename": "이름 바꾸기",
   "Now called “{name}”": "현재 이름: ‘{name}’",
   "Change": "변경",
+  "Kind of device": "기기 종류",
   "Remove this device": "이 기기 제거",
   "It can no longer connect to this PC, unless you add it again.": "다시 추가하기 전에는 이 PC에 연결할 수 없습니다.",
   "New name": "새 이름",

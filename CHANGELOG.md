@@ -35,6 +35,7 @@ Also better:
 - When a guest's time is up and its stream can't be ended at once, Orrery tries again until it has ended.
 - When Orrery looks for TVs, it asks several times, because Wi-Fi often loses the question.
 - If this PC has Sunshine or Apollo, OrrerySetup asks you and then puts Vibepollo in its place. Orrery needs Vibepollo, which is built on both. Your settings stay, and your devices connect as before without pairing again. Until now setup stopped halfway, after it had already replaced the login of Sunshine or Apollo.
+- A phone or laptop that was paired before you had Orrery is no longer shown as a TV if its name gives it away, and you can say what a device is: open it and choose **Kind of device**.
 - OrrerySetup also works with a Vibepollo that you installed in a folder of your own, and with settings of it that you wrote by hand over several lines. Until now it said that the streaming engine had not started.
 - Orrery now reads the settings of the streaming engine exactly as the engine does. With a stray space or a comment behind a setting, Orrery said that only this PC can open the engine's admin page, while the other PCs in your home could too. **Status** now shows that, and running OrrerySetup again closes the page.
 - If your streaming engine uses another port than usual, the addresses that Orrery gives you for Moonlight include it.

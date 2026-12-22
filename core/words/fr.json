@@ -68,6 +68,7 @@
   "Rename": "Renommer",
   "Now called “{name}”": "S’appelle « {name} »",
   "Change": "Modifier",
+  "Kind of device": "Type d’appareil",
   "Remove this device": "Retirer cet appareil",
   "It can no longer connect to this PC, unless you add it again.": "Il ne pourra plus se connecter à ce PC, sauf si vous l’ajoutez de nouveau.",
   "New name": "Nouveau nom",

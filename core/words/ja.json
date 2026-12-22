@@ -68,6 +68,7 @@
   "Rename": "名前を変更",
   "Now called “{name}”": "現在の名前は「{name}」",
   "Change": "変更",
+  "Kind of device": "デバイスの種類",
   "Remove this device": "このデバイスを削除",
   "It can no longer connect to this PC, unless you add it again.": "追加し直すまで、この PC に接続できなくなります。",
   "New name": "新しい名前",

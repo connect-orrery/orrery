@@ -585,6 +585,8 @@ function device() {
     ...addonSection(d),
     el("h2", "", t("More")),
     el("div", "card",
+      // One that is connected for add-ons is a TV.
+      d.address ? null : choice("type", say("Kind of device"), d.type, Object.keys(types).map(type => [type, types[type][0]]), type => change(d, "type", { type })),
       row(t("Rename"), fill("Now called “{name}”", { name: d.name }), button("Change", "quiet", "rename", () => rename(d))),
       row(t("Remove this device"), t("It can no longer connect to this PC, unless you add it again."), button("Remove", "danger", "remove", remove))),
   ];
