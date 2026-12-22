@@ -30,8 +30,8 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: Orrery's own check
+      label: Details from Orrery
       description: |
-        Run this in PowerShell and paste what it prints: `& "$env:ProgramFiles\Orrery\orrery.exe" doctor`
-        Take out names and addresses first. This page is public.
+        In Orrery, open Settings, choose **Report a problem** and copy the details. They hold no names or addresses.
+        If Orrery does not open, run this in PowerShell and paste what it prints: `& "$env:ProgramFiles\Orrery\orrery.exe" report`
       render: text
