@@ -46,7 +46,8 @@ To add a language:
 
 1. Copy `core/words/de.json` to `<code>.json` and translate it. `"language"` is
    the language's name for itself.
-2. Add it to `[Languages]` in [`installer/orrery.iss`](installer/orrery.iss).
+2. Add it to `[Languages]` and `[Messages]` in
+   [`installer/orrery.iss`](installer/orrery.iss).
 3. Translate `site/words/de.json` in the same way, and `site/questions/en.md`. Until
    there is a translation, the website links to the English questions.
 4. Run `go test ./...`, which lists every text that is missing.

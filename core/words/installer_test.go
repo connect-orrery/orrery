@@ -19,5 +19,9 @@ func TestInstallerHasEveryLanguage(t *testing.T) {
 		if !strings.Contains(string(script), `Name: "`+name+`"; MessagesFile:`) {
 			t.Errorf("installer/orrery.iss has no entry for %q", l.Code)
 		}
+		// Without it Inno Setup says that everything is removed, which is not so.
+		if !strings.Contains(string(script), "\n"+name+".ConfirmUninstall=") {
+			t.Errorf("installer/orrery.iss has no ConfirmUninstall for %q", l.Code)
+		}
 	}
 }
