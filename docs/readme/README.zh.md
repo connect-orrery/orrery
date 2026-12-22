@@ -91,12 +91,13 @@ Claude Code、Codex、Cursor 都可以，其他支持 MCP（Model Context Protoc
 
 电视、平板、笔记本，硬件和系统各不相同。每个 Add-on 只为其中一种而写，所以摸得透它的底细。
 
-最早的两个给了 Android TV 和 Google TV：一个读懂硬件和系统，一个清理用不到的应用。别的屏幕会陆续跟上。
+最早的三个给了 Android TV 和 Google TV：一个读懂硬件和系统，一个清理用不到的应用，一个把桌面换成没有广告的。别的屏幕会陆续跟上。
 
 | Add-on | 平台 | 用途 |
 | --- | --- | --- |
 | [电视报告](../../addons/android-tv/device-insight) | Android TV、Google TV | 读取硬件、软件、视频能力和设置 |
 | [清理电视](../../addons/android-tv/system-debloat) | Android TV、Google TV | 关闭不需要的应用，也能恢复 |
+| [清爽桌面](../../addons/android-tv/home-screen) | Android TV、Google TV | 把电视桌面换成没有广告的，也能换回来 |
 
 Add-on 欢迎所有人参与，什么平台都行。你可以[自己写一个](../../sdk/PROTOCOL.md)，也可以[告诉我们你的屏幕还缺什么](https://github.com/connect-orrery/orrery/issues)。
 

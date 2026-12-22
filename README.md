@@ -91,12 +91,13 @@ It can be Claude Code, Codex, Cursor or any other AI that speaks MCP (Model Cont
 
 A TV, a tablet and a laptop differ in hardware and system. Each add-on is written for one of them, so it knows its way around inside.
 
-The first two are for Android TV and Google TV: one reads the hardware and the system, the other clears out apps. Other screens will follow.
+The first three are for Android TV and Google TV: one reads the hardware and the system, one clears out apps, and one brings a home screen without ads. Other screens will follow.
 
 | Add-on | Platform | Purpose |
 | --- | --- | --- |
 | [TV report](addons/android-tv/device-insight) | Android TV, Google TV | Reads the TV's hardware, software, video formats and settings |
 | [Clear out a TV](addons/android-tv/system-debloat) | Android TV, Google TV | Turns off apps you don't need, and can turn them back on |
+| [Calm home screen](addons/android-tv/home-screen) | Android TV, Google TV | Replaces the home screen with one without ads, and can bring the old one back |
 
 Add-ons are open to everyone, for any platform. [Write your own](sdk/PROTOCOL.md), or [tell us what your screen could use](https://github.com/connect-orrery/orrery/issues).
 

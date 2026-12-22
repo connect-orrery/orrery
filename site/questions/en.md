@@ -39,6 +39,8 @@ Choose **At home and away** when you install Orrery, or turn it on later in the 
 
 The PC has to be on and awake. Orrery can keep it awake, but it can't wake a PC that's already asleep.
 
+If Windows restarts by itself for an update, the PC is back in your private network before anybody signs in. Orrery takes care of that when it connects the PC to Tailscale. Start the stream and sign in to Windows, and Orrery's page on your phone works again too.
+
 ### Can a friend use my PC on their TV?
 
 Yes. Share the PC with their own Tailscale account. They can reach this PC and none of your other devices. Orrery walks you through it. You can allow just a gamepad, and pick the day their access ends.
@@ -64,6 +66,12 @@ Orrery reads the TV's memory, storage and apps, and your AI explains which of th
 5. Approve the request in Orrery. It lists the exact names, at most 10 at a time.
 
 After each round, Claude Code checks that the home screen and the keyboard still work. Turn USB debugging off again when you are done.
+
+### Can I get rid of the ads on the TV's home screen?
+
+On many TVs, yes. Install the add-on **Calm home screen** and choose **Hand it to your AI**. Your AI suggests home screens from the TV's own Play Store. You install the one you like, and Orrery switches to it.
+
+The recommendations go too, and on a Google TV also the quick settings panel. If you miss them, one step brings the old home screen back. Some makers don't allow another home screen. Everything then stays as it was.
 
 ### Can this break my TV?
 

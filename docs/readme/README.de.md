@@ -91,12 +91,13 @@ Das kann Claude Code, Codex, Cursor oder jede andere KI sein, die MCP (Model Con
 
 Fernseher, Tablet und Laptop unterscheiden sich in Hardware und System. Jedes Add-on ist für eines davon geschrieben und kennt sich darin aus.
 
-Die ersten beiden sind für Android TV und Google TV: Eines liest Hardware und System aus, das andere räumt Apps auf. Andere Bildschirme folgen.
+Die ersten drei sind für Android TV und Google TV: Eines liest Hardware und System aus, eines räumt Apps auf, und eines bringt einen Startbildschirm ohne Werbung. Andere Bildschirme folgen.
 
 | Add-on | Plattform | Zweck |
 | --- | --- | --- |
 | [Fernseher-Bericht](../../addons/android-tv/device-insight) | Android TV, Google TV | Liest Hardware, Software, Videofähigkeiten und Einstellungen aus |
 | [Fernseher aufräumen](../../addons/android-tv/system-debloat) | Android TV, Google TV | Schaltet nicht benötigte Apps ab und wieder ein |
+| [Ruhiger Startbildschirm](../../addons/android-tv/home-screen) | Android TV, Google TV | Ersetzt den Startbildschirm durch einen ohne Werbung und holt den alten auf Wunsch zurück |
 
 Bei Add-ons kann jeder mitmachen, für jede Plattform. [Schreib dein eigenes](../../sdk/PROTOCOL.md) oder [sag uns, was deinem Bildschirm fehlt](https://github.com/connect-orrery/orrery/issues).
 

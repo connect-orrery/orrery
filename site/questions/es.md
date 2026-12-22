@@ -39,6 +39,8 @@ Elige **En casa y fuera** al instalar Orrery, o actívalo después en los ajuste
 
 El PC tiene que estar encendido y no en suspensión. Orrery puede mantenerlo activo, pero no puede reactivar un PC suspendido.
 
+Si Windows se reinicia solo para actualizarse, el PC vuelve a tu red privada antes de que nadie inicie sesión. Orrery se encarga de eso al conectar el PC a Tailscale. Inicia la transmisión, inicia sesión en Windows y la página de Orrery en tu móvil también volverá a funcionar.
+
 ### ¿Puede un amigo usar mi PC en su TV?
 
 Sí. Comparte el PC con su propia cuenta de Tailscale. Así llega a este PC y a ninguno de tus otros dispositivos. Orrery muestra los pasos. Permite a su TV solo un mando y elige el día en que termina el acceso.
@@ -64,6 +66,12 @@ Orrery lee la memoria, el almacenamiento y las apps de la TV, y tu IA te explica
 5. Aprueba la petición en Orrery. Muestra los nombres exactos, como máximo 10 a la vez.
 
 Después de cada ronda, Claude Code comprueba que la pantalla de inicio y el teclado siguen funcionando. Cuando termines, vuelve a desactivar la depuración USB.
+
+### ¿Puedo quitar los anuncios de la pantalla de inicio de la TV?
+
+En muchas TV, sí. Instala el complemento **Pantalla de inicio tranquila** y elige **Dárselo a tu IA**. Tu IA te propone pantallas de inicio de la Play Store de la propia TV. Instalas la que te guste y Orrery cambia a ella.
+
+También desaparecen las recomendaciones y, en un Google TV, el panel de ajustes rápidos. Si los echas de menos, un solo paso recupera la pantalla anterior. Algunos fabricantes no permiten otra pantalla de inicio. En ese caso todo se queda como estaba.
 
 ### ¿Puede estropear mi TV?
 

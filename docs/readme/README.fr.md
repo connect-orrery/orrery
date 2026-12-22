@@ -91,12 +91,13 @@ Ce peut être Claude Code, Codex, Cursor ou toute autre IA compatible avec MCP (
 
 Télé, tablette, ordinateur portable : le matériel et le système changent. Chaque module est écrit pour l’un d’eux, et le connaît donc de l’intérieur.
 
-Les deux premiers sont pour Android TV et Google TV : l’un lit le matériel et le système, l’autre fait le tri dans les applications. D’autres écrans suivront.
+Les trois premiers sont pour Android TV et Google TV : l’un lit le matériel et le système, un autre fait le tri dans les applications, et le dernier installe un écran d’accueil sans publicité. D’autres écrans suivront.
 
 | Module | Plateforme | Rôle |
 | --- | --- | --- |
 | [Rapport sur la télé](../../addons/android-tv/device-insight) | Android TV, Google TV | Lit le matériel, le logiciel, les capacités vidéo et les réglages |
 | [Faire le ménage sur une télé](../../addons/android-tv/system-debloat) | Android TV, Google TV | Désactive les applications inutiles et les rétablit |
+| [Un écran d’accueil apaisé](../../addons/android-tv/home-screen) | Android TV, Google TV | Remplace l’écran d’accueil par un autre sans publicité et peut remettre l’ancien |
 
 Les modules sont ouverts à tous, pour toutes les plateformes. [Écrivez le vôtre](../../sdk/PROTOCOL.md), ou [dites-nous ce qui manque à votre écran](https://github.com/connect-orrery/orrery/issues).
 

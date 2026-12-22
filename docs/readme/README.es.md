@@ -91,12 +91,13 @@ Puede ser Claude Code, Codex, Cursor o cualquier otra IA compatible con MCP (Mod
 
 Una tele, una tableta y un portátil tienen hardware y sistemas distintos. Cada complemento se escribe para uno de ellos, y por eso lo conoce por dentro.
 
-Los dos primeros son para Android TV y Google TV: uno lee el hardware y el sistema, el otro quita de en medio las aplicaciones que sobran. Les seguirán otras pantallas.
+Los tres primeros son para Android TV y Google TV: uno lee el hardware y el sistema, otro quita de en medio las aplicaciones que sobran y otro pone una pantalla de inicio sin anuncios. Les seguirán otras pantallas.
 
 | Complemento | Plataforma | Uso |
 | --- | --- | --- |
 | [Informe de la tele](../../addons/android-tv/device-insight) | Android TV, Google TV | Lee el hardware, el software, las capacidades de vídeo y los ajustes |
 | [Limpiar una tele](../../addons/android-tv/system-debloat) | Android TV, Google TV | Desactiva las aplicaciones que no hacen falta y las restaura |
+| [Pantalla de inicio tranquila](../../addons/android-tv/home-screen) | Android TV, Google TV | Cambia la pantalla de inicio por una sin anuncios y puede recuperar la anterior |
 
 Los complementos están abiertos a todo el mundo y a cualquier plataforma. [Escribe el tuyo](../../sdk/PROTOCOL.md) o [cuéntanos qué le falta a tu pantalla](https://github.com/connect-orrery/orrery/issues).
 
