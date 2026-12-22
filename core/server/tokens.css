@@ -51,11 +51,8 @@
 }
 :root {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  --space-1: 4px;
   --space-2: 8px;
   --space-4: 16px;
-  --space-8: 32px;
-  --radius-sm: 6px;
   --radius-md: 10px;
   --radius-full: 9999px;
   --font-display: "Fraunces", "Western serif marks", "Noto Serif SC", Georgia, serif;
@@ -84,12 +81,6 @@
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 22px;
-  font-weight: 400;
-}
-.caption {
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 18px;
   font-weight: 400;
 }
 .label {

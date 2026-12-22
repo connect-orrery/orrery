@@ -231,8 +231,6 @@ func TestPairAPhone(t *testing.T) {
 	}
 }
 
-// TestPairWhileThePanelRefreshes has the panel list devices while one is
-// pairing, which shows it before its type is known.
 // TestPairFromThePhone adds a TV in another home. Its owner is there too, with
 // only a phone.
 func TestPairFromThePhone(t *testing.T) {
@@ -257,6 +255,8 @@ func TestPairFromThePhone(t *testing.T) {
 	}
 }
 
+// TestPairWhileThePanelRefreshes has the panel list devices while one is
+// pairing, which shows it before its type is known.
 func TestPairWhileThePanelRefreshes(t *testing.T) {
 	s, _ := newDeviceServer(t)
 	stop, done := make(chan struct{}), make(chan struct{})
