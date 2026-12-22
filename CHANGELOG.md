@@ -35,6 +35,7 @@ Many smaller things are better too.
 - A blocked device can be let in again on its own page.
 - A phone or laptop that was paired before you had Orrery is no longer shown as a TV if its name gives it away, and you can say what a device is: open it and choose **Kind of device**.
 - When a new phone has the name an old one had before, Orrery no longer mixes up their streams when it explains why the picture stutters.
+- When a VPN or a proxy app runs on this PC, Orrery still tells you the right address to enter in Moonlight at home. Until now it could be the address of the VPN, or none at all.
 - If your streaming engine uses another port than usual, the addresses that Orrery gives you for Moonlight include it.
 
 ### TVs and add-ons

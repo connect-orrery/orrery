@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -336,6 +337,22 @@ func TestRoleRequestValidation(t *testing.T) {
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/devices/u/role", strings.NewReader(body)))
 		if rec.Code != want {
 			t.Errorf("%s: got %d, want %d", body, rec.Code, want)
+		}
+	}
+}
+
+func TestHomeAddress(t *testing.T) {
+	ip := netip.MustParseAddr
+	home := network{Address: ip("192.168.1.10"), Router: true, Metric: 50}
+	for name, nets := range map[string][]network{
+		"a VPN that takes everything": {{Address: ip("10.5.0.2"), Tunnel: true, Metric: 5}, home},
+		"a VPN with a router":         {{Address: ip("10.5.0.2"), Tunnel: true, Router: true, Metric: 5}, home},
+		"virtual machines":            {{Address: ip("172.20.0.1"), Metric: 15}, home},
+		"Wi-Fi next to a cable":       {{Address: ip("192.168.1.11"), Router: true, Metric: 60}, home},
+		"a public address":            {{Address: ip("203.0.113.5"), Router: true, Metric: 5}, home},
+	} {
+		if got := homeAddress(nets); got != "192.168.1.10" {
+			t.Errorf("with %s the address is %q", name, got)
 		}
 	}
 }

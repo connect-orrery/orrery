@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"net"
 	"net/http"
 	"net/netip"
@@ -25,9 +26,32 @@ var Links = map[string]string{
 	"repository":      "https://github.com/connect-orrery/orrery",
 }
 
+// network is one that this PC is on.
+type network struct {
+	Address netip.Addr
+	// Tunnel means that it is neither a cable nor Wi-Fi, such as a VPN.
+	Tunnel bool
+	// Router means that it leads to other networks. Those between this PC and
+	// its virtual machines do not.
+	Router bool
+	// Metric is lower for the networks that Windows prefers.
+	Metric uint32
+}
+
 // homeAddress is this PC's address on the home network, which Moonlight takes
-// when it does not find the PC by itself. Choosing a route sends nothing.
-func homeAddress() string {
+// when it does not find the PC by itself. nets are the networks that the PC is
+// on.
+func homeAddress(nets []network) string {
+	home := network{Metric: math.MaxUint32}
+	for _, n := range nets {
+		if !n.Tunnel && n.Router && n.Address.IsPrivate() && n.Metric < home.Metric {
+			home = n
+		}
+	}
+	if home.Address.IsValid() {
+		return home.Address.String()
+	}
+	// Choosing a route sends nothing.
 	conn, err := net.Dial("udp4", "192.0.2.1:9")
 	if err != nil {
 		return ""
@@ -76,7 +100,7 @@ func (s *Server) getGuide(w http.ResponseWriter, _ *http.Request) {
 			codes[k] = code.Rows()
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"links": links, "qr": codes, "address": homeAddress()})
+	writeJSON(w, http.StatusOK, map[string]any{"links": links, "qr": codes, "address": homeAddress(networks())})
 }
 
 // postUsage saves where the owner streams, which turns the tailnet panel on
