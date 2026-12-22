@@ -45,6 +45,14 @@ li.now { color: var(--ink); font-weight: 600; }
 li.now i { border-color: var(--brass); border-right-color: transparent; animation: turn 1s linear infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { li.now i { animation-duration: 4s; } }
+/* The window is lower than usual on a small screen. */
+@media (max-height: 600px) {
+  .main { padding-block: 12px 16px; }
+  main { overflow-y: auto; margin: 0 -34px; padding: 0 34px; }
+  h1 { margin-top: 4px; }
+  .lead { margin-bottom: 14px; }
+  .note { padding: 14px 20px; }
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   body::before, body::after { display: none; }
   .choice, .note { background: var(--surface-raised); }

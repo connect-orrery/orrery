@@ -59,13 +59,14 @@ func runPanel(scale float64, page string) error {
 	if err != nil {
 		return err
 	}
+	width, height := windowSize(1040, 760, scale, workArea())
 	w, err := openWebView(webview2.WebViewOptions{
 		DataPath:  filepath.Join(cache, "Orrery", "webview"),
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
 			Title:  panelTitle,
-			Width:  uint(1040 * scale),
-			Height: uint(760 * scale),
+			Width:  width,
+			Height: height,
 			Center: true,
 			IconId: icon.Resource,
 		},
@@ -131,6 +132,38 @@ func enableHighDPI() float64 {
 		return float64(dpi) / 96
 	}
 	return 1
+}
+
+// workArea is the main screen without the taskbar. It is empty if Windows does
+// not say.
+func workArea() (area rect) {
+	const getWorkArea = 0x0030
+	user32.NewProc("SystemParametersInfoW").Call(getWorkArea, 0, uintptr(unsafe.Pointer(&area)), 0)
+	return area
+}
+
+// center moves a window to the middle of the work area.
+func center(window uintptr) {
+	area := workArea()
+	var at rect
+	if ok, _, _ := user32.NewProc("GetWindowRect").Call(window, uintptr(unsafe.Pointer(&at))); ok == 0 || area == (rect{}) {
+		return
+	}
+	x := area.left + (area.right-area.left-(at.right-at.left))/2
+	y := area.top + (area.bottom-area.top-(at.bottom-at.top))/2
+	const noSize, noZOrder, noActivate = 0x1, 0x4, 0x10
+	user32.NewProc("SetWindowPos").Call(window, 0, uintptr(x), uintptr(max(y, area.top)), 0, 0, noSize|noZOrder|noActivate)
+}
+
+// windowSize is how large a window can be that should have a size at a scale. It
+// leaves some room for the frame, whose title bar must stay in reach.
+func windowSize(width, height, scale float64, area rect) (w, h uint) {
+	const room = 0.9
+	w, h = uint(width*scale), uint(height*scale)
+	if area == (rect{}) {
+		return w, h
+	}
+	return min(w, uint(room*float64(area.right-area.left))), min(h, uint(room*float64(area.bottom-area.top)))
 }
 
 func openInBrowser(url string) {

@@ -20,28 +20,45 @@ import (
 const keyBits = 2048
 
 // loadKey returns the key that TVs know this PC by. The first call makes it.
-// It is saved beside Orrery's state, encrypted for this Windows user.
+// It is saved beside Orrery's state, encrypted for this Windows user. One that
+// can no longer be read, as after Windows' password was reset, is replaced, and
+// the TVs ask their owner again.
 func loadKey() (*rsa.PrivateKey, error) {
 	path, err := state.Path()
 	if err != nil {
 		return nil, err
 	}
 	path = filepath.Join(filepath.Dir(path), state.TVKeyFile)
-	sealed, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		if err := newKey(path); err != nil {
+	key, err := readKey(path)
+	if errors.Is(err, errKeyLost) {
+		if err := os.Remove(path); err != nil {
 			return nil, err
 		}
-		sealed, err = os.ReadFile(path)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return key, err
 	}
+	if err := newKey(path); err != nil {
+		return nil, err
+	}
+	return readKey(path)
+}
+
+var errKeyLost = errors.New("it cannot be read any more")
+
+func readKey(path string) (*rsa.PrivateKey, error) {
+	sealed, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 	der, err := secret.Unprotect(sealed)
 	if err != nil {
-		return nil, err
+		return nil, errKeyLost
 	}
-	return x509.ParsePKCS1PrivateKey(der)
+	key, err := x509.ParsePKCS1PrivateKey(der)
+	if err != nil {
+		return nil, errKeyLost
+	}
+	return key, nil
 }
 
 // newKey writes a new key to path, unless another process is first.

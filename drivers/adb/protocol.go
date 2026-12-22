@@ -193,7 +193,9 @@ func (d *Device) stream(command string) ([]byte, error) {
 			if !opened {
 				return nil, errors.New("the device did not run the command")
 			}
-			return out, writeMessage(d.conn, message{cmdClose, id, m.arg0, nil})
+			// The output is complete, even if the device is already gone.
+			writeMessage(d.conn, message{cmdClose, id, m.arg0, nil})
+			return out, nil
 		}
 	}
 }

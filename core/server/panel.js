@@ -33,7 +33,8 @@ function sentence(text) {
 /* Talking to the service */
 
 const pending = new Map();
-let nextCall = 0;
+// An answer meant for the page before a reload must not fit a new call.
+let nextCall = Date.now();
 
 window.orreryDone = (id, ok, value) => {
   const p = pending.get(id);

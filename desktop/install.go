@@ -50,13 +50,14 @@ func runInstall(scale float64, logger *log.Logger, update bool) (int, error) {
 		return 1, err
 	}
 	defer os.RemoveAll(data)
+	width, height := windowSize(920, 640, scale, workArea())
 	w, err := openWebView(webview2.WebViewOptions{
 		DataPath:  data,
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
 			Title:  "Orrery",
-			Width:  uint(920 * scale),
-			Height: uint(640 * scale),
+			Width:  width,
+			Height: height,
 			Center: true,
 			IconId: icon.Resource,
 		},
@@ -65,7 +66,8 @@ func runInstall(scale float64, logger *log.Logger, update bool) (int, error) {
 		return 1, err
 	}
 	defer w.Destroy()
-	w.SetSize(int(920*scale), int(640*scale), webview2.HintFixed)
+	w.SetSize(int(width), int(height), webview2.HintFixed)
+	center(uintptr(w.Window()))
 
 	var (
 		work     sync.WaitGroup // the setup that runs

@@ -63,6 +63,7 @@ type tv struct {
 	known    bool // the key was accepted before
 	accept   bool // the owner accepts it now
 	tls      bool
+	leaves   bool // it ends the connection after a command
 	features string
 	// run answers a command with the raw content of the stream.
 	run func(service string) []byte
@@ -120,6 +121,9 @@ func (v tv) serve(t *testing.T, conn net.Conn) {
 			}
 		}
 		send(cmdClose, remote, m.arg0, "")
+		if v.leaves {
+			return
+		}
 	}
 }
 
@@ -193,6 +197,14 @@ func TestShell(t *testing.T) {
 	}
 	if out, err := d.Shell(t.Context(), "id"); out != "shell:id" || err != nil {
 		t.Errorf("an old device: got %q, %v", out, err)
+	}
+
+	d, err = dial(t, tv{known: true, leaves: true, run: func(service string) []byte { return []byte(service) }}, nil, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, err := d.Shell(t.Context(), "id"); out != "shell:id" || err != nil {
+		t.Errorf("a device that leaves: got %q, %v", out, err)
 	}
 }
 

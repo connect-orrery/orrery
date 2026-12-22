@@ -33,6 +33,8 @@ Also better:
 - When Orrery looks for TVs, it asks several times, because Wi-Fi often loses the question.
 - Orrery's page rests while nobody looks at it, and no longer says that it can't reach the PC in the moment after you unlock your phone.
 - The installer says right away when a PC has an ARM processor, on which streaming does not work yet.
+- On a small screen, or one with a large scale in Windows, the windows of Orrery and its installer fit. Until now the top could be off the screen, and with it the button that closes the window.
+- If Windows can no longer read the key that your TV knows this PC by, as after your Windows password was reset, Orrery makes a new one and the TV asks you again. Until now an add-on could not reach the TV any more.
 - When a new phone has the name an old one had before, Orrery no longer mixes up their streams when it explains why the picture stutters.
 - **Report a problem** now gives you the details that help us find it, without names or addresses.
 
