@@ -117,7 +117,7 @@ Windows 10 oder 11 mit 64 Bit und eine Grafikkarte mit Video-Encoder, den fast a
 
 ### Ich nutze schon Sunshine, Apollo oder Vibepollo. Was passiert damit?
 
-Orrery behält es bei, mit allen gekoppelten Geräten. Du kannst es weiter nutzen wie bisher.
+Orrery behält es bei, mit allen gekoppelten Geräten. Deine Geräte verbinden sich wie bisher. Nur eines ändert sich: Orrery ersetzt die Zugangsdaten der Einstellungsseite, denn eingestellt wird jetzt alles in Orrery.
 
 ### Wie deinstalliere ich Orrery?
 

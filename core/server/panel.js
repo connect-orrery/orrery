@@ -1157,9 +1157,9 @@ function outcome(key, done) {
 const factNames = {
   model: say("Model"), manufacturer: say("Maker"), androidVersion: say("Android version"), securityPatch: say("Security update"), chip: say("Chip"),
   memoryMB: say("Memory"), storageMB: say("Storage"), panel: say("Screen"), displayModes: say("Menu resolution"), hdr: say("HDR"), hardwareVideo: say("Hardware video decoding"),
-  temperatures: say("Temperatures (°C)"), launcher: say("Home screen"), userApps: say("Apps you installed"), systemApps: say("Built-in apps"),
+  temperatures: say("Temperatures (°C)"), launcher: say("Home screen"), home: say("Home screen"), userApps: say("Apps you installed"), systemApps: say("Built-in apps"),
   disabledApps: say("Apps turned off"), topMemory: say("Most memory used"), missing: say("Could not be read"),
-  ok: say("Everything works"), keyboard: say("Keyboard"), moonlight: say("Moonlight"), problems: say("Problems"), turnedOff: say("Turned off"), turnedOn: say("Turned back on"),
+  ok: say("Everything works"), keyboard: say("Keyboard"), moonlight: say("Moonlight"), problems: say("Problems"), turnedOff: say("Turned off"), turnedOn: say("Turned back on"), gone: say("No longer installed"),
 };
 const shortLength = 4;
 const knownFacts = result => Object.keys(result || {}).filter(k => factNames[k]);

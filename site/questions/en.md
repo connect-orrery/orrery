@@ -117,7 +117,7 @@ Windows 10 or 11, 64-bit, and a graphics card with a video encoder, which nearly
 
 ### I already use Sunshine, Apollo or Vibepollo. What happens to it?
 
-Orrery keeps it, along with all your paired devices. You can go on using it as before.
+Orrery keeps it, along with all your paired devices. Your devices connect as before. One thing changes: Orrery replaces the login of its settings page, because you now set everything in Orrery.
 
 ### How do I uninstall it?
 

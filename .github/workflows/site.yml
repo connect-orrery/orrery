@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: [site/**, docs/images/**, core/words/**, .github/workflows/site.yml]
+    paths: [site/**, docs/images/**, core/words/**, core/server/icon.png, "core/server/sky-*.webp", .github/workflows/site.yml]
   workflow_dispatch:
 
 permissions:

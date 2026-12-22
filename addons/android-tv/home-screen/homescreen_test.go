@@ -46,7 +46,7 @@ func (f *fakeTV) shell(_ context.Context, command string) (string, error) {
 		}
 		return "priority=0\n" + f.home + "/.Main\r\n", nil
 	case strings.HasPrefix(command, "cmd package set-home-activity"):
-		if !f.refuses {
+		if !f.refuses && !f.off[tv.App(word)] {
 			f.home, f.asks = tv.App(word), false
 		}
 		return "Success\n", nil
@@ -103,7 +103,15 @@ func TestChangeAndUndo(t *testing.T) {
 		if text, _ := json.Marshal(got); err != nil || !strings.Contains(string(text), `"home":"`+maker+`"`) {
 			t.Errorf("%s: look: %s, %v", name, text, err)
 		}
-		if name != "easy" {
+		if name == "easy" {
+			f.off[maker] = true // by another add-on
+			if _, err := undo(d, ctx, args{}); err != nil || f.home != maker || len(f.off) != 0 {
+				t.Errorf("undo with the old home screen off: %v, home %s, off %v", err, f.home, f.off)
+			}
+			if _, err := change(d, ctx, args{App: calm}); err != nil {
+				t.Error(err)
+			}
+		} else {
 			f.home, f.front = maker, maker // as after a restart
 		}
 		if _, err := insist(d, ctx, args{}); err != nil || f.front != calm || len(f.off) != 2 {

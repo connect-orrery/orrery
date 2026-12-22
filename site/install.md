@@ -104,4 +104,5 @@ servers. You can also do without MCP: `orrery.exe addon list` shows the add-ons,
 - Common questions are answered at https://connect-orrery.github.io/orrery/questions/.
 - Problems can be reported at https://github.com/connect-orrery/orrery/issues. Show the
   owner the text first, and leave out names, addresses and other private details.
-- To undo everything, uninstall Orrery in the Windows settings.
+- To go back, uninstall Orrery in the Windows settings. Vibepollo and Tailscale stay
+  until the owner uninstalls them there too. Leave them if the owner had them before.

@@ -117,7 +117,7 @@ Windows 10 ou 11 en 64 bits, et une carte graphique dotée d’un encodeur vidé
 
 ### J’utilise déjà Sunshine, Apollo ou Vibepollo. Que devient-il ?
 
-Orrery le conserve, avec tous les appareils associés. Vous pouvez continuer à l’utiliser comme avant.
+Orrery le conserve, avec tous les appareils associés. Vos appareils se connectent comme avant. Une seule chose change : Orrery remplace l’identifiant de sa page de réglages, car tout se règle désormais dans Orrery.
 
 ### Comment le désinstaller ?
 

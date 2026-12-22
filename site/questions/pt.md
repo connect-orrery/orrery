@@ -117,7 +117,7 @@ Windows 10 ou 11 de 64 bits e uma placa de vídeo com codificador de vídeo, que
 
 ### Já uso Sunshine, Apollo ou Vibepollo. O que acontece com ele?
 
-O Orrery o mantém, com todos os dispositivos pareados. Você pode continuar usando como antes.
+O Orrery o mantém, com todos os dispositivos pareados. Seus dispositivos se conectam como antes. Só uma coisa muda: o Orrery troca o login da página de configurações, porque agora tudo é configurado no Orrery.
 
 ### Como faço para desinstalar?
 

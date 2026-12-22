@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 	"unsafe"
@@ -108,9 +109,13 @@ func onTrayReady(ctx context.Context, logger *log.Logger, opening string) {
 				if st.locked {
 					path = "/v1/unlock"
 				}
-				if err := post(ctx, path); err != nil {
+				problems, err := post(ctx, path)
+				if err != nil {
 					logger.Printf("%s: %v", path, err)
 					openPanel(logger, "") // which shows how things stand
+				} else if len(problems) > 0 {
+					// A device that was not blocked can still connect.
+					go messageBox("Orrery", words.Translate(st.language, "Not everything worked")+"\n\n"+strings.Join(problems, "\n"), false)
 				}
 			case <-quit.ClickedCh:
 				systray.Quit()
@@ -188,16 +193,21 @@ func local(ctx context.Context, method, path string) (*http.Response, error) {
 	return server.LocalClient(sock, 20*time.Second).Do(req)
 }
 
-func post(ctx context.Context, path string) error {
+// post asks the service for a change and returns the parts that did not work.
+func post(ctx context.Context, path string) ([]string, error) {
 	resp, err := local(ctx, http.MethodPost, path)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	return nil
+	var done struct {
+		Problems []string `json:"problems"`
+	}
+	err = json.NewDecoder(resp.Body).Decode(&done)
+	return done.Problems, err
 }
 
 // command is a command of this program. It opens windows of its own but no

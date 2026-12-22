@@ -232,7 +232,8 @@ func disable(t *tv.TV, ctx context.Context, a args) (any, error) {
 	return map[string]any{"turnedOff": append([]string{}, batch...), "health": after}, nil
 }
 
-// restore turns apps back on: the named ones, or all this add-on turned off.
+// restore turns apps back on: the named ones, or all this add-on turned off. It
+// forgets those that are no longer on the TV.
 // It never touches an app it did not turn off.
 func restore(t *tv.TV, ctx context.Context, a args) (any, error) {
 	packages := a.Packages
@@ -245,12 +246,20 @@ func restore(t *tv.TV, ctx context.Context, a args) (any, error) {
 			return nil, fmt.Errorf("%q was not turned off by this add-on; nothing was changed", p)
 		}
 	}
-	restored := []string{}
+	all, err := t.Packages(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	restored, gone := []string{}, []string{}
 	var left []journalEntry
 	var failed []string
 	for _, e := range entries {
 		if len(packages) > 0 && !slices.Contains(packages, e.Package) {
 			left = append(left, e)
+			continue
+		}
+		if !all[e.Package] {
+			gone = append(gone, e.Package) // the owner uninstalled it
 			continue
 		}
 		t.Progress("Turning on " + e.Package)
@@ -267,5 +276,9 @@ func restore(t *tv.TV, ctx context.Context, a args) (any, error) {
 	if len(failed) > 0 {
 		return nil, fmt.Errorf("these apps could not be turned back on: %s", strings.Join(failed, ", "))
 	}
-	return map[string]any{"turnedOn": restored}, nil
+	out := map[string]any{"turnedOn": restored}
+	if len(gone) > 0 {
+		out["gone"] = gone
+	}
+	return out, nil
 }

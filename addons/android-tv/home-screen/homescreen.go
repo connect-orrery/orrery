@@ -240,9 +240,13 @@ func undo(t *tv.TV, ctx context.Context, _ args) (any, error) {
 	return map[string]any{"home": tv.App(r.Home), "turnedOn": append([]string{}, r.Off...)}, nil
 }
 
-// bringBack turns apps on and uses a home screen that was there before.
+// bringBack turns apps on and uses a home screen that was there before. Another
+// add-on may have turned that off once it was no longer in use.
 func bringBack(t *tv.TV, ctx context.Context, home string, off []string) error {
 	var problems error
+	if name := tv.App(home); !slices.Contains(off, name) {
+		off = append(slices.Clone(off), name)
+	}
 	for _, name := range off {
 		problems = errors.Join(problems, t.On(ctx, name))
 	}

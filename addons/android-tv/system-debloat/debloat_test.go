@@ -54,6 +54,9 @@ func (f *fakeTV) shell(_ context.Context, command string) (string, error) {
 		f.off[word] = true
 		return "Package " + word + " new state: disabled-user", nil
 	case strings.HasPrefix(command, "pm enable --user 0 "):
+		if !f.installed[word] {
+			return "", errors.New("exit status 255")
+		}
 		delete(f.off, word)
 		return "Package " + word + " new state: enabled", nil
 	}
@@ -86,8 +89,13 @@ func TestDisableAndRestore(t *testing.T) {
 	if _, err := restore(d, ctx, args{[]string{"com.example.ads"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := restore(d, ctx, args{nil}); err != nil {
+	if _, err := disable(d, ctx, args{[]string{"com.example.ads"}}); err != nil {
 		t.Fatal(err)
+	}
+	delete(f.installed, "com.example.shop") // the owner uninstalled it
+	delete(f.off, "com.example.shop")
+	if out, err := restore(d, ctx, args{nil}); err != nil || !strings.Contains(fmt.Sprint(out), "gone:[com.example.shop]") {
+		t.Fatalf("restoring all: %v, %v", out, err)
 	}
 	if got := f.offNames(); got != "com.example.already" {
 		t.Fatalf("off after restoring all: %s", got)
