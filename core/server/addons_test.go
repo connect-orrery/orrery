@@ -73,6 +73,18 @@ func newAddonFixture(t *testing.T) *addonFixture {
 			return f.at[address], nil
 		},
 	}
+	// A run that goes on after its test would write into the folder while that
+	// is removed.
+	t.Cleanup(func() {
+		a := f.server.Addons
+		for going := true; going; time.Sleep(10 * time.Millisecond) {
+			a.mu.Lock()
+			going = a.count(RunRunning) > 0
+			a.mu.Unlock()
+		}
+		a.running.Lock()
+		a.running.Unlock()
+	})
 	f.save(state.Device{ID: "u-den", Name: "Den", Kind: "tv", Address: "192.168.1.2"})
 	f.do("POST", "/v1/addons/install", `{"addon":"tv/test","device":"den"}`, http.StatusOK)
 	return f
