@@ -44,7 +44,10 @@ func AndroidTVs(ctx context.Context, wait time.Duration) ([]Device, error) {
 		}
 		defer conn.Close()
 		conn.SetDeadline(time.Now().Add(wait))
-		conn.WriteToUDP(query, to)
+		// Wi-Fi often drops a message that goes to everyone, so ask again.
+		for i := range 3 {
+			time.AfterFunc(time.Duration(i)*wait/4, func() { conn.WriteToUDP(query, to) })
+		}
 		sockets = append(sockets, conn)
 	}
 	if len(sockets) == 0 {

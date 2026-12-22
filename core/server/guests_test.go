@@ -110,6 +110,14 @@ func TestGuest(t *testing.T) {
 		t.Error("it was not tried again")
 	}
 
+	// A guest that is blocked but still in its stream is cut off, too.
+	e.clients[1]["name"], e.stream = "Phone", "Phone"
+	s.Sessions.Record(Event{Time: time.Now(), Type: "session.start", Env: map[string]string{"APOLLO_CLIENT_UUID": "u-phone", "APOLLO_CLIENT_NAME": "Phone"}})
+	end(time.Now())
+	if e.stream != "" {
+		t.Error("a guest whose time is up went on watching")
+	}
+
 	req := httptest.NewRequest("POST", "/v1/devices/u-phone/until", strings.NewReader(`{"until":null}`))
 	req.Host, req.RemoteAddr = "host", "100.64.0.3:1000"
 	rec := httptest.NewRecorder()

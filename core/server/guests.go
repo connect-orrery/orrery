@@ -64,13 +64,15 @@ func (s *Server) endGuests(ctx context.Context, now time.Time) error {
 			}
 			// Unlocking must not let it in again.
 			st.Locked = slices.DeleteFunc(st.Locked, func(id string) bool { return id == c.UUID })
-			if !c.Enabled {
+			if c.Enabled {
+				if err := admin.SetEnabled(ctx, c.UUID, false); err != nil {
+					problems = errors.Join(problems, err)
+					continue
+				}
+			} else if active, _ := s.Sessions.of(c.UUID); active == nil {
 				continue
 			}
-			if err := admin.SetEnabled(ctx, c.UUID, false); err != nil {
-				problems = errors.Join(problems, err)
-				continue
-			}
+			// A blocked device keeps the stream it is in, until that is ended.
 			problems = errors.Join(problems, admin.Disconnect(ctx, c.UUID))
 		}
 		return problems
