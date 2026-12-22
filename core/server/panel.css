@@ -47,7 +47,7 @@ h2 { font-size: 17px; line-height: 24px; margin: 28px 0 10px; }
 
 .btn { border: 0; border-radius: var(--radius-full); padding: 10px 20px; min-height: 44px; font-weight: 600; font-size: 15px; white-space: nowrap; background: var(--brass); color: var(--on-brass); box-shadow: var(--shine); }
 .btn.quiet { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--border-strong); font-weight: 500; }
-.btn.danger { background: color-mix(in srgb, var(--signal-fail), transparent 90%); color: var(--signal-fail); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal-fail), transparent 40%); }
+.btn.danger { background: color-mix(in srgb, var(--signal-fail), transparent 94%); color: var(--signal-fail); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal-fail), transparent 40%); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .back { border: 0; background: none; color: var(--ink-muted); padding: 10px 0; font-size: 15px; margin-top: 8px; }
 
