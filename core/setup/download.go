@@ -116,6 +116,9 @@ func UpdateEngineNow(ctx context.Context, orrery string) error {
 	if network := new(url.Error); errors.As(err, &network) {
 		return update.ErrOffline
 	}
+	if err == nil && waitForEngine(ctx, cfg.Port()) != nil {
+		return ErrEngineDown
+	}
 	return err
 }
 

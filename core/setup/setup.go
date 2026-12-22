@@ -294,6 +294,14 @@ func SetupPlan(h Host, r *Run) []Step {
 			return state.Save(h.StatePath, h.State)
 		},
 	}}
+	steps = append(steps, Step{
+		// Whoever lets a phone update Orrery trusts what a new version does.
+		// This comes before the engine, which a phone may then restart even if
+		// setting it up fails.
+		ID: "update.jobs", Title: "Let the owner's phone start what this version can do",
+		Done: !h.Unattended || h.UnattendedComplete, elevated: true,
+		apply: func(ctx context.Context) error { return update.SetUnattended(ctx, true) },
+	})
 	if usage == state.UsageAnywhere {
 		steps = append(steps, tailscaleSteps(h, r)...)
 	}
@@ -437,12 +445,6 @@ func SetupPlan(h Host, r *Run) []Step {
 			h.State.Engine.ScopesVersion = engine.ScopesVersion
 			return state.Save(h.StatePath, h.State)
 		},
-	})
-	steps = append(steps, Step{
-		// Whoever lets a phone update Orrery trusts what a new version does.
-		ID: "update.jobs", Title: "Let the owner's phone start what this version can do",
-		Done: !h.Unattended || h.UnattendedComplete, elevated: true,
-		apply: func(ctx context.Context) error { return update.SetUnattended(ctx, true) },
 	})
 	if h.DesktopExe != "" {
 		steps = append(steps, Step{

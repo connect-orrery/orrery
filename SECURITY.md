@@ -97,6 +97,8 @@ addresses and paths are left out: only values from a fixed list are filled in.
 - The connection to the engine uses HTTPS with a pinned certificate.
 - Session history and the audit log of add-ons stay on the PC. Orrery has no
   telemetry.
+- A phone keeps Orrery's page, so that it opens while the PC does not answer. The
+  page holds Orrery's settings, but no devices, names or addresses.
 - Once a day Orrery asks GitHub for the newest releases. This sends nothing about
   the PC, and the settings can turn it off.
 

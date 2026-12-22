@@ -110,6 +110,22 @@ func TestRemotePanelPage(t *testing.T) {
 	}
 }
 
+// A browser runs the worker only as a script and only if the page allows it.
+func TestWorker(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/worker.js", nil)
+	req.Host, req.RemoteAddr = "host", "100.64.0.2:1000"
+	rec := httptest.NewRecorder()
+	testServer().RemoteHandler([]string{"host"}).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/javascript") {
+		t.Errorf("got %d, %s", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	for name, policy := range map[string]string{"header": panelCSP, "page": panelHTML} {
+		if !strings.Contains(policy, "worker-src 'self'") {
+			t.Errorf("the policy in the %s forbids the worker", name)
+		}
+	}
+}
+
 func TestLocalOnlyRoutes(t *testing.T) {
 	h := testServer().RemoteHandler([]string{"host"})
 	for path, want := range map[string]int{"/v1/events": http.StatusNotFound, "/v1/usage": http.StatusNotFound, "/v1/engine/restart": http.StatusNotFound} {

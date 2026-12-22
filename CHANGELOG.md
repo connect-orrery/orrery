@@ -13,6 +13,9 @@ The newest version comes first. Its part becomes the text of the release.
 Also better:
 
 - Orrery could forget what it knew about your devices, such as the day a guest's access ends. This happened when it asked the streaming engine for its devices at the wrong moment twice, hours apart.
+- When the PC doesn't answer, Orrery's page still opens on your phone and says what to do. Until now you only saw an error of your browser.
+- Tailscale signs a PC out after about six months, and then nobody can reach it from outside. Orrery tells you a month before.
+- After an update of the streaming engine, Orrery checks that it runs again.
 - **Report a problem** now gives you the details that help us find it, without names or addresses.
 
 ## 0.6.0

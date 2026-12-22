@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/connect-orrery/orrery/core/proc"
 )
@@ -43,6 +44,8 @@ type Status struct {
 	Peers      int    `json:"peers"`
 	// HTTPS reports whether the tailnet can issue this node a certificate.
 	HTTPS bool `json:"https"`
+	// KeyExpiry is when Tailscale signs this node out, or nil for never.
+	KeyExpiry *time.Time `json:"keyExpiry,omitempty"`
 	// Devices are the owner's other devices on the tailnet.
 	Devices []Device `json:"devices,omitempty"`
 }
@@ -80,6 +83,7 @@ func parseStatus(data []byte) (Status, error) {
 			TailscaleIPs []string
 			UserID       int64
 			Tags         []string
+			KeyExpiry    *time.Time
 		}
 		Peer map[string]struct {
 			DNSName string
@@ -105,6 +109,7 @@ func parseStatus(data []byte) (Status, error) {
 		s.HostName = raw.Self.HostName
 		s.DNSName = raw.Self.DNSName
 		s.IPs = raw.Self.TailscaleIPs
+		s.KeyExpiry = raw.Self.KeyExpiry
 		if len(raw.Self.Tags) == 0 {
 			s.OwnerLogin = raw.User[strconv.FormatInt(raw.Self.UserID, 10)].LoginName
 			for _, p := range raw.Peer {

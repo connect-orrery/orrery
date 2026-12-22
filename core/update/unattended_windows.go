@@ -181,6 +181,7 @@ func (j Job) Run(work func(ctx context.Context, folder string) error) error {
 	if err != nil {
 		return err
 	}
+	os.RemoveAll(j.folder(dir)) // what the last run left, such as logs
 	if err := cleanEnvironment(j.folder(dir)); err != nil {
 		return err
 	}

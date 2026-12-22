@@ -282,6 +282,19 @@ func TestSetupAndUninstall(t *testing.T) {
 
 // TestMobileDataPlan turns a host set up for use at home into one that phones on
 // mobile data can reach.
+// A phone can restart the engine even if setting it up fails, so what allows that
+// comes first.
+func TestPhoneJobsComeBeforeTheEngine(t *testing.T) {
+	steps := SetupPlan(Host{Unattended: true, State: state.State{Usage: state.UsageHome}}, &Run{})
+	if next := nextStep(steps); next == nil || next.ID != "update.jobs" {
+		t.Fatalf("setup starts with %+v", next)
+	}
+	steps = SetupPlan(Host{Unattended: true, UnattendedComplete: true, State: state.State{Usage: state.UsageHome}}, &Run{})
+	if next := nextStep(steps); next == nil || next.ID != "engine.install" {
+		t.Fatalf("setup goes on with %+v", next)
+	}
+}
+
 func TestMobileDataPlan(t *testing.T) {
 	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true}
 	gamestream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

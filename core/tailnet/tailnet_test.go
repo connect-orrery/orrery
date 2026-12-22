@@ -5,7 +5,7 @@ import "testing"
 func TestParseStatusRunning(t *testing.T) {
 	data := []byte(`{
 		"BackendState": "Running",
-		"Self": {"HostName": "gaming-pc", "DNSName": "gaming-pc.example.ts.net.", "TailscaleIPs": ["100.64.0.1", "fd7a:115c:a1e0::1"], "UserID": 42},
+		"Self": {"HostName": "gaming-pc", "DNSName": "gaming-pc.example.ts.net.", "TailscaleIPs": ["100.64.0.1", "fd7a:115c:a1e0::1"], "UserID": 42, "KeyExpiry": "2027-06-12T10:00:00Z"},
 		"User": {"42": {"LoginName": "owner@example.com"}},
 		"CertDomains": ["gaming-pc.example.ts.net"],
 		"Peer": {"nodekey:a": {"HostName": "localhost", "DNSName": "phone.example.ts.net.", "OS": "iOS", "Online": true, "UserID": 42}, "nodekey:b": {"DNSName": "guest.example.ts.net.", "UserID": 7}}

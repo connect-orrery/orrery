@@ -107,6 +107,7 @@ func (s *Server) RemoteHandler(hosts []string) http.Handler {
 	mux := s.routes()
 	mux.HandleFunc("GET /{$}", s.getPanel)
 	mux.HandleFunc("GET /icon.png", getIcon)
+	mux.HandleFunc("GET /worker.js", getWorker)
 	if s.Control != nil {
 		mux.HandleFunc("GET /v1/control", s.getControl)
 	}

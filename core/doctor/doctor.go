@@ -95,6 +95,10 @@ func Evaluate(in Input) []Check {
 	return checks
 }
 
+// expiryNotice is how long before Tailscale signs this host out the owner hears
+// of it. After that only somebody at this host can sign it in again.
+const expiryNotice = 30 * 24 * time.Hour
+
 // Failed reports whether any check failed.
 func Failed(checks []Check) bool {
 	for _, c := range checks {
@@ -128,6 +132,14 @@ func tailnetChecks(in Input) []Check {
 		checks = append(checks, newCheck("tailscale.https", Warn,
 			"HTTPS certificates are off in your tailnet, so your phone cannot open this panel.",
 			"Turn on HTTPS Certificates at {url}", "url", tailnet.DNSSettingsURL))
+	}
+	if s.KeyExpiry != nil {
+		if left := time.Until(*s.KeyExpiry); left < expiryNotice {
+			checks = append(checks, newCheck("tailscale.expiry", Warn,
+				"Tailscale will soon sign this PC out, and then it can't be reached from outside. Days left: {days}.",
+				"Open the menu next to this PC at {url} and choose “Disable key expiry”.",
+				"days", strconv.Itoa(max(0, int(left.Hours()/24))), "url", tailnet.MachinesURL))
+		}
 	}
 	switch on := in.Unattended; {
 	case on == nil:

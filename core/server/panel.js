@@ -48,6 +48,8 @@ async function fetchCall(method, path, body) {
     body: body || undefined,
     headers: body ? { "Content-Type": "application/json" } : {},
     cache: "no-store",
+    // A PC that is off does not refuse, it just never answers.
+    signal: path === "/v1/status" ? AbortSignal.timeout(10000) : undefined,
   });
   const text = await res.text();
   return { status: res.status, body: text ? JSON.parse(text) : null };
@@ -247,7 +249,7 @@ async function load() {
     missed = 0;
   } catch (e) {
     // Orrery may have just started, and its service with it.
-    offline = !!status || ++missed > 5;
+    offline = !!status || ++missed > 5 || e.name === "TimeoutError";
     if (!offline) setTimeout(load, 1000);
   }
   if (status && !offline) {
@@ -354,7 +356,8 @@ function home() {
   if (offline) {
     return [onHost ? hero(t("Orrery is not running"), t("Open it again from the Start menu."))
       : updating ? hero(t("Orrery is updating"), t("It closes and opens again. Stay here: this page comes back by itself, usually within a minute."))
-      : hero(t("Can't reach this PC"), t("Check that the PC is on and not asleep, that Orrery runs on it, and that Tailscale is connected on this device."))];
+      : hero(t("Can't reach this PC"), t("Check that the PC is on and not asleep, that Orrery runs on it, and that Tailscale is connected on this device.")),
+      onHost || updating ? null : el("div", "card notice", row(t("Has the PC just restarted?"), t("Start the stream in Moonlight and sign in to Windows. Orrery then opens by itself.")))];
   }
   if (!status) return [hero(t("Connecting…"), "")];
   const out = [];
@@ -1214,6 +1217,7 @@ function statusPage() {
     "tailscale.installed": [t("Devices away from home connect through it."), onHost ? tailscaleControl : () => link("tailscale")],
     "tailscale.connected": [t("Devices away from home connect through it."), onHost && (status.tailnet || {}).installed ? tailscaleControl : null],
     "tailscale.unattended": [t(unattendedText), unattendedButton],
+    "tailscale.expiry": [t("Tailscale signs every device out after a while. On its website, open the menu next to this PC and choose “Disable key expiry”."), () => outside("tailscale-share", "Open")],
   };
   const view = c => {
     const [text, offer] = c.level !== "ok" && remedies[c.id] || [c.fixText ? fill(c.fixText, c.args || {}) : ""];
@@ -1953,6 +1957,7 @@ function pageSteps() {
 const showAddress = location.hash === "#address";
 if (!onHost) history.replaceState(place, "", location.pathname);
 draw();
+if (!onHost && navigator.serviceWorker) navigator.serviceWorker.register("/worker.js").catch(() => {});
 const updated = onHost ? null : sessionStorage.getItem("orrery-updated");
 if (updated) sessionStorage.removeItem("orrery-updated");
 load().then(() => { if (updated) tell(t("Orrery is up to date"), versionText(updated), t("Your devices and settings are as they were.")); if (showAddress && !offline) openSheet(t("This PC’s address for Moonlight"), addressPage); });

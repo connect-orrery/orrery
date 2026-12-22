@@ -66,6 +66,17 @@ func TestMissingCertificatesWarn(t *testing.T) {
 	}
 }
 
+func TestExpiryWarns(t *testing.T) {
+	in := healthy()
+	for days, want := range map[int]Level{170: "", 31: "", 29: Warn, 0: Warn} {
+		when := time.Now().Add(time.Duration(days)*24*time.Hour + time.Hour)
+		in.Tailnet.KeyExpiry = &when
+		if got := levels(Evaluate(in))["tailscale.expiry"]; got != want {
+			t.Errorf("%d days before Tailscale signs this host out: %q, want %q", days, got, want)
+		}
+	}
+}
+
 func TestUnattendedWarns(t *testing.T) {
 	on, off := true, false
 	in := healthy()

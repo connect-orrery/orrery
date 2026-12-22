@@ -28,6 +28,8 @@ var (
 	installCSS string
 	//go:embed install.js
 	installJS string
+	//go:embed worker.js
+	workerJS string
 	//go:embed icon.png
 	iconPNG []byte
 	//go:embed sky-dark.webp
@@ -77,7 +79,7 @@ func withSetup(page string, setup map[string]any) string {
 	return strings.Replace(page, "/*SETUP*/", string(data), 1)
 }
 
-const panelCSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+const panelCSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 func (s *Server) getPanel(w http.ResponseWriter, _ *http.Request) {
 	h := w.Header()
@@ -87,6 +89,16 @@ func (s *Server) getPanel(w http.ResponseWriter, _ *http.Request) {
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Cache-Control", "no-store")
 	io.WriteString(w, PanelPage(s.state().Settings, ""))
+}
+
+// getWorker serves what lets a phone open the panel while this PC does not
+// answer.
+func getWorker(w http.ResponseWriter, _ *http.Request) {
+	h := w.Header()
+	h.Set("Content-Type", "text/javascript; charset=utf-8")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cache-Control", "no-store")
+	io.WriteString(w, workerJS)
 }
 
 // getIcon serves the icon browsers and phone home screens show for the panel.

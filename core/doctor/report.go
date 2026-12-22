@@ -8,7 +8,7 @@ import (
 
 // harmless are the parts of a check's text that say nothing about who the owner
 // is or where this host is.
-var harmless = []string{"version", "minutes", "port", "state", "origin"}
+var harmless = []string{"version", "minutes", "days", "port", "state", "origin"}
 
 // Report describes this host for a public report of a problem. It holds no
 // names, addresses or paths: what is not known to be harmless is left out.
