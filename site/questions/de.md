@@ -119,6 +119,12 @@ Windows 10 oder 11 mit 64 Bit und eine Grafikkarte mit Video-Encoder, den fast a
 
 Orrery behält es bei, mit allen gekoppelten Geräten. Deine Geräte verbinden sich wie bisher. Nur eines ändert sich: Orrery ersetzt die Zugangsdaten der Einstellungsseite, denn eingestellt wird jetzt alles in Orrery.
 
+### Wie ziehe ich auf einen neuen PC um?
+
+Installiere Orrery auf dem neuen PC und füge dort deine Geräte hinzu. Das dauert etwa 3 Minuten pro Gerät, kopieren musst du nichts. Auch die Seite von Orrery auf deinem Handy hat dann eine neue Adresse. Du findest sie auf dem neuen PC unter **Einstellungen**, **Auf deinem Handy**.
+
+Hat ein Add-on Apps auf deinem Fernseher abgeschaltet, schalte sie vorher vom alten PC aus wieder ein, denn der neue weiß nichts davon. Deinstalliere Orrery danach auf dem alten PC.
+
 ### Wie deinstalliere ich Orrery?
 
 Öffne in Windows **Einstellungen > Apps** und entferne Orrery. Dabei nimmt es auch seine Änderungen an der Streaming-Engine zurück. Die Engine selbst, Vibepollo, bleibt auf dem PC, ebenso Tailscale. Hinzugefügte Geräte können sich weiterhin verbinden. Wenn du das nicht willst, entferne dort auch Vibepollo.

@@ -4,12 +4,15 @@ package addons
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 
 	deviceinsight "github.com/connect-orrery/orrery/addons/android-tv/device-insight"
 	homescreen "github.com/connect-orrery/orrery/addons/android-tv/home-screen"
 	systemdebloat "github.com/connect-orrery/orrery/addons/android-tv/system-debloat"
+	"github.com/connect-orrery/orrery/addons/android-tv/tv"
 	"github.com/connect-orrery/orrery/core/addonhost"
 	"github.com/connect-orrery/orrery/drivers/adb"
 	"github.com/connect-orrery/orrery/sdk"
@@ -53,17 +56,25 @@ func Exec(ctx context.Context, id string, in io.Reader, out io.Writer) error {
 }
 
 // CheckDevice connects to a device and leaves again, to show that add-ons can
-// reach it. It reports through progress when the device is asking its owner.
-func CheckDevice(ctx context.Context, kind, address string, progress func(string)) error {
+// reach it. It reports through progress when the device is asking its owner. The
+// identity is the same for this device at any address, and empty if the device
+// does not say who it is.
+func CheckDevice(ctx context.Context, kind, address string, progress func(string)) (identity string, err error) {
 	if kind != "android-tv" {
-		return fmt.Errorf("unknown device kind %q", kind)
+		return "", fmt.Errorf("unknown device kind %q", kind)
 	}
 	d, err := adb.Connect(ctx, address, func() { progress("Accept the debugging prompt on the TV") })
 	if err != nil {
-		return err
+		return "", err
 	}
-	d.Close()
-	return nil
+	defer d.Close()
+	serial, err := tv.Serial(ctx, d.Shell)
+	if err != nil || serial == "" {
+		return "", err
+	}
+	// The serial number itself is nobody else's business.
+	sum := sha256.Sum256([]byte(serial))
+	return hex.EncodeToString(sum[:8]), nil
 }
 
 // CheckAddress checks and completes the address of a kind of device.

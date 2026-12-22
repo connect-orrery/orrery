@@ -21,6 +21,7 @@ Also better:
 - **Turn it on** and **Sign in** for Tailscale also work after you changed something in Tailscale itself.
 - Before you uninstall Orrery, it says what stays on the PC. It also ends the access of guests, and remembers which apps it turned off on a TV in case you install it again.
 - If you install the streaming engine again, Orrery notices that it can't sign in to it any more. **Repair** under **Status** sets it up again. Until now you only saw an error in English.
+- A TV that got a new address, for example from a new router, can be found again: **Change** next to its address. Orrery also remembers which TV it is, so an add-on never works on another one that has the old address now.
 - When you lock the PC from the icon next to the clock and a device can't be disconnected, Orrery says so.
 - Orrery is easier to use with a keyboard, a screen reader or the high contrast of Windows.
 - **Calm home screen** and the add-on that tidies up a TV can be undone in any order, and also after you removed an app from the TV yourself.

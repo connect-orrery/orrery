@@ -319,6 +319,8 @@ func (s *Server) changeClient(w http.ResponseWriter, r *http.Request, change fun
 
 var errNoDevice = errors.New("this device is not paired any more")
 
+var errNoAddress = errors.New("this device has no address yet")
+
 func (s *Server) postName(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name string `json:"name"`
@@ -451,8 +453,50 @@ func (s *Server) postFind(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"devices": found})
 }
 
-// postConnect gives add-ons a device's address, then starts connecting to it
-// and returns the run to follow. Without an address it uses the saved one.
+// errOtherTV means that the TV at the saved address is not the one that the owner
+// connected, as after a new router gave out other addresses.
+var errOtherTV = errors.New("another TV has this address now. Choose “Change” next to the address and pick the right TV")
+
+var errTaken = errors.New("another device already has this address")
+
+// reach connects to a device and saves how add-ons reach it. It fails if the
+// device is another than the owner once connected.
+func (s *Server) reach(ctx context.Context, device state.Device, progress func(string)) error {
+	if device.Address == "" {
+		return errNoAddress
+	}
+	identity, err := s.Addons.CheckDevice(ctx, device.Kind, device.Address, progress)
+	if err != nil {
+		return err
+	}
+	if device.Identity != "" && device.Identity != identity {
+		return errOtherTV
+	}
+	return s.editState(func(st *state.State) error {
+		d := findDevice(st, device.ID)
+		if d == nil {
+			return errNoDevice
+		}
+		if d.Kind == device.Kind && d.Address == device.Address && d.Identity == identity {
+			return errUnchanged
+		}
+		for i := range st.Devices {
+			o := &st.Devices[i]
+			if o.ID == d.ID || o.Address != device.Address && (identity == "" || o.Identity != identity) {
+				continue
+			}
+			if identity == "" || o.Identity == "" || o.Identity == identity {
+				return errTaken
+			}
+			o.Address = "" // it has another one by now
+		}
+		d.Kind, d.Address, d.Identity = device.Kind, device.Address, identity
+		return nil
+	})
+}
+
+// postConnect starts connecting to the device at an address and returns the run
+// to follow. Add-ons then use that address. Without one it tries the saved one.
 func (s *Server) postConnect(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Address string `json:"address"`
@@ -460,34 +504,26 @@ func (s *Server) postConnect(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	var device state.Device
-	err := s.editState(func(st *state.State) error {
-		d := findDevice(st, r.PathValue("id"))
-		if d == nil {
-			return errNoDevice
-		}
-		if req.Address != "" {
-			const kind = "android-tv"
-			address, err := s.Addons.CheckAddress(kind, req.Address)
-			if err != nil {
-				return err
-			}
-			if slices.ContainsFunc(st.Devices, func(o state.Device) bool { return o.Address == address && o.ID != d.ID }) {
-				return errors.New("another device already has this address")
-			}
-			d.Kind, d.Address = kind, address
-		}
-		if d.Address == "" {
-			return errors.New("this device has no address yet")
-		}
-		device = *d
-		return nil
-	})
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err)
+	st := s.state()
+	d := findDevice(&st, r.PathValue("id"))
+	if d == nil {
+		writeError(w, http.StatusBadRequest, errNoDevice)
 		return
 	}
-	writeJSON(w, http.StatusAccepted, s.Addons.check(device))
+	if req.Address != "" {
+		const kind = "android-tv"
+		address, err := s.Addons.CheckAddress(kind, req.Address)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		d.Kind, d.Address, d.Identity = kind, address, ""
+	}
+	if d.Address == "" {
+		writeError(w, http.StatusBadRequest, errNoAddress)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, s.Addons.check(*d, s.reach))
 }
 
 // findDevice returns the saved device with an ID or a name.

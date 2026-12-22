@@ -119,6 +119,12 @@ Windows 10 ou 11 de 64 bits e uma placa de vídeo com codificador de vídeo, que
 
 O Orrery o mantém, com todos os dispositivos pareados. Seus dispositivos se conectam como antes. Só uma coisa muda: o Orrery troca o login da página de configurações, porque agora tudo é configurado no Orrery.
 
+### Como passo para um PC novo?
+
+Instale o Orrery no PC novo e adicione seus dispositivos lá. Leva cerca de 3 minutos por dispositivo e não é preciso copiar nada. A página do Orrery no seu celular também muda de endereço: você a encontra no PC novo, em **Configurações**, **No seu celular**.
+
+Se um complemento desativou apps na sua TV, reative-os antes pelo PC antigo, porque o novo não sabe deles. Depois, desinstale o Orrery do PC antigo.
+
 ### Como faço para desinstalar?
 
 No Windows, abra **Configurações > Aplicativos** e remova o Orrery. Isso também desfaz as mudanças dele no mecanismo de transmissão. O mecanismo em si, o Vibepollo, continua no PC, assim como o Tailscale. Os dispositivos adicionados ainda podem se conectar. Se não quiser isso, remova ali também o Vibepollo.

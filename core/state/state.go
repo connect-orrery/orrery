@@ -113,6 +113,9 @@ type Device struct {
 	// where they reach it. Both are empty until it is connected for add-ons.
 	Kind    string `json:"kind,omitempty"`
 	Address string `json:"address,omitempty"`
+	// Identity tells it apart from another device that has its address now. It
+	// is empty until add-ons have reached it.
+	Identity string `json:"identity,omitempty"`
 	// Addons are the IDs of the add-ons the owner installed for it.
 	Addons []string `json:"addons,omitempty"`
 	// Until is when its access ends. Nil is never.

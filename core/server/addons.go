@@ -66,8 +66,9 @@ type Addons struct {
 	Host      addonhost.Host
 	// CheckAddress checks and completes the address of a kind of device.
 	CheckAddress func(kind, address string) (string, error)
-	// CheckDevice connects to a device to show that add-ons can reach it.
-	CheckDevice func(ctx context.Context, kind, address string, progress func(string)) error
+	// CheckDevice connects to a device to show that add-ons can reach it, and
+	// tells which one it is, or nothing if the device does not say.
+	CheckDevice func(ctx context.Context, kind, address string, progress func(string)) (identity string, err error)
 	// Program is the orrery program, which AI clients start to use add-ons.
 	Program string
 	// AuditPath is the file every change to a device is recorded in.
@@ -89,8 +90,12 @@ type RunRequest struct {
 	Reason string `json:"reason"`
 }
 
+// reachFunc connects to a device before an add-on does, and fails if it is not
+// the one that the owner connected.
+type reachFunc func(ctx context.Context, device state.Device, progress func(string)) error
+
 // start records a run, and begins it when it needs no approval.
-func (a *Addons) start(req RunRequest, st state.State) (Run, error) {
+func (a *Addons) start(req RunRequest, st state.State, reach reachFunc) (Run, error) {
 	i := slices.IndexFunc(a.Installed, func(x addonhost.Addon) bool { return x.Manifest.ID == req.Addon })
 	if i < 0 {
 		return Run{}, fmt.Errorf("there is no add-on %q", req.Addon)
@@ -132,17 +137,15 @@ func (a *Addons) start(req RunRequest, st state.State) (Run, error) {
 	if command.Writes {
 		a.audit("requested", *run)
 	} else {
-		go a.execute(run, addon, device)
+		go a.execute(run, addon, device, reach)
 	}
 	return *run, nil
 }
 
-// check starts a run that only connects to device.
-func (a *Addons) check(device state.Device) Run {
+// check starts a run that only connects to device, with reach.
+func (a *Addons) check(device state.Device, reach reachFunc) Run {
 	return a.task(Run{Command: "check", Title: "Connect to the device", Device: device.Name}, checkTimeout,
-		func(ctx context.Context, progress func(string)) error {
-			return a.CheckDevice(ctx, device.Kind, device.Address, progress)
-		})
+		func(ctx context.Context, progress func(string)) error { return reach(ctx, device, progress) })
 }
 
 // task runs Orrery's own work on devices as a run that can be followed.
@@ -192,7 +195,7 @@ func (a *Addons) finish(run *Run, result json.RawMessage, err error) {
 
 // decide approves or denies a waiting run. The device is looked up again, so
 // that a run never reaches one the owner has since removed or changed.
-func (a *Addons) decide(id string, approve bool, st state.State) (Run, error) {
+func (a *Addons) decide(id string, approve bool, st state.State, reach reachFunc) (Run, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.expire()
@@ -218,14 +221,24 @@ func (a *Addons) decide(id string, approve bool, st state.State) (Run, error) {
 		return Run{}, fmt.Errorf("the change was not started because it could not be recorded: %w", err)
 	}
 	run.State = RunRunning
-	go a.execute(run, addon, device)
+	go a.execute(run, addon, device, reach)
 	return *run, nil
 }
 
-func (a *Addons) execute(run *Run, addon addonhost.Addon, device state.Device) {
+func (a *Addons) execute(run *Run, addon addonhost.Addon, device state.Device, reach reachFunc) {
 	a.running.Lock()
 	defer a.running.Unlock()
-	result, err := a.Host.Run(context.Background(), addon, run.Command, run.Args, device, func(text string) { a.setProgress(run, text) })
+	progress := func(text string) { a.setProgress(run, text) }
+	var result json.RawMessage
+	var err error
+	if slices.Contains(addon.Manifest.Needs, "adb") {
+		ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
+		err = reach(ctx, device, progress)
+		cancel()
+	}
+	if err == nil {
+		result, err = a.Host.Run(context.Background(), addon, run.Command, run.Args, device, progress)
+	}
 	a.finish(run, result, err)
 	if addon.Manifest.Commands[run.Command].Writes {
 		a.mu.Lock()
@@ -356,7 +369,7 @@ func (s *Server) postRun(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	run, err := s.Addons.start(req, s.state())
+	run, err := s.Addons.start(req, s.state(), s.reach)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
@@ -389,7 +402,7 @@ func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) postDecision(approve bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		run, err := s.Addons.decide(r.PathValue("id"), approve, s.state())
+		run, err := s.Addons.decide(r.PathValue("id"), approve, s.state(), s.reach)
 		if err != nil {
 			writeError(w, http.StatusConflict, err)
 			return

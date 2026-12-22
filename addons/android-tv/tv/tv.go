@@ -53,17 +53,22 @@ func Handler[A any](do func(t *TV, ctx context.Context, args A) (any, error)) sd
 			return nil, err
 		}
 		defer d.Close()
-		// The serial number, unlike the address, stays with the TV.
-		serial, err := d.Shell(ctx, "getprop ro.serialno")
+		serial, err := Serial(ctx, d.Shell)
 		if err != nil {
 			return nil, err
 		}
-		serial = regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(serial, "")
 		if serial == "" {
 			return nil, errors.New("the TV did not give its serial number, so changes could not be undone later")
 		}
 		return do(&TV{Shell: d.Shell, Progress: progress, Journal: filepath.Join(req.DataDir, serial+".json")}, ctx, args)
 	}
+}
+
+// Serial is the serial number, which unlike the address stays with the TV. It is
+// empty if the TV has none.
+func Serial(ctx context.Context, shell func(context.Context, string) (string, error)) (string, error) {
+	out, err := shell(ctx, "getprop ro.serialno")
+	return regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(out, ""), err
 }
 
 // Load reads the journal into v, which stays as it is if there is none.

@@ -119,6 +119,12 @@ Windows 10 u 11 de 64 bits y una tarjeta gráfica con codificador de vídeo, que
 
 Orrery lo conserva, con todos los dispositivos emparejados. Tus dispositivos se conectan como antes. Solo cambia una cosa: Orrery sustituye el inicio de sesión de su página de ajustes, porque ahora todo se ajusta en Orrery.
 
+### ¿Cómo me paso a un PC nuevo?
+
+Instala Orrery en el PC nuevo y añade allí tus dispositivos. Son unos 3 minutos por dispositivo y no hay que copiar nada. La página de Orrery en tu móvil también cambia de dirección: la encuentras en el PC nuevo, en **Ajustes**, **En tu móvil**.
+
+Si un complemento desactivó aplicaciones en tu tele, vuelve a activarlas antes desde el PC antiguo, porque el nuevo no sabe nada de ellas. Después, desinstala Orrery del PC antiguo.
+
 ### ¿Cómo lo desinstalo?
 
 En Windows, abre **Configuración > Aplicaciones** y quita Orrery. Así también se deshacen sus cambios en el motor de transmisión. El motor en sí, Vibepollo, se queda en el PC, igual que Tailscale. Los dispositivos que añadiste podrán seguir conectándose. Si no quieres eso, quita ahí también Vibepollo.

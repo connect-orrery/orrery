@@ -38,12 +38,14 @@ type addonFixture struct {
 	server *Server
 	calls  string
 	audit  string
+	// at says which device answers at an address.
+	at map[string]string
 }
 
 func newAddonFixture(t *testing.T) *addonFixture {
 	t.Helper()
 	dir := t.TempDir()
-	f := &addonFixture{t: t, server: testServer(), calls: filepath.Join(dir, "calls"), audit: filepath.Join(dir, "audit.jsonl")}
+	f := &addonFixture{t: t, server: testServer(), calls: filepath.Join(dir, "calls"), audit: filepath.Join(dir, "audit.jsonl"), at: map[string]string{"192.168.1.2": "tv-den"}}
 	m, err := addonhost.ParseManifest([]byte(`{"id":"tv/test","api":1,"name":"n","description":"d","targets":["tv"],"needs":["adb"],"commands":{
 		"read":{"title":"Read"},
 		"change":{"title":"Change","writes":true,"args":{"items":{"type":"strings","description":"d","required":true}}}}}`))
@@ -63,12 +65,12 @@ func newAddonFixture(t *testing.T) *addonFixture {
 			}
 			return a, nil
 		},
-		CheckDevice: func(_ context.Context, _, address string, progress func(string)) error {
+		CheckDevice: func(_ context.Context, _, address string, progress func(string)) (string, error) {
 			progress("asking")
-			if address != "192.168.1.2" {
-				return errors.New("no answer")
+			if f.at[address] == "" {
+				return "", errors.New("no answer")
 			}
-			return nil
+			return f.at[address], nil
 		},
 	}
 	f.save(state.Device{ID: "u-den", Name: "Den", Kind: "tv", Address: "192.168.1.2"})
@@ -218,13 +220,38 @@ func TestConnectDevice(t *testing.T) {
 	f.save(f.server.state().Devices[0], state.Device{ID: "u-attic", Name: "Attic"})
 	connect("u-attic", "{}", http.StatusBadRequest)
 	connect("u-attic", `{"address":"bad"}`, http.StatusBadRequest)
-	connect("u-attic", `{"address":"192.168.1.2"}`, http.StatusBadRequest)
+	if run := connect("u-attic", `{"address":"192.168.1.2"}`, http.StatusAccepted); run.Error != errTaken.Error() {
+		t.Fatalf("the same TV twice: %+v", run)
+	}
 	connect("u-none", "{}", http.StatusBadRequest)
 	if run := connect("u-attic", `{"address":"192.168.1.9"}`, http.StatusAccepted); run.State != RunFailed || run.Error != "no answer" {
 		t.Fatalf("unreachable device: %+v", run)
 	}
-	if d := f.server.state().Devices[1]; d.Kind != "android-tv" || d.Address != "192.168.1.9" {
-		t.Fatalf("the address was not saved: %+v", d)
+	if d := f.server.state().Devices[1]; d.Address != "" {
+		t.Fatalf("saved an address that does not work: %+v", d)
+	}
+
+	// A new router swaps the addresses of two TVs.
+	f.at["192.168.1.9"] = "tv-attic"
+	connect("u-attic", `{"address":"192.168.1.9"}`, http.StatusAccepted)
+	f.at["192.168.1.2"], f.at["192.168.1.9"] = "tv-attic", "tv-den"
+	if run := connect("u-den", "{}", http.StatusAccepted); run.Error != errOtherTV.Error() {
+		t.Fatalf("another TV at the address: %+v", run)
+	}
+	run := f.do("POST", "/v1/addons/runs", changeRequest, http.StatusAccepted)
+	f.do("POST", "/v1/addons/runs/"+run.ID+"/approve", "", http.StatusOK)
+	if run = f.do("GET", "/v1/addons/runs/"+run.ID+"?wait=20", "", http.StatusOK); run.Error != errOtherTV.Error() || f.called() != "" {
+		t.Fatalf("changed another TV: %+v, calls %q", run, f.called())
+	}
+	for id, address := range map[string]string{"u-den": "192.168.1.9", "u-attic": "192.168.1.2"} {
+		if run := connect(id, `{"address":"`+address+`"}`, http.StatusAccepted); run.State != RunDone {
+			t.Fatalf("%s at its new address: %+v", id, run)
+		}
+	}
+	for _, d := range f.server.state().Devices {
+		if d.Address == "" || d.Kind != "android-tv" || d.Identity != strings.Replace(d.ID, "u-", "tv-", 1) {
+			t.Errorf("after the swap: %+v", d)
+		}
 	}
 }
 

@@ -997,8 +997,8 @@ function addonSection(d) {
       button("Connect", "quiet", "connect", () => openConnect(d))));
   } else {
     card.append(...addons.addons.filter(a => a.targets.some(target => matches(target, d.kind))).map(a => addonView(d, a)),
-      el("div", "tool stack", row(t("Connection to the TV"), d.address, button("Check", "quiet", "check", () => connect(d, {}))),
-        ...outcome("connect " + d.id, () => [el("p", "live", t("Connected."))])));
+      el("div", "tool stack", row(t("Connection to the TV"), d.address, button("Check", "quiet", "check", () => connect(d, {})),
+        button("Change", "quiet", "connect", () => openConnect(d))), ...outcome("connect " + d.id, () => [el("p", "live", t("Connected."))])));
   }
   return [el("h2", "", t("Add-ons for this TV")), card];
 }
@@ -1013,7 +1013,8 @@ const connect = (d, body) => follow("connect " + d.id, () => post("/v1/devices/"
 // openConnect finds the TV on the home network and connects to it.
 function openConnect(d) {
   const key = "connect " + d.id;
-  let found = null, error = "";
+  let found = null, error = "", last = {};
+  const reach = address => { last = { address }; connect(d, last); };
   const look = async () => {
     found = null;
     error = "";
@@ -1030,18 +1031,17 @@ function openConnect(d) {
   const input = el("input");
   input.placeholder = "192.168.1.20";
   const manual = el("form", "stack", el("label", "field", t("The address is in the TV's network settings. For a TV in another home, use the one its Tailscale app shows."), input), el("button", "btn quiet", t("Connect")));
-  manual.addEventListener("submit", ev => { ev.preventDefault(); input.blur(); connect(d, { address: input.value.trim() }); });
+  manual.addEventListener("submit", ev => { ev.preventDefault(); input.blur(); reach(input.value.trim()); });
   openSheet(fill("Connect to {name}", { name: d.name }), () => {
     const run = work.get(key);
     if (run) {
-      const again = () => { const now = findDevice(d.id); if (now && now.address) connect(now, {}); else look(); };
       return [...outcome(key, () => [el("p", "live", t("Connected. You can use add-ons on this TV now.")), button("Done", "", "connect done", closeSheet)]),
-        run.state === "failed" ? button("Try again", "", "connect again", again) : null];
+        run.state === "failed" ? el("div", "actions", button("Try again", "", "connect again", () => connect(d, last)), button("Look again", "quiet", "look", look)) : null];
     }
     if (!found) return [el("p", "", t("Looking for TVs on your home network…"))];
     return [
       error ? el("p", "fail", sentence(error)) : el("p", "", t(found.length ? "Which one is it?" : "No TV answered. Check that it is on and on the same network as this PC.")),
-      ...found.map(f => press("card choice", "found " + f.address, () => connect(d, { address: f.address }),
+      ...found.map(f => press("card choice", "found " + f.address, () => reach(f.address),
         picture("tv"), el("span", "", el("span", "name", f.name), el("br"), el("span", "sub", f.address)))),
       found.length ? null : button("Look again", "quiet", "look", look),
       el("details", "", el("summary", "", t("Enter an address yourself")), manual),
@@ -1179,7 +1179,7 @@ function outcome(key, done) {
   } else if (run.state === "done") {
     box.append(...done(run));
   } else if (/no device answered/.test(run.error)) {
-    box.append(el("p", "fail", t("The TV did not answer. Debugging may be off.")),
+    box.append(el("p", "fail", t("The TV did not answer. Debugging may be off, or the TV has a new address.")),
       el("details", "", el("summary", "", t("How to turn on debugging on the TV")), steps([
         [t("Open Settings > System > About and press the build number 7 times.")],
         [t("Go back to System, open Developer options and turn on USB debugging.")],

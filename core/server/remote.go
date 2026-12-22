@@ -110,7 +110,8 @@ func (p *remotePanel) set(s RemoteStatus) {
 
 // remoteListener is a running tailnet listener.
 type remoteListener struct {
-	dns  string
+	// at is the place on the tailnet where it listens.
+	at   string
 	url  string
 	stop context.CancelFunc
 	done chan struct{}
@@ -129,7 +130,7 @@ func (p *remotePanel) run(ctx context.Context) {
 			p.ts = ts
 			p.mu.Unlock()
 		}
-		if current != nil && (current.ended() || need == RemoteOff || need == RemoteStarting && current.dns != dnsName(ts)) {
+		if current != nil && (current.ended() || need == RemoteOff || need == RemoteStarting && current.at != place(ts)) {
 			current.stop()
 			<-current.done
 			current = nil
@@ -182,6 +183,13 @@ func panelURL(dns string, port int) string {
 	return fmt.Sprintf("https://%s:%d", dns, port)
 }
 
+// place is where peers find this host: another name or address needs another
+// listener.
+func place(ts tailnet.Status) string {
+	ip, _ := ts.IPv4()
+	return dnsName(ts) + " " + ip
+}
+
 func dnsName(ts tailnet.Status) string {
 	return strings.ToLower(strings.TrimSuffix(ts.DNSName, "."))
 }
@@ -227,7 +235,7 @@ func (p *remotePanel) listen(ctx context.Context, ts tailnet.Status) (*remoteLis
 	hosts := []string{dns, net.JoinHostPort(dns, fmt.Sprint(port))}
 
 	ctx, stop := context.WithCancel(ctx)
-	l := &remoteListener{dns: dns, url: panelURL(dns, port), stop: stop, done: make(chan struct{})}
+	l := &remoteListener{at: place(ts), url: panelURL(dns, port), stop: stop, done: make(chan struct{})}
 	go renewCert(ctx, dns, dir, p.logger)
 	go func() {
 		defer close(l.done)
