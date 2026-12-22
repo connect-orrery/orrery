@@ -16,7 +16,7 @@
 :root:lang(ja) { --display: "Fraunces", "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif; --sans: "IBM Plex Sans", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
 :root:lang(ko) { --display: "Fraunces", "Noto Serif KR", "Batang", "AppleMyungjo", serif; --sans: "IBM Plex Sans", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 body { margin: 0; background: var(--surface); color: var(--ink); font: 17px/1.6 var(--sans); }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--heaven) center / cover no-repeat; }

@@ -24,6 +24,7 @@ Many smaller things are better too.
 - Orrery's page rests while nobody looks at it, and no longer says that it can't reach the PC in the moment after you unlock your phone.
 - The phone as a touchpad: **Left click** is also the left click when you swapped the mouse buttons in Windows, and a key you hold stops when you leave the page.
 - On a phone, a wide button no longer squeezes the text beside it into a narrow column.
+- When you hold an iPhone sideways, its camera no longer covers the edge of Orrery's page.
 - A PC that is not online yet when it wakes up looks for updates again ten minutes later. Until now it waited a whole day.
 
 ### Devices, guests and the lock

@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
 /* The page is as wide as the window, so that a scroll bar does not move it. */
-html { overflow-x: hidden; }
+html { overflow-x: hidden; -webkit-text-size-adjust: 100%; }
 body { width: 100vw; }
 html, body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font-sans); }
 /* The sky stays where it is while the page moves over it. */
@@ -20,7 +20,8 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 /* A heading only has the focus so that it is read out. */
 h1:focus { outline: none; }
-.app { max-width: 920px; margin: 0 auto; padding: 20px 24px 48px; }
+/* A phone on its side has its camera next to the page. */
+.app { max-width: 920px; margin: 0 auto; padding: 20px max(24px, env(safe-area-inset-right)) 48px max(24px, env(safe-area-inset-left)); }
 .sub { font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 .name { font-size: 17px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
 .row .name { font-size: 16px; }
