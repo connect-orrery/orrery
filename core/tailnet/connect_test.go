@@ -34,8 +34,8 @@ all non-default settings:
 	tailscale up --json --unattended `
 	for problem, want := range map[string][]string{
 		refusal + "--accept-dns=false --exit-node=100.64.0.9": {"up", "--json", "--unattended", "--accept-dns=false", "--exit-node=100.64.0.9"},
-		refusal + "--hostname='my pc'":                         nil,
-		"tailscale up: exit status 1":                          nil,
+		refusal + "--hostname='my pc'":                        nil,
+		"tailscale up: exit status 1":                         nil,
 	} {
 		if got := everySetting(problem); !slices.Equal(got, want) {
 			t.Errorf("%q: got %q, want %q", problem, got, want)
