@@ -107,6 +107,8 @@ var
   Update: Boolean;
   // Stopped means that Orrery was closed for the installation.
   Stopped: Boolean;
+  // Before means that Orrery was on this PC already.
+  Before: Boolean;
 
 function SetForegroundWindow(Window: HWND): BOOL;
 external 'SetForegroundWindow@user32.dll stdcall';
@@ -154,6 +156,7 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  Before := FileExists(ExpandConstant('{app}\orrery.exe'));
   StopOrrery;
   Stopped := True;
   Result := '';
@@ -220,7 +223,7 @@ begin
     SetUp;
   if (CurStep <> ssDone) or Unattended then
     Exit;
-  if Update or (Ended = InstallDone) or (Ended = InstallAddDevice) or (Ended = InstallOpen) then
+  if Update or Before or (Ended = InstallDone) or (Ended = InstallAddDevice) or (Ended = InstallOpen) then
   begin
     Page := 'background';
     if Ended = InstallAddDevice then
@@ -230,7 +233,8 @@ begin
     Reopen(Page);
   end
   else
-    // The owner changed their mind, so take the files away again.
+    // The owner changed their mind, so take the files away again. Those of an
+    // earlier installation stay: another account of this PC may use them.
     Exec(ExpandConstant('{uninstallexe}'), '/VERYSILENT', '', SW_HIDE, ewNoWait, Code);
 end;
 
