@@ -102,7 +102,9 @@ func (s *Server) getGuide(*http.Request) (any, error) {
 
 // postUsage saves where the owner streams, which turns the tailnet panel on
 // or off.
-func (s *Server) postUsage(_ *http.Request, req struct{ Usage state.Usage `json:"usage"` }) (any, error) {
+func (s *Server) postUsage(_ *http.Request, req struct {
+	Usage state.Usage `json:"usage"`
+}) (any, error) {
 	if !req.Usage.Valid() {
 		return nil, fail(http.StatusBadRequest, errors.New("usage must be home or anywhere"))
 	}

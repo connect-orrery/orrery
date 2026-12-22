@@ -315,7 +315,9 @@ var errNoDevice = errors.New("this device is not paired any more")
 
 var errNoAddress = errors.New("this device has no address yet")
 
-func (s *Server) postName(r *http.Request, req struct{ Name string `json:"name"` }) (any, error) {
+func (s *Server) postName(r *http.Request, req struct {
+	Name string `json:"name"`
+}) (any, error) {
 	name, err := checkName(req.Name)
 	if err != nil {
 		return nil, fail(http.StatusBadRequest, err)
@@ -330,7 +332,9 @@ func (s *Server) postName(r *http.Request, req struct{ Name string `json:"name"`
 
 // postType corrects the type of a device, which is a guess if Orrery did not
 // pair it.
-func (s *Server) postType(r *http.Request, req struct{ Type string `json:"type"` }) (any, error) {
+func (s *Server) postType(r *http.Request, req struct {
+	Type string `json:"type"`
+}) (any, error) {
 	if _, err := roleOf(req.Type); err != nil {
 		return nil, fail(http.StatusBadRequest, err)
 	}
@@ -342,7 +346,9 @@ func (s *Server) postType(r *http.Request, req struct{ Type string `json:"type"`
 	})
 }
 
-func (s *Server) postRole(r *http.Request, req struct{ Role string `json:"role"` }) (any, error) {
+func (s *Server) postRole(r *http.Request, req struct {
+	Role string `json:"role"`
+}) (any, error) {
 	perm, err := engine.RolePerm(req.Role)
 	if err != nil {
 		return nil, fail(http.StatusBadRequest, err)
@@ -353,7 +359,9 @@ func (s *Server) postRole(r *http.Request, req struct{ Role string `json:"role"`
 }
 
 // postScreen sets what a device shows from the next time it connects.
-func (s *Server) postScreen(r *http.Request, req struct{ Screen engine.Screen `json:"screen"` }) (any, error) {
+func (s *Server) postScreen(r *http.Request, req struct {
+	Screen engine.Screen `json:"screen"`
+}) (any, error) {
 	return req, s.changeClient(r, func(ctx context.Context, admin *engine.Admin, c engine.Client) error {
 		return admin.SetScreen(ctx, c.UUID, req.Screen)
 	})
@@ -465,7 +473,9 @@ func (s *Server) reach(ctx context.Context, device state.Device, progress func(s
 
 // postConnect starts connecting to the device at an address and returns the run
 // to follow. Add-ons then use that address. Without one it tries the saved one.
-func (s *Server) postConnect(r *http.Request, req struct{ Address string `json:"address"` }) (any, error) {
+func (s *Server) postConnect(r *http.Request, req struct {
+	Address string `json:"address"`
+}) (any, error) {
 	st := s.state()
 	d := findDevice(&st, r.PathValue("id"))
 	if d == nil {

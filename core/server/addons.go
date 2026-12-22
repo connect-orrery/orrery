@@ -451,4 +451,3 @@ func (s *Server) editDevice(id string, change func(*state.State, *state.Device) 
 		return change(st, d)
 	})
 }
-

@@ -92,7 +92,9 @@ func (s *Server) setControl(on bool) error {
 	return err
 }
 
-func (s *Server) postControl(_ *http.Request, req struct{ On bool `json:"on"` }) (any, error) {
+func (s *Server) postControl(_ *http.Request, req struct {
+	On bool `json:"on"`
+}) (any, error) {
 	return done, fail(http.StatusConflict, s.setControl(req.On))
 }
 

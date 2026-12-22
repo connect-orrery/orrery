@@ -229,7 +229,9 @@ func (s *Server) fromPhone(do func(*PhoneUpdates, *http.Request) (any, error)) h
 
 // postPhoneUpdates allows updates from a phone or forbids them. Windows asks
 // for permission, so its outcome is part of the status.
-func (s *Server) postPhoneUpdates(r *http.Request, req struct{ On bool `json:"on"` }) (any, error) {
+func (s *Server) postPhoneUpdates(r *http.Request, req struct {
+	On bool `json:"on"`
+}) (any, error) {
 	phone := s.Updates.Phone
 	if phone == nil {
 		return nil, fail(http.StatusNotFound, errNotFromPhone)

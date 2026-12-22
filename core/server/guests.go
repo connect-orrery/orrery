@@ -81,7 +81,9 @@ func (s *Server) endGuests(ctx context.Context, now time.Time) error {
 
 // postUntil sets when a device's access ends, or lets it stay without a time. It
 // lets a blocked device in again.
-func (s *Server) postUntil(r *http.Request, req struct{ Until *time.Time `json:"until"` }) (any, error) {
+func (s *Server) postUntil(r *http.Request, req struct {
+	Until *time.Time `json:"until"`
+}) (any, error) {
 	now := time.Now()
 	if req.Until != nil && (!req.Until.After(now) || req.Until.After(now.Add(maxGuest))) {
 		return nil, fail(http.StatusBadRequest, errUntil)
