@@ -360,7 +360,7 @@ func TestReplaceEngine(t *testing.T) {
 	serveInstaller(t)
 	dir := filepath.Join(t.TempDir(), "Sunshine")
 	conf := engine.Config{Path: filepath.Join(dir, "config", "sunshine.conf")}
-	m := &fakeMachine{t: t, elevated: true, other: dir, path: `C:\Windows\;` + dir + ";" + dir + `\tools;C:\Tools\`}
+	m := &fakeMachine{t: t, elevated: true, other: dir, path: `C:\Windows\;` + dir + ";" + filepath.Join(dir, "tools") + `;C:\Tools\`}
 	statePath := filepath.Join(t.TempDir(), "state.json")
 	observe := func(context.Context) (Host, error) {
 		st, err := state.Load(statePath)
