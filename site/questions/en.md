@@ -132,3 +132,9 @@ In Windows, open **Settings > Apps** and remove Orrery. This also undoes its cha
 If an add-on turned off apps on your TV, turn them back on in Orrery first.
 
 If you go on using Vibepollo without Orrery, its settings page needs a new login. Open PowerShell as an administrator, run **& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD** with a name and a password of your choice, and restart the PC.
+
+### A blue window from Windows stops OrrerySetup. Is it safe?
+
+Windows shows this window for programs that few people have downloaded so far. Orrery is one of them, and it isn't signed with a paid certificate. Choose **More info**, then **Run anyway**. If your browser holds the download back before that, tell it to keep the file.
+
+Do this only with a file from this website or from Orrery's page on GitHub. GitHub builds it from the public source code, and [you can check that your copy is genuine](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#verify-a-download).

@@ -47,6 +47,7 @@
   "Choose where you'll use it": "选择在哪儿用",
   "Just at home, or on the road as well. You can change your mind later.": "只在家里用，还是出门也用。以后随时能改。",
   "Install the Moonlight app on it, and type in the 4 digits it shows.": "在设备上装好 Moonlight，把它显示的 4 位数字填进来。",
+  "If a blue window from Windows stops OrrerySetup, choose “More info”, then “Run anyway”. Windows doesn't know Orrery yet.": "如果 Windows 弹出蓝色窗口拦住 OrrerySetup，点“更多信息”，再点“仍要运行”。Windows 只是还不认识 Orrery。",
   "Built on": "基于",
   "Issues": "问题反馈",
   "Remote work": "远程办公",

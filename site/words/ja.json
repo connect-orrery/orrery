@@ -47,6 +47,7 @@
   "Choose where you'll use it": "使う場所を選ぶ",
   "Just at home, or on the road as well. You can change your mind later.": "家だけで使うか、外でも使うか。あとから変えられます。",
   "Install the Moonlight app on it, and type in the 4 digits it shows.": "デバイスに Moonlight を入れて、表示された 4 桁の数字を入力します。",
+  "If a blue window from Windows stops OrrerySetup, choose “More info”, then “Run anyway”. Windows doesn't know Orrery yet.": "Windows の青い画面で OrrerySetup が止まったら、「詳細情報」、「実行」の順に選んでください。Windows がまだ Orrery を知らないだけです。",
   "Built on": "使用しているソフトウェア：",
   "Issues": "Issues",
   "Stream your PC to your TV, tablet and phone": "PC をテレビ、タブレット、スマホにストリーミング",

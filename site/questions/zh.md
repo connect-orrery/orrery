@@ -132,3 +132,9 @@ Orrery 会保留它，已配对的设备也都还在，可以照常连接。只�
 如果 Add-on 停用过电视上的应用，请先在 Orrery 里恢复它们。
 
 如果不用 Orrery、只继续用 Vibepollo，它的设置页需要重新设一个登录名和密码。以管理员身份打开 PowerShell，把 **& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD** 里的 NAME 和 PASSWORD 换成你想要的名字和密码再运行，然后重启电脑。
+
+### Windows 弹出蓝色窗口拦住了 OrrerySetup，安全吗？
+
+下载的人还不多的程序，Windows 都会这样拦一下。Orrery 就是其中之一，它也没有用付费证书签名。点**更多信息**，再点**仍要运行**。如果浏览器先拦住了下载，选择保留这个文件。
+
+只有从本网站或 Orrery 的 GitHub 页面下载的文件才这样做。文件由 GitHub 用公开的源代码生成，[你可以自己验证它是不是正版](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#verify-a-download)。

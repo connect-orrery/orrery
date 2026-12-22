@@ -132,3 +132,9 @@ Windows の**設定 > アプリ**を開き、Orrery を削除します。スト�
 アドオンがテレビでアプリをオフにしている場合は、先に Orrery でオンに戻してください。
 
 Orrery なしで Vibepollo を使い続ける場合は、設定ページのログイン情報を新しくする必要があります。PowerShell を管理者として開き、**& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD** の NAME と PASSWORD を好きな名前とパスワードに置き換えて実行し、PC を再起動してください。
+
+### Windows の青い画面で OrrerySetup が止まります。安全ですか？
+
+この画面は、まだダウンロードした人が少ないプログラムに表示されます。Orrery もその一つで、有料の証明書による署名はありません。**詳細情報**、**実行** の順に選んでください。その前にブラウザーがダウンロードを止めた場合は、ファイルを残すように選んでください。
+
+このサイトか GitHub の Orrery のページから入手したファイルだけにしてください。GitHub が公開ソースコードからビルドしていて、[手元のファイルが本物かどうかを確認できます](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#verify-a-download)。

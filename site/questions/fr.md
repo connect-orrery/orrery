@@ -132,3 +132,9 @@ Dans Windows, ouvrez **Paramètres > Applications** et supprimez Orrery. Ses mod
 Si un module a désactivé des applications sur votre télé, réactivez-les d’abord dans Orrery.
 
 Si vous continuez à utiliser Vibepollo sans Orrery, sa page de réglages a besoin d’un nouvel identifiant. Ouvrez PowerShell en tant qu’administrateur, exécutez **& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD** avec le nom et le mot de passe de votre choix, puis redémarrez le PC.
+
+### Une fenêtre bleue de Windows bloque OrrerySetup. Est-ce sûr ?
+
+Windows affiche cette fenêtre pour les programmes que peu de gens ont téléchargés jusqu’ici. Orrery en fait partie, et il n’est pas signé avec un certificat payant. Choisissez **Informations complémentaires**, puis **Exécuter quand même**. Si votre navigateur retient déjà le téléchargement, dites-lui de conserver le fichier.
+
+Ne le faites qu’avec un fichier venant de ce site ou de la page d’Orrery sur GitHub. GitHub le compile à partir du code source public, et [vous pouvez vérifier que votre copie est authentique](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#verify-a-download).

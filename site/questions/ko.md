@@ -132,3 +132,9 @@ Windows에서 **설정 > 앱**을 열고 Orrery를 제거하세요. 스트리밍
 애드온이 TV에서 앱을 껐다면 먼저 Orrery에서 다시 켜 주세요.
 
 Orrery 없이 Vibepollo를 계속 쓰려면 설정 페이지의 로그인을 새로 만들어야 합니다. PowerShell을 관리자 권한으로 열고 **& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD**에서 NAME과 PASSWORD를 원하는 이름과 비밀번호로 바꿔 실행한 다음 PC를 다시 시작하세요.
+
+### Windows의 파란 창이 OrrerySetup을 막습니다. 안전한가요?
+
+아직 내려받은 사람이 적은 프로그램이면 Windows가 이 창을 띄웁니다. Orrery도 그중 하나이고, 유료 인증서로 서명되어 있지 않습니다. **추가 정보**, **실행**을 차례로 선택하세요. 그 전에 브라우저가 다운로드를 막으면 파일을 유지하도록 선택하세요.
+
+이 웹사이트나 GitHub의 Orrery 페이지에서 받은 파일일 때만 그렇게 하세요. GitHub가 공개된 소스 코드로 빌드하며, [받은 파일이 진짜인지 확인할 수 있습니다](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#verify-a-download).

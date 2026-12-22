@@ -132,3 +132,9 @@ Hat ein Add-on Apps auf deinem Fernseher abgeschaltet, schalte sie vorher vom al
 Hat ein Add-on Apps auf deinem Fernseher abgeschaltet, schalte sie vorher in Orrery wieder ein.
 
 Nutzt du Vibepollo ohne Orrery weiter, braucht seine Einstellungsseite neue Zugangsdaten. Öffne PowerShell als Administrator, führe **& "C:\Program Files\Apollo\sunshine.exe" --creds NAME PASSWORD** mit einem Namen und einem Passwort deiner Wahl aus und starte den PC neu.
+
+### Ein blaues Fenster von Windows hält OrrerySetup auf. Ist es sicher?
+
+Dieses Fenster zeigt Windows bei Programmen, die bisher wenige heruntergeladen haben. Orrery gehört dazu und ist nicht mit einem bezahlten Zertifikat signiert. Wähle **Weitere Informationen** und dann **Trotzdem ausführen**. Hält schon dein Browser den Download zurück, sag ihm, dass er die Datei behalten soll.
+
+Tu das nur mit einer Datei von dieser Website oder von Orrerys Seite auf GitHub. GitHub baut sie aus dem öffentlichen Quellcode, und [du kannst prüfen, ob deine Kopie echt ist](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#verify-a-download).
