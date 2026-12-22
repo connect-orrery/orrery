@@ -24,8 +24,9 @@ DisableReadyPage=yes
 DisableFinishedPage=yes
 ShowLanguageDialog=no
 PrivilegesRequired=admin
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+; The streaming engine and its drivers do not run on ARM.
+ArchitecturesAllowed=x64os
+ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0.19041
 SetupIconFile=orrery.ico
 UninstallDisplayName=Orrery

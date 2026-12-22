@@ -134,7 +134,7 @@ Solo abres Orrery. Se encarga de instalar lo demás, te avisa cuando hay actuali
 
 ## Instalación
 
-Requisitos: Windows 10 u 11 (64 bits) y una tarjeta gráfica con codificador de vídeo por hardware. Por ahora solo funciona en Windows; más adelante podrían llegar otros sistemas.
+Requisitos: Windows 10 u 11 en un procesador Intel o AMD de 64 bits y una tarjeta gráfica con codificador de vídeo por hardware. Por ahora solo funciona en Windows; más adelante podrían llegar otros sistemas.
 
 1. Descarga `OrrerySetup.exe` (6 MB) de la [última versión](https://github.com/connect-orrery/orrery/releases/latest) y ejecútalo. Si aparece SmartScreen, elige **Más información** y luego **Ejecutar de todas formas**.
 2. Sigue la configuración. Instala el motor de transmisión y, si quieres acceso remoto, Tailscale.

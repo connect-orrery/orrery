@@ -245,6 +245,8 @@ let status = null, devices = null, deviceError = "", addons = { addons: [], wait
 let links = {}, codes = {}, hostAddress = "";
 // missed counts the tries in a row that did not reach the service.
 let missed = 0;
+// steady is whether one miss means that the PC is out of reach.
+let steady = false;
 // work holds the last run of each connection check and add-on command.
 const work = new Map();
 
@@ -254,9 +256,11 @@ async function load() {
     status = await get("/v1/status");
     offline = false;
     missed = 0;
+    steady = true;
   } catch (e) {
-    // Orrery may have just started, and its service with it.
-    offline = !!status || ++missed > 5 || e.name === "TimeoutError";
+    // Orrery may have just started, and its service with it. A phone that was
+    // just unlocked needs a moment for its connection, too.
+    offline = offline || steady || ++missed > 5 || e.name === "TimeoutError";
     if (!offline) setTimeout(load, 1000);
   }
   if (status && !offline) {
@@ -2013,5 +2017,13 @@ if (!onHost && navigator.serviceWorker) navigator.serviceWorker.register("/worke
 const updated = onHost ? null : sessionStorage.getItem("orrery-updated");
 if (updated) sessionStorage.removeItem("orrery-updated");
 load().then(() => { if (updated) tell(t("Orrery is up to date"), versionText(updated), t("Your devices and settings are as they were.")); if (showAddress && !offline) openSheet(t("This PC’s address for Moonlight"), addressPage); });
-setInterval(load, 5000);
-setInterval(() => { if (place.page === "status" && !sheet) loadStatusPage(); }, 30000);
+// A page that nobody sees asks for nothing, and catches up once it is seen.
+const seen = () => onHost || !document.hidden;
+setInterval(() => { if (seen()) load(); }, 5000);
+setInterval(() => { if (seen() && place.page === "status" && !sheet) loadStatusPage(); }, 30000);
+document.addEventListener("visibilitychange", () => {
+  if (onHost || document.hidden) return;
+  steady = false;
+  missed = 0;
+  load();
+});

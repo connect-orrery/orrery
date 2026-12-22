@@ -117,7 +117,10 @@ jobs:
       TAG: v${{ needs.fix.outputs.version }}
       COMMIT: ${{ needs.fix.outputs.commit }}
     steps:
-      - run: gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT"
+      # The tag is there already if an earlier run ended before the release.
+      - run: |
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent ||
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT"
       - run: gh workflow run release.yml --ref "$TAG"
       - run: gh workflow run ci.yml --ref maintenance
       - run: gh workflow run pull-request.yml --ref maintenance

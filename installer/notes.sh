@@ -31,7 +31,7 @@ $changes
 
 | Your device | What you need |
 | --- | --- |
-| **Windows 10 or 11 PC**, 64-bit | **[OrrerySetup.exe]($repository/releases/download/v$version/OrrerySetup.exe)**. Run it and follow the steps. |
+| **Windows 10 or 11 PC** with a 64-bit Intel or AMD processor | **[OrrerySetup.exe]($repository/releases/download/v$version/OrrerySetup.exe)**. Run it and follow the steps. |
 | **TV, tablet, phone or laptop** that shows the PC | Nothing from this page. Orrery tells you which free app to install on it. |
 | **Mac or Linux computer** | It can show your Windows PC, but Orrery itself does not run on it yet. |
 

@@ -113,7 +113,7 @@ Nada. O Orrery é de código aberto, sob a licença Apache 2.0. O Moonlight e o 
 
 ### De qual PC eu preciso?
 
-Windows 10 ou 11 de 64 bits e uma placa de vídeo com codificador de vídeo, que quase todas as dos últimos dez anos têm. A edição Home do Windows serve. Uma RTX 3060 basta para 4K a 120 quadros por segundo, e uma GTX 1060 para 4K a 60.
+Windows 10 ou 11 em um processador Intel ou AMD de 64 bits e uma placa de vídeo com codificador de vídeo, que quase todas as dos últimos dez anos têm. A edição Home do Windows serve. Uma RTX 3060 basta para 4K a 120 quadros por segundo, e uma GTX 1060 para 4K a 60. Um PC com processador ARM, como um Snapdragon, ainda não consegue transmitir.
 
 ### Já uso Sunshine, Apollo ou Vibepollo. O que acontece com ele?
 

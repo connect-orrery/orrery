@@ -113,7 +113,7 @@ Nichts. Orrery ist Open Source unter der Apache License 2.0. Auch Moonlight und 
 
 ### Welchen PC brauche ich?
 
-Windows 10 oder 11 mit 64 Bit und eine Grafikkarte mit Video-Encoder, den fast alle Karten der letzten zehn Jahre haben. Auch die Home-Edition von Windows reicht. Eine RTX 3060 genügt für 4K mit 120 Bildern pro Sekunde, eine GTX 1060 für 4K mit 60.
+Windows 10 oder 11 auf einem 64-Bit-Prozessor von Intel oder AMD und eine Grafikkarte mit Video-Encoder, den fast alle Karten der letzten zehn Jahre haben. Auch die Home-Edition von Windows reicht. Eine RTX 3060 genügt für 4K mit 120 Bildern pro Sekunde, eine GTX 1060 für 4K mit 60. Ein PC mit ARM-Prozessor, etwa einem Snapdragon, kann noch nicht streamen.
 
 ### Ich nutze schon Sunshine, Apollo oder Vibepollo. Was passiert damit?
 

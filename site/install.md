@@ -18,13 +18,15 @@ The commands are for PowerShell and need no administrator rights.
 ## 1. Check the PC
 
 ```powershell
-Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture
-Get-CimInstance Win32_VideoController | Select-Object Name
+(Get-CimInstance Win32_OperatingSystem).Caption + ' ' + [Environment]::OSVersion.Version
+(Get-CimInstance Win32_Processor).Name
+(Get-CimInstance Win32_VideoController).Name
 Test-Path "$env:ProgramFiles\Orrery\orrery.exe"
 ```
 
-- Orrery runs on 64-bit Windows 10 (version 10.0.19041 or newer) or Windows 11. On
-  any other system, stop here: only Windows is supported for now.
+- Orrery runs on 64-bit Windows 10 (version 10.0.19041 or newer) or Windows 11, with
+  an Intel or AMD processor. On any other system, and on a PC with an ARM processor,
+  stop here: they are not supported for now.
 - The graphics card needs a hardware video encoder, which nearly all cards of the
   last ten years have.
 - If the last line says `True`, Orrery is already installed. Go on with step 4.
@@ -90,13 +92,14 @@ owner approves each change in Orrery. If they want this, add Orrery as an MCP se
 that runs `orrery.exe` with the argument `mcp`:
 
 ```powershell
-claude mcp add orrery -- "$env:ProgramFiles\Orrery\orrery.exe" mcp
+claude mcp add --scope user orrery -- "$env:ProgramFiles\Orrery\orrery.exe" mcp
 codex mcp add orrery -- "$env:ProgramFiles\Orrery\orrery.exe" mcp
 ```
 
 Run only the line for the AI that you are. Others have a settings file for MCP
-servers. You can also do without MCP: `orrery.exe addon list` shows the add-ons, and
-`orrery.exe help` shows every command.
+servers. You see the new tools once the owner starts you again. You can also do
+without MCP: `orrery.exe addon list` shows the add-ons, and `orrery.exe help` shows
+every command.
 
 ## If something goes wrong
 

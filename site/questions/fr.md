@@ -113,7 +113,7 @@ Rien. Orrery est open source, sous licence Apache 2.0. Moonlight et Vibepollo so
 
 ### De quel PC ai-je besoin ?
 
-Windows 10 ou 11 en 64 bits, et une carte graphique dotée d’un encodeur vidéo, ce qu’ont presque toutes les cartes des dix dernières années. L’édition Famille de Windows convient. Une RTX 3060 suffit pour la 4K à 120 images par seconde, et une GTX 1060 pour la 4K à 60.
+Windows 10 ou 11 sur un processeur Intel ou AMD 64 bits, et une carte graphique dotée d’un encodeur vidéo, ce qu’ont presque toutes les cartes des dix dernières années. L’édition Famille de Windows convient. Une RTX 3060 suffit pour la 4K à 120 images par seconde, et une GTX 1060 pour la 4K à 60. Un PC à processeur ARM, comme un Snapdragon, ne peut pas encore diffuser.
 
 ### J’utilise déjà Sunshine, Apollo ou Vibepollo. Que devient-il ?
 
