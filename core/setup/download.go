@@ -156,7 +156,7 @@ var errNoEngine = errors.New("no streaming engine was found on this PC. Run Orre
 
 const maxInstallerSize = 512 << 20
 
-var downloadClient = &http.Client{Timeout: 15 * time.Minute}
+var downloadClient = update.NewClient(15 * time.Minute)
 
 // download fetches r into a new file in dir and returns its path. The file is
 // removed again unless its SHA-256 matches r.SHA256. Trouble with the network is

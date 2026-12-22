@@ -112,6 +112,8 @@ addresses and paths are left out: only values from a fixed list are filled in.
   version reaches everyone a week after its release. The list has a key of its
   own and can only name installers of Vibepollo's releases. The test does not
   look for malicious code.
+- Downloads go through the proxy that Windows is set to, if there is one. The same
+  checks apply to what comes out of it.
 - Tailscale is installed with winget, at the owner's request.
 - Releases are built by GitHub Actions from the tagged source, with build
   provenance.

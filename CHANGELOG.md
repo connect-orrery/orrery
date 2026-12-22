@@ -49,6 +49,7 @@ Many smaller things are better too.
 
 ### Installing and repairing
 
+- Orrery reaches GitHub through the proxy that Windows is set to, as your browser does. Until now, setup and updates stopped with "GitHub could not be reached" on a PC that needs one.
 - When something goes wrong during the installation, Orrery says why in your language and what to do. Until now most of it was in English and hard to understand.
 - If you install the streaming engine again, Orrery notices that it can't sign in to it any more. **Repair** under **Status** sets it up again. Until now you only saw an error in English.
 - After an update of the streaming engine, Orrery checks that it runs again.

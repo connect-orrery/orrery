@@ -51,7 +51,7 @@ func OfficialEngines() (s EngineSource, ok bool) {
 	if err != nil || len(key) != ed25519.PublicKeySize {
 		return EngineSource{}, false
 	}
-	return EngineSource{URL: engineListURL, Key: key, Client: &http.Client{Timeout: time.Minute}}, true
+	return EngineSource{URL: engineListURL, Key: key, Client: update.NewClient(time.Minute)}, true
 }
 
 // TestedEngine is an engine version that passed Orrery's tests.

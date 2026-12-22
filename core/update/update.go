@@ -103,7 +103,7 @@ func Official() (s Source, ok bool) {
 		}
 		s.Keys = append(s.Keys, key)
 	}
-	s.URL, s.Client = releases, &http.Client{Timeout: 10 * time.Minute}
+	s.URL, s.Client = releases, NewClient(10*time.Minute)
 	return s, len(s.Keys) > 0
 }
 
