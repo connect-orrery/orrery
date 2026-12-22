@@ -20,10 +20,9 @@ type StreamDiagnosis struct {
 // from it.
 const enoughSeconds = 25
 
-// pickStream returns the stream to look at for a device with one of names:
-// the one it is in, or the last one that was long enough.
-func pickStream(active, finished []engine.Stream, names []string) (s engine.Stream, live, ok bool) {
-	its := func(s engine.Stream) bool { return slices.Contains(names, s.Device) }
+// pickStream returns the stream to look at for the device whose streams its
+// tells apart: the one it is in, or the last one that was long enough.
+func pickStream(active, finished []engine.Stream, its func(engine.Stream) bool) (s engine.Stream, live, ok bool) {
 	if i := slices.IndexFunc(active, its); i >= 0 {
 		return active[i], true, true
 	}
@@ -35,6 +34,8 @@ func pickStream(active, finished []engine.Stream, names []string) (s engine.Stre
 	}
 	return engine.Stream{}, false, false
 }
+
+func startOf(s engine.Stream) time.Time { return time.UnixMilli(int64(1000 * s.Start)).UTC() }
 
 func (s *Server) getDiagnosis(w http.ResponseWriter, r *http.Request) {
 	ctx, id := r.Context(), r.PathValue("id")
@@ -65,7 +66,17 @@ func (s *Server) getDiagnosis(w http.ResponseWriter, r *http.Request) {
 	}
 	out := StreamDiagnosis{Diagnosis: doctor.Diagnosis{Checks: []doctor.Check{}}}
 	// The engine knows a stream only by the name the device had then.
-	stream, live, ok := pickStream(active, finished, append(s.Sessions.names(id), devices[i].Name))
+	names := append(s.Sessions.names(id), devices[i].Name)
+	stream, live, ok := pickStream(active, finished, func(x engine.Stream) bool {
+		at := startOf(x)
+		if x.Start == 0 { // the engine leaves it out while a stream runs
+			at = time.Now()
+		}
+		if client := s.Sessions.clientAt(x.Device, at); client != "" {
+			return client == id
+		}
+		return slices.Contains(names, x.Device)
+	})
 	if ok {
 		in := doctor.StreamInput{Type: devices[i].Type}
 		if in.Stream, err = admin.Stream(ctx, stream.UUID); err != nil {
@@ -73,7 +84,7 @@ func (s *Server) getDiagnosis(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		in.Link, _, _ = admin.Link(ctx)
-		start := time.UnixMilli(int64(1000 * in.Stream.Start)).UTC()
+		start := startOf(in.Stream)
 		in.Route = s.Sessions.routeAt(id, start)
 		if live && s.Route != nil {
 			if route, ok := s.Route(ctx); ok {

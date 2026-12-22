@@ -412,7 +412,10 @@ func TestScreen(t *testing.T) {
 
 func TestPickStream(t *testing.T) {
 	finished := []engine.Stream{{UUID: "short", Device: "Den", Seconds: 4}, {UUID: "other", Device: "Phone", Seconds: 90}, {UUID: "long", Device: "Old name", Seconds: 90}}
-	names := []string{"Old name", "Den"}
+	named := func(names ...string) func(engine.Stream) bool {
+		return func(s engine.Stream) bool { return slices.Contains(names, s.Device) }
+	}
+	names := named("Old name", "Den")
 	if s, live, ok := pickStream(nil, finished, names); !ok || live || s.UUID != "long" {
 		t.Errorf("finished: %+v", s)
 	}
@@ -422,8 +425,51 @@ func TestPickStream(t *testing.T) {
 	if s, _, ok := pickStream(nil, finished[:1], names); !ok || s.UUID != "short" {
 		t.Errorf("only a short one: %+v", s)
 	}
-	if _, _, ok := pickStream(nil, finished, []string{"New"}); ok {
+	if _, _, ok := pickStream(nil, finished, named("New")); ok {
 		t.Error("found a stream of another device")
+	}
+}
+
+// TestDiagnosisOfAnotherDevice looks at a phone whose name a new one took over,
+// while the new one streams.
+func TestDiagnosisOfAnotherDevice(t *testing.T) {
+	s, e := newDeviceServer(t)
+	e.clients[0]["name"], e.stream = "Old phone", "Phone"
+	for i, client := range []string{"u-tv", "u-phone"} {
+		s.Sessions.Record(Event{Time: time.Now().Add(time.Duration(i-2) * time.Hour), Type: "session.start", Env: map[string]string{"APOLLO_CLIENT_UUID": client, "APOLLO_CLIENT_NAME": "Phone"}})
+		if i == 0 {
+			s.Sessions.leave(client, time.Now().Add(-90*time.Minute))
+		}
+	}
+	for client, streams := range map[string]bool{"u-tv": false, "u-phone": true} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", "/v1/devices/"+client+"/diagnosis", nil)
+		r.SetPathValue("id", client)
+		s.getDiagnosis(w, r)
+		var d StreamDiagnosis
+		if err := json.Unmarshal(w.Body.Bytes(), &d); err != nil || w.Code != http.StatusOK {
+			t.Fatalf("%s: %d %s", client, w.Code, w.Body)
+		}
+		if (d.Session != nil) != streams {
+			t.Errorf("%s: found %+v, want a stream: %v", client, d.Session, streams)
+		}
+	}
+}
+
+// TestClientAt tells two devices apart that had the same name one after the
+// other.
+func TestClientAt(t *testing.T) {
+	s := OpenSessions(filepath.Join(t.TempDir(), "sessions.json"))
+	at := time.Date(2026, 1, 1, 20, 0, 0, 0, time.UTC)
+	for i, client := range []string{"old", "new"} {
+		env := map[string]string{"APOLLO_CLIENT_UUID": client, "APOLLO_CLIENT_NAME": "Phone"}
+		s.Record(Event{Time: at.Add(time.Duration(i) * time.Hour), Type: "session.start", Env: env})
+		s.Record(Event{Time: at.Add(time.Duration(i)*time.Hour + 10*time.Minute), Type: "session.end", Env: env})
+	}
+	for after, want := range map[time.Duration]string{2 * time.Second: "old", time.Hour + 2*time.Second: "new", 30 * time.Minute: ""} {
+		if got := s.clientAt("Phone", at.Add(after)); got != want {
+			t.Errorf("%v after the start it was %q, want %q", after, got, want)
+		}
 	}
 }
 

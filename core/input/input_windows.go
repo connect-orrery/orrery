@@ -51,6 +51,16 @@ const (
 // buttons holds the flags that press and let go of each mouse button.
 var buttons = map[string][2]uint32{"left": {0x0002, 0x0004}, "right": {0x0008, 0x0010}}
 
+// physical names the button that does what button should do. Windows swaps the
+// two if the owner chose that for the left hand, and does so here too.
+func physical(button string) string {
+	const swapped = 23 // SM_SWAPBUTTON
+	if on, _, _ := user32.NewProc("GetSystemMetrics").Call(swapped); on == 0 {
+		return button
+	}
+	return map[string]string{"left": "right", "right": "left"}[button]
+}
+
 // PC is this PC's mouse and keyboard. One goroutine may use it at a time.
 type PC struct {
 	x, y, side, wheel float64
@@ -103,12 +113,13 @@ func (p *PC) do(e Event) error {
 			return mouse(0, 0, uint32(n), mouseWheel)
 		}
 	case e.Button != "":
-		flags, ok := buttons[e.Button]
-		if !ok || p.held[e.Button] == e.Down {
+		button := physical(e.Button)
+		flags, ok := buttons[button]
+		if !ok || p.held[button] == e.Down {
 			return nil
 		}
 		if !e.Down {
-			delete(p.held, e.Button)
+			delete(p.held, button)
 			return mouse(0, 0, 0, flags[1])
 		}
 		if err := mouse(0, 0, 0, flags[0]); err != nil {
@@ -117,7 +128,7 @@ func (p *PC) do(e Event) error {
 		if p.held == nil {
 			p.held = map[string]bool{}
 		}
-		p.held[e.Button] = true
+		p.held[button] = true
 	case e.Key != "":
 		return press(Keys[e.Key])
 	case e.Text != "":

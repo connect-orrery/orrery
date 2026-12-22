@@ -211,18 +211,35 @@ func (s *Sessions) noteRoute(now time.Time, find func() (tailnet.Route, bool)) {
 	}
 }
 
+// during reports whether x lasted at a time.
+func (x *Session) during(at time.Time) bool {
+	const slack = 30 * time.Second // the engine starts counting a little later
+	return !at.Before(x.Start.Add(-slack)) && (x.End == nil || !at.After(x.End.Add(slack)))
+}
+
 // routeAt returns the route client had at a time, if it is known.
 func (s *Sessions) routeAt(client string, at time.Time) *tailnet.Route {
-	const slack = 30 * time.Second // the engine starts counting a little later
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := len(s.list) - 1; i >= 0; i-- {
-		x := s.list[i]
-		if x.Client == client && !at.Before(x.Start.Add(-slack)) && (x.End == nil || !at.After(x.End.Add(slack))) {
+		if x := s.list[i]; x.Client == client && x.during(at) {
 			return x.Route
 		}
 	}
 	return nil
+}
+
+// clientAt returns the client that streamed under a name at a time, or "" if
+// that is not known. A device can take over the name another one had before.
+func (s *Sessions) clientAt(name string, at time.Time) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := len(s.list) - 1; i >= 0; i-- {
+		if x := s.list[i]; x.Name == name && x.during(at) {
+			return x.Client
+		}
+	}
+	return ""
 }
 
 // names returns every name a client had while it streamed.

@@ -1544,7 +1544,8 @@ const mouseButton = (which, text) => held(button(text, "quiet", "mouse " + which
 // keyButton repeats its key while it is held, like a keyboard.
 function keyButton([key, text, name]) {
   let timer = 0;
-  const again = wait => { timer = setTimeout(() => { controlSend({ key }); again(60); }, wait); };
+  // A key on a page that is gone or out of sight is no longer held.
+  const again = wait => { timer = setTimeout(() => { if (b.isConnected && !document.hidden) { controlSend({ key }); again(60); } }, wait); };
   const b = held(press("key", "key " + key, ev => { if (!ev.detail) controlSend({ key }); }, t(text)),
     () => { controlSend({ key }); if (repeating.includes(key)) again(400); }, () => clearTimeout(timer));
   if (name) b.setAttribute("aria-label", t(name));

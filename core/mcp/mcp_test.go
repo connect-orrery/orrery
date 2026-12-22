@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -82,8 +83,11 @@ func TestToolsCoverOnlyInstalledAddons(t *testing.T) {
 
 // The owner may allow an add-on while the AI is already connected.
 func TestToldAboutNewTools(t *testing.T) {
-	allowed := ""
+	allowed, running := "", false
 	s := &Server{Service: func(_ context.Context, _, path string, _, result any) error {
+		if !running {
+			return errors.New("Orrery is not running")
+		}
 		if path == "/v1/addons" {
 			return json.Unmarshal([]byte(strings.Replace(addonsJSON, `["tv/clean"]`, "["+allowed+"]", 1)), result)
 		}
@@ -97,7 +101,14 @@ func TestToldAboutNewTools(t *testing.T) {
 		return out.String()
 	}
 	const news = "notifications/tools/list_changed"
-	say("tools/list")
+	// An AI often starts before Orrery does.
+	if out := say("tools/list"); !strings.Contains(out, "orrery_overview") {
+		t.Errorf("without the service: %s", out)
+	}
+	if out := say("tools/call"); !strings.Contains(out, "is not running") || strings.Contains(out, news) {
+		t.Errorf("without the service: %s", out)
+	}
+	running = true
 	if out := say("tools/call"); strings.Contains(out, news) {
 		t.Errorf("nothing changed, but: %s", out)
 	}

@@ -125,9 +125,11 @@ func (s *Server) answer(ctx context.Context, req request) (any, *rpcError) {
 	case "ping":
 		return map[string]any{}, nil
 	case "tools/list":
+		// Without the service there are still the tools that every add-on needs.
+		// They say what is wrong, and the others follow once it runs.
 		tools, err := s.tools(ctx)
 		if err != nil {
-			return nil, &rpcError{-32603, err.Error()}
+			tools = ownTools()
 		}
 		s.listed = names(tools)
 		return map[string]any{"tools": tools}, nil
@@ -203,13 +205,20 @@ func object(properties map[string]any, required ...string) map[string]any {
 	return map[string]any{"type": "object", "properties": properties, "required": append([]string{}, required...), "additionalProperties": false}
 }
 
-func (s *Server) tools(ctx context.Context) ([]tool, error) {
-	readOnly := map[string]any{"readOnlyHint": true}
-	tools := []tool{
+var readOnly = map[string]any{"readOnlyHint": true}
+
+// ownTools are the tools that belong to no add-on.
+func ownTools() []tool {
+	return []tool{
 		{"orrery_overview", "Show the host's state, the add-ons and which have a guide, and the owner's devices with the add-ons installed for each.", object(map[string]any{}), readOnly},
 		{"read_guide", "Read an add-on's guide before using it.", object(map[string]any{"addon": text("The add-on's id.")}, "addon"), readOnly},
 		{"check_request", "Wait up to 25 seconds for a request to end and show where it stands.", object(map[string]any{"id": text("The request's id.")}, "id"), readOnly},
 	}
+}
+
+func (s *Server) tools(ctx context.Context) ([]tool, error) {
+	tools := ownTools()
+	own := len(tools)
 	addons, err := s.addons(ctx)
 	if err != nil {
 		return nil, err
@@ -242,7 +251,7 @@ func (s *Server) tools(ctx context.Context) ([]tool, error) {
 			tools = append(tools, t)
 		}
 	}
-	slices.SortStableFunc(tools[3:], func(a, b tool) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortStableFunc(tools[own:], func(a, b tool) int { return strings.Compare(a.Name, b.Name) })
 	return tools, nil
 }
 
