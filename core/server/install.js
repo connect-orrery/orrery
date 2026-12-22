@@ -94,8 +94,7 @@ function workingPage() {
   return [el("h1", "", t("Setting up")), el("p", "lead", t("This can take a few minutes.")),
     el("ol", "", ...parts.map(([ids, name], i) => {
       if (ids === "tailscale." && usage !== "anywhere") return null;
-      const li = el("li", i < now ? "done" : i === Math.max(now, 0) || (now < 1 && usage !== "anywhere" && i === 1) ? "now" : "", el("i", "", i < now ? "✓" : ""), el("span", "", t(name)));
-      return li;
+      return el("li", i < now ? "done" : i === Math.max(now, 0) || (now < 1 && usage !== "anywhere" && i === 1) ? "now" : "", el("i", "", i < now ? "✓" : ""), el("span", "", t(name)));
     }))];
 }
 
