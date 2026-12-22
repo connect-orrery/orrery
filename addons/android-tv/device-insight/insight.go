@@ -25,31 +25,32 @@ var Manifest []byte
 var Handlers = map[string]sdk.Handler{"report": report}
 
 // Report describes a TV. All text in it comes from the device and is
-// untrusted. Parts the device would not tell are listed in Missing.
+// untrusted. Parts the device would not tell are left out and listed in Missing,
+// so that an empty list means none.
 type Report struct {
-	Model          string   `json:"model"`
-	Manufacturer   string   `json:"manufacturer"`
-	AndroidVersion string   `json:"androidVersion"`
-	SecurityPatch  string   `json:"securityPatch"`
-	Build          string   `json:"build"`
-	Chip           string   `json:"chip"`
-	ABIs           []string `json:"abis"`
-	MemoryMB       Capacity `json:"memoryMB"`
-	StorageMB      Capacity `json:"storageMB"`
+	Model          string   `json:"model,omitzero"`
+	Manufacturer   string   `json:"manufacturer,omitzero"`
+	AndroidVersion string   `json:"androidVersion,omitzero"`
+	SecurityPatch  string   `json:"securityPatch,omitzero"`
+	Build          string   `json:"build,omitzero"`
+	Chip           string   `json:"chip,omitzero"`
+	ABIs           []string `json:"abis,omitzero"`
+	MemoryMB       Capacity `json:"memoryMB,omitzero"`
+	StorageMB      Capacity `json:"storageMB,omitzero"`
 	// Panel is the screen's own size. DisplayModes are the sizes menus are
 	// drawn in, which are often smaller; video still uses the whole panel.
-	Panel         string             `json:"panel,omitempty"`
-	DisplayModes  []string           `json:"displayModes"`
-	HDR           []string           `json:"hdr"`
-	HardwareVideo []string           `json:"hardwareVideo"`
-	Temperatures  map[string]float64 `json:"temperatures,omitempty"`
-	Launcher      string             `json:"launcher"`
-	Animations    map[string]string  `json:"animations"`
-	UserApps      []string           `json:"userApps"`
-	SystemApps    []string           `json:"systemApps"`
-	DisabledApps  []string           `json:"disabledApps"`
-	TopMemory     []ProcessMemory    `json:"topMemory"`
-	Missing       []string           `json:"missing,omitempty"`
+	Panel         string             `json:"panel,omitzero"`
+	DisplayModes  []string           `json:"displayModes,omitzero"`
+	HDR           []string           `json:"hdr,omitzero"`
+	HardwareVideo []string           `json:"hardwareVideo,omitzero"`
+	Temperatures  map[string]float64 `json:"temperatures,omitzero"`
+	Launcher      string             `json:"launcher,omitzero"`
+	Animations    map[string]string  `json:"animations,omitzero"`
+	UserApps      []string           `json:"userApps,omitzero"`
+	SystemApps    []string           `json:"systemApps,omitzero"`
+	DisabledApps  []string           `json:"disabledApps,omitzero"`
+	TopMemory     []ProcessMemory    `json:"topMemory,omitzero"`
+	Missing       []string           `json:"missing,omitzero"`
 }
 
 // Capacity is a total and the part of it that is free.
@@ -76,6 +77,7 @@ var sections = []section{
 	{"memory", "cat /proc/meminfo", parseMemory},
 	{"storage", "df -k /data", parseStorage},
 	{"display", "dumpsys display", parseDisplay},
+	{"HDR", "dumpsys display", parseHDR},
 	{"video decoders", "dumpsys media.player", parseDecoders},
 	{"temperatures", "dumpsys thermalservice", parseTemperatures},
 	{"launcher", "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME", parseLauncher},
@@ -185,14 +187,24 @@ func parseDisplay(r *Report, out string) bool {
 			r.DisplayModes = append(r.DisplayModes, mode)
 		}
 	}
-	for _, m := range hdrTypes.FindAllStringSubmatch(out, -1) {
+	return len(r.DisplayModes) > 0
+}
+
+// parseHDR lists what the screen can show. Older versions of Android do not say.
+func parseHDR(r *Report, out string) bool {
+	found := hdrTypes.FindAllStringSubmatch(out, -1)
+	if found == nil {
+		return false
+	}
+	r.HDR = []string{}
+	for _, m := range found {
 		for id := range strings.SplitSeq(m[1], ",") {
 			if name := hdrNames[strings.TrimSpace(id)]; name != "" && !slices.Contains(r.HDR, name) {
 				r.HDR = append(r.HDR, name)
 			}
 		}
 	}
-	return len(r.DisplayModes) > 0
+	return true
 }
 
 var (
@@ -243,7 +255,8 @@ func parseTemperatures(r *Report, out string) bool {
 
 func parseLauncher(r *Report, out string) bool {
 	lines := strings.Split(strings.TrimSpace(out), "\n")
-	if name, _, ok := strings.Cut(strings.TrimSpace(lines[len(lines)-1]), "/"); ok {
+	// Android itself answers when it would ask which home screen to use.
+	if name, _, ok := strings.Cut(strings.TrimSpace(lines[len(lines)-1]), "/"); ok && name != "android" {
 		r.Launcher = name
 	}
 	return r.Launcher != ""

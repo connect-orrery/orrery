@@ -2,6 +2,7 @@ package deviceinsight
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"reflect"
 	"strings"
@@ -55,6 +56,22 @@ func TestRead(t *testing.T) {
 	}
 	if !reflect.DeepEqual(r, want) {
 		t.Fatalf("got  %+v\nwant %+v", r, want)
+	}
+}
+
+// TestUnknownIsNotNone tells what a TV does not say apart from what it lacks.
+func TestUnknownIsNotNone(t *testing.T) {
+	for display, want := range map[string]string{
+		"mSupportedHdrTypes=[]\n": `{"hdr":[]}`,
+		"hdrCapabilities android.view.Display$HdrCapabilities@40f16308\n": `{}`,
+	} {
+		var r Report
+		if read := parseHDR(&r, display); read != (r.HDR != nil) {
+			t.Errorf("%q counts as read: %t", display, read)
+		}
+		if got, _ := json.Marshal(r); string(got) != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
 	}
 }
 
