@@ -26,8 +26,9 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 // sentence shows what the service says went wrong as a sentence. Not every
 // cause has a translation, so one that has none is named as a detail.
 function sentence(text) {
-  const s = cap(t(text)) + (/[.!?。！？]$/.test(t(text)) ? "" : ".");
-  return lang === "en" || words[text] ? s : t("Something went wrong. The details, in English:") + " " + s;
+  const known = lang === "en" || words[text], stop = known && /^(ja|zh)/.test(lang) ? "。" : ".";
+  const s = cap(t(text)) + (/[.!?。！？]$/.test(t(text)) ? "" : stop);
+  return known ? s : t("Something went wrong. The details, in English:") + " " + s;
 }
 
 /* Talking to the service */
@@ -51,7 +52,7 @@ async function fetchCall(method, path, body) {
     cache: "no-store",
     // A PC that is off does not refuse, it just never answers.
     signal: path === "/v1/status" ? AbortSignal.timeout(10000) : undefined,
-  });
+  }).catch(e => { throw e.name === "TimeoutError" ? e : new Error(say("Can't reach this PC")); });
   const text = await res.text();
   return { status: res.status, body: text ? JSON.parse(text) : null };
 }
@@ -255,6 +256,8 @@ async function load() {
   const before = JSON.stringify([status, devices, deviceError, addons, offline]);
   try {
     status = await get("/v1/status");
+    // A page that failed to load for lack of a connection tries again.
+    if (offline) settingsError = "";
     offline = false;
     missed = 0;
     steady = true;
@@ -318,6 +321,7 @@ addEventListener("popstate", ev => { place = ev.state || { page: "home" }; arriv
 // arrive draws the page the owner went to. If what they pressed is gone, its
 // heading gets the focus, so that a screen reader says where they are.
 function arrive() {
+  settingsError = "";
   draw();
   const heading = document.querySelector("#main h1");
   if (!heading || document.activeElement !== document.body) return;
@@ -591,6 +595,7 @@ function stopButton(d) {
   const b = button("Stop streaming", "quiet", "stop", async () => {
     b.disabled = true;
     await change(d, "disconnect");
+    b.disabled = false;
   });
   return b;
 }
@@ -768,6 +773,9 @@ let adding = { type: "tv", role: "monitor", away: false };
 
 function startAdding() {
   adding = { type: "tv", role: "monitor", away: false };
+  // This PC may have another address since the page was opened.
+  hostAddress = "";
+  load();
   go({ page: "add", step: 1 });
 }
 
@@ -1321,6 +1329,9 @@ async function loadSettings() {
   draw();
 }
 
+// failed is a page that could not load.
+const failed = title => [hero(title, sentence(settingsError), button("Try again", "quiet", "try again", () => { settingsError = ""; draw(); }))];
+
 async function save(changes) {
   const next = { ...saved, ...changes };
   settingsError = "";
@@ -1370,8 +1381,9 @@ const remoteTexts = {
 function settings() {
   if (offline) return home();
   if (!saved) {
-    if (!settingsError) setTimeout(loadSettings);
-    return [hero(t("Settings"), settingsError ? sentence(settingsError) : "")];
+    if (settingsError) return failed(t("Settings"));
+    setTimeout(loadSettings);
+    return [hero(t("Settings"), "")];
   }
   const remote = (status && status.remote) || { state: "starting" }, away = remote.state !== "off";
   const setAway = async on => {
@@ -1820,7 +1832,11 @@ function updateRow() {
 let software = null;
 
 async function loadSoftware() {
-  software = await get("/v1/software").catch(() => software || {});
+  try {
+    software = await get("/v1/software");
+  } catch (e) {
+    settingsError = e.message;
+  }
   draw();
 }
 
@@ -1836,9 +1852,12 @@ function updatesReady() {
 function softwarePage() {
   const back = press("back", "back", () => go({ page: "settings" }), "‹ " + t("Settings"));
   if (offline || !status) return [back, ...home()];
-  if (!saved) setTimeout(loadSettings);
-  if (!software) setTimeout(loadSoftware);
-  if (!saved || !software) return [back, hero(t("Versions and updates"), t("Checking…"))];
+  if (!saved || !software) {
+    if (settingsError) return [back, ...failed(t("Versions and updates"))];
+    if (!saved) setTimeout(loadSettings);
+    if (!software) setTimeout(loadSoftware);
+    return [back, hero(t("Versions and updates"), t("Checking…"))];
+  }
   return [back, hero(t("Versions and updates"), t("Orrery never installs anything without asking, or while a device is streaming.")),
     el("div", "card",
       status.update ? updateRow() : row("Orrery", versionText(saved.version), outside("releases", "Get the newest version")),
@@ -1996,7 +2015,7 @@ function pageSteps() {
   const open = {
     ready: () => el("div", "scan", qrCode("panel"), onHost ? el("p", "exact", remote.url) : link("panel")),
     starting: () => el("p", "sub", t("Getting a certificate. The first time can take a few minutes.")),
-    error: () => el("p", "fail", remote.error),
+    error: () => el("p", "fail", sentence(remote.error)),
   }[remote.state] || (() => el("p", "sub", t("The address appears here once the steps above are done.")));
   // Only this PC may open itself to the outside.
   const off = remote.state === "off";

@@ -14,6 +14,7 @@ Also better:
 
 - Orrery could forget what it knew about your devices, such as the day a guest's access ends. This happened when it asked the streaming engine for its devices at the wrong moment twice, hours apart.
 - When the PC doesn't answer, Orrery's page still opens on your phone and says what to do. Until now you only saw an error of your browser.
+- When your phone loses its connection for a moment, **Settings** and **Versions and updates** come back by themselves. Until now they could stay on an error until you closed the page, or say that the streaming engine is not on this PC.
 - Tailscale signs a PC out after about six months, and then nobody can reach it from outside. Orrery tells you a month before.
 - After an update of the streaming engine, Orrery checks that it runs again.
 - When a phone lost its connection right after it asked for something, such as locking the PC, Orrery could stop halfway. It now finishes what it began.
