@@ -357,6 +357,9 @@ func serveInstaller(t *testing.T) {
 // TestReplaceEngine puts Vibepollo into the folder of an engine that Orrery
 // cannot work with, which is where the paired devices are.
 func TestReplaceEngine(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("the engine's installer only runs on Windows")
+	}
 	serveInstaller(t)
 	dir := filepath.Join(t.TempDir(), "Sunshine")
 	conf := engine.Config{Path: filepath.Join(dir, "config", "sunshine.conf")}
