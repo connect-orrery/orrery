@@ -92,18 +92,8 @@ func (s *Server) setControl(on bool) error {
 	return err
 }
 
-func (s *Server) postControl(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		On bool `json:"on"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
-	if err := s.setControl(req.On); err != nil {
-		writeError(w, http.StatusConflict, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+func (s *Server) postControl(_ *http.Request, req struct{ On bool `json:"on"` }) (any, error) {
+	return done, fail(http.StatusConflict, s.setControl(req.On))
 }
 
 // getControl carries a phone's mouse and keyboard to this PC until either side

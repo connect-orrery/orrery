@@ -193,6 +193,8 @@ func (a *Addons) finish(run *Run, result json.RawMessage, err error) {
 	}
 }
 
+var errNoRun = errors.New("there is no such request")
+
 // decide approves or denies a waiting run. The device is looked up again, so
 // that a run never reaches one the owner has since removed or changed.
 func (a *Addons) decide(id string, approve bool, st state.State, reach reachFunc) (Run, error) {
@@ -201,7 +203,7 @@ func (a *Addons) decide(id string, approve bool, st state.State, reach reachFunc
 	a.expire()
 	i := slices.IndexFunc(a.runs, func(r *Run) bool { return r.ID == id })
 	if i < 0 {
-		return Run{}, errors.New("there is no such request")
+		return Run{}, errNoRun
 	}
 	run := a.runs[i]
 	if run.State != RunWaiting {
@@ -339,16 +341,16 @@ func pickDevice(st state.State, m addonhost.Manifest, key string) (state.Device,
 }
 
 func (s *Server) addonRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /v1/addons", s.getAddons)
+	mux.HandleFunc("GET /v1/addons", answer(s.getAddons))
 	mux.HandleFunc("POST /v1/addons/install", s.postInstall(true))
 	mux.HandleFunc("POST /v1/addons/uninstall", s.postInstall(false))
-	mux.HandleFunc("POST /v1/addons/runs", s.postRun)
-	mux.HandleFunc("GET /v1/addons/runs/{id}", s.getRun)
+	mux.HandleFunc("POST /v1/addons/runs", answerTo(s.postRun))
+	mux.HandleFunc("GET /v1/addons/runs/{id}", answer(s.getRun))
 	mux.HandleFunc("POST /v1/addons/runs/{id}/approve", s.postDecision(true))
 	mux.HandleFunc("POST /v1/addons/runs/{id}/deny", s.postDecision(false))
 }
 
-func (s *Server) getAddons(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) getAddons(*http.Request) (any, error) {
 	st := s.state()
 	type row struct {
 		addonhost.Manifest
@@ -358,74 +360,56 @@ func (s *Server) getAddons(w http.ResponseWriter, _ *http.Request) {
 	for _, a := range s.Addons.Installed {
 		rows = append(rows, row{a.Manifest, a.Guide})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	return map[string]any{
 		"addons": rows, "devices": append([]state.Device{}, st.Devices...), "waiting": s.Addons.waiting(),
 		"program": s.Addons.Program,
-	})
+	}, nil
 }
 
-func (s *Server) postRun(w http.ResponseWriter, r *http.Request) {
-	var req RunRequest
-	if !readJSON(w, r, &req) {
-		return
-	}
+func (s *Server) postRun(_ *http.Request, req RunRequest) (any, error) {
 	run, err := s.Addons.start(req, s.state(), s.reach)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
-	}
-	writeJSON(w, http.StatusAccepted, run)
+	return accepted{run}, fail(http.StatusBadRequest, err)
 }
 
 // getRun returns a run. With ?wait=seconds it first gives the run that long
 // to end.
-func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getRun(r *http.Request) (any, error) {
 	seconds, _ := strconv.Atoi(r.URL.Query().Get("wait"))
 	deadline := time.Now().Add(min(time.Duration(seconds)*time.Second, maxWait))
 	for {
 		run, ok := s.Addons.find(r.PathValue("id"))
 		if !ok {
-			writeError(w, http.StatusNotFound, errors.New("there is no such request"))
-			return
+			return nil, fail(http.StatusNotFound, errNoRun)
 		}
 		if run.State.ended() || !time.Now().Before(deadline) {
-			writeJSON(w, http.StatusOK, run)
-			return
+			return run, nil
 		}
 		select {
 		case <-r.Context().Done():
-			return
+			return nil, r.Context().Err()
 		case <-time.After(200 * time.Millisecond):
 		}
 	}
 }
 
 func (s *Server) postDecision(approve bool) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+	return answer(func(r *http.Request) (any, error) {
 		run, err := s.Addons.decide(r.PathValue("id"), approve, s.state(), s.reach)
-		if err != nil {
-			writeError(w, http.StatusConflict, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, run)
-	}
+		return run, fail(http.StatusConflict, err)
+	})
 }
 
 // postInstall installs an add-on for a device or uninstalls it. Add-ons come
 // with Orrery, so installing one gives it the device rather than downloading it.
 func (s *Server) postInstall(install bool) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		var req struct {
-			Addon  string `json:"addon"`
-			Device string `json:"device"`
-		}
-		if !readJSON(w, r, &req) {
-			return
-		}
-		s.changeState(w, func(st *state.State) error {
+	return answerTo(func(_ *http.Request, req struct {
+		Addon  string `json:"addon"`
+		Device string `json:"device"`
+	}) (any, error) {
+		return s.changeState(func(st *state.State) error {
 			return installAddon(st, s.Addons.Installed, req.Addon, req.Device, install)
 		})
-	}
+	})
 }
 
 // errUnchanged tells editState that there is nothing to save.
@@ -453,20 +437,18 @@ func (s *Server) editState(change func(*state.State) error) error {
 }
 
 // changeState is editState for a request that has nothing else to answer.
-func (s *Server) changeState(w http.ResponseWriter, change func(*state.State) error) {
-	if err := s.editState(change); err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+func (s *Server) changeState(change func(*state.State) error) (any, error) {
+	return done, fail(http.StatusBadRequest, s.editState(change))
 }
 
-// readJSON decodes the request's body, answering the request itself when the
-// body is invalid.
-func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return false
-	}
-	return true
+// editDevice is editState for one device, which has to be there.
+func (s *Server) editDevice(id string, change func(*state.State, *state.Device) error) error {
+	return s.editState(func(st *state.State) error {
+		d := findDevice(st, id)
+		if d == nil {
+			return errNoDevice
+		}
+		return change(st, d)
+	})
 }
+

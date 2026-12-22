@@ -81,38 +81,22 @@ func (s *Server) endGuests(ctx context.Context, now time.Time) error {
 
 // postUntil sets when a device's access ends, or lets it stay without a time. It
 // lets a blocked device in again.
-func (s *Server) postUntil(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Until *time.Time `json:"until"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
+func (s *Server) postUntil(r *http.Request, req struct{ Until *time.Time `json:"until"` }) (any, error) {
 	now := time.Now()
 	if req.Until != nil && (!req.Until.After(now) || req.Until.After(now.Add(maxGuest))) {
-		writeError(w, http.StatusBadRequest, errUntil)
-		return
+		return nil, fail(http.StatusBadRequest, errUntil)
 	}
-	ok := s.changeClient(w, r, func(ctx context.Context, admin *engine.Admin, clients []engine.Client, id string) error {
-		return s.editState(func(st *state.State) error {
-			d := findDevice(st, id)
-			if d == nil {
-				return errNoDevice
-			}
+	return done, s.changeClient(r, func(ctx context.Context, admin *engine.Admin, c engine.Client) error {
+		return s.editDevice(c.UUID, func(st *state.State, d *state.Device) error {
 			d.Until = req.Until
-			enabled := slices.ContainsFunc(clients, func(c engine.Client) bool { return c.UUID == id && c.Enabled })
-			if enabled || slices.Contains(st.Locked, id) {
+			switch {
+			case c.Enabled || slices.Contains(st.Locked, c.UUID):
+				return nil
+			case st.Locked != nil:
+				st.Locked = append(st.Locked, c.UUID) // it comes back with the others
 				return nil
 			}
-			if st.Locked != nil {
-				// It comes back with the others.
-				st.Locked = append(st.Locked, id)
-				return nil
-			}
-			return admin.SetEnabled(ctx, id, true)
+			return admin.SetEnabled(ctx, c.UUID, true)
 		})
 	})
-	if ok {
-		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
-	}
 }

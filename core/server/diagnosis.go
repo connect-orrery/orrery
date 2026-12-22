@@ -37,32 +37,27 @@ func pickStream(active, finished []engine.Stream, its func(engine.Stream) bool) 
 
 func startOf(s engine.Stream) time.Time { return time.UnixMilli(int64(1000 * s.Start)).UTC() }
 
-func (s *Server) getDiagnosis(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getDiagnosis(r *http.Request) (any, error) {
 	ctx, id := r.Context(), r.PathValue("id")
 	devices, err := s.loadDevices(ctx)
 	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, err)
-		return
+		return nil, fail(http.StatusServiceUnavailable, err)
 	}
 	i := slices.IndexFunc(devices, func(d Device) bool { return d.ID == id })
 	if i < 0 {
-		writeError(w, http.StatusNotFound, errNoDevice)
-		return
+		return nil, fail(http.StatusNotFound, errNoDevice)
 	}
 	admin, err := s.Admin()
 	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, err)
-		return
+		return nil, fail(http.StatusServiceUnavailable, err)
 	}
 	active, err := admin.ActiveStreams(ctx)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err)
-		return
+		return nil, fail(http.StatusBadGateway, err)
 	}
 	finished, err := admin.FinishedStreams(ctx)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err)
-		return
+		return nil, fail(http.StatusBadGateway, err)
 	}
 	out := StreamDiagnosis{Diagnosis: doctor.Diagnosis{Checks: []doctor.Check{}}}
 	// The engine knows a stream only by the name the device had then.
@@ -80,8 +75,7 @@ func (s *Server) getDiagnosis(w http.ResponseWriter, r *http.Request) {
 	if ok {
 		in := doctor.StreamInput{Type: devices[i].Type}
 		if in.Stream, err = admin.Stream(ctx, stream.UUID); err != nil {
-			writeError(w, http.StatusBadGateway, err)
-			return
+			return nil, fail(http.StatusBadGateway, err)
 		}
 		in.Link, _, _ = admin.Link(ctx)
 		start := startOf(in.Stream)
@@ -98,5 +92,5 @@ func (s *Server) getDiagnosis(w http.ResponseWriter, r *http.Request) {
 			out.Session.End = &end
 		}
 	}
-	writeJSON(w, http.StatusOK, out)
+	return out, nil
 }

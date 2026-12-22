@@ -1,8 +1,8 @@
 package server
 
 import (
-	"encoding/json"
 	"errors"
+	"maps"
 	"math"
 	"net"
 	"net/http"
@@ -84,11 +84,8 @@ func phoneAddress(ts tailnet.Status, c engine.Config) string {
 
 // getGuide serves the device guide's links, with QR codes for the ones a
 // phone opens.
-func (s *Server) getGuide(w http.ResponseWriter, _ *http.Request) {
-	links := map[string]string{}
-	for k, v := range Links {
-		links[k] = v
-	}
+func (s *Server) getGuide(*http.Request) (any, error) {
+	links := maps.Clone(Links)
 	if url := s.Remote().URL; url != "" {
 		links["panel"] = url
 		// The page shows phoneAddress, ready to copy.
@@ -100,40 +97,21 @@ func (s *Server) getGuide(w http.ResponseWriter, _ *http.Request) {
 			codes[k] = code.Rows()
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"links": links, "qr": codes, "address": homeAddress(networks())})
+	return map[string]any{"links": links, "qr": codes, "address": homeAddress(networks())}, nil
 }
 
 // postUsage saves where the owner streams, which turns the tailnet panel on
 // or off.
-func (s *Server) postUsage(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Usage state.Usage `json:"usage"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
-	}
+func (s *Server) postUsage(_ *http.Request, req struct{ Usage state.Usage `json:"usage"` }) (any, error) {
 	if !req.Usage.Valid() {
-		writeError(w, http.StatusBadRequest, errors.New("usage must be home or anywhere"))
-		return
+		return nil, fail(http.StatusBadRequest, errors.New("usage must be home or anywhere"))
 	}
-	s.stateMu.Lock()
-	defer s.stateMu.Unlock()
-	path, err := s.StatePath()
-	if err == nil {
-		var st state.State
-		if st, err = state.Load(path); err == nil {
-			st.Usage = req.Usage
-			err = state.Save(path, st)
-		}
-	}
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err)
-		return
+	if err := s.editState(func(st *state.State) error { st.Usage = req.Usage; return nil }); err != nil {
+		return nil, err
 	}
 	if req.Usage == state.UsageHome {
 		s.Control.stop()
 	}
 	s.UsageChanged()
-	writeJSON(w, http.StatusOK, map[string]any{"usage": req.Usage})
+	return req, nil
 }

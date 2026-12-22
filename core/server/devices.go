@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -34,6 +35,14 @@ type Device struct {
 
 // deviceTypes are the types a device can have, and the role a new one gets.
 var deviceTypes = map[string]string{"tv": "tv", "phone": "mobile", "pc": "monitor"}
+
+func roleOf(deviceType string) (string, error) {
+	role, ok := deviceTypes[deviceType]
+	if !ok {
+		return "", fmt.Errorf("unknown type of device %q", deviceType)
+	}
+	return role, nil
+}
 
 var (
 	pcName    = regexp.MustCompile(`(?i)book|laptop|desktop|windows|linux|deck|\b(mac|pc)\b`)
@@ -170,34 +179,30 @@ func (s *Server) matchDevices(clients []engine.Client) (state.State, error) {
 }
 
 func (s *Server) deviceRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /v1/devices", s.getDevices)
-	mux.HandleFunc("POST /v1/devices/pair", s.postPair)
-	mux.HandleFunc("POST /v1/devices/{id}/name", s.postName)
-	mux.HandleFunc("POST /v1/devices/{id}/type", s.postType)
-	mux.HandleFunc("POST /v1/devices/{id}/role", s.postRole)
-	mux.HandleFunc("POST /v1/devices/{id}/screen", s.postScreen)
-	mux.HandleFunc("POST /v1/devices/{id}/disconnect", s.postDisconnect)
-	mux.HandleFunc("POST /v1/devices/{id}/remove", s.postRemove)
-	mux.HandleFunc("POST /v1/devices/{id}/until", s.postUntil)
-	mux.HandleFunc("GET /v1/devices/{id}/diagnosis", s.getDiagnosis)
-	mux.HandleFunc("GET /v1/sessions", s.getSessions)
+	mux.HandleFunc("GET /v1/devices", answer(s.getDevices))
+	mux.HandleFunc("POST /v1/devices/pair", answerTo(s.postPair))
+	mux.HandleFunc("POST /v1/devices/{id}/name", answerTo(s.postName))
+	mux.HandleFunc("POST /v1/devices/{id}/type", answerTo(s.postType))
+	mux.HandleFunc("POST /v1/devices/{id}/role", answerTo(s.postRole))
+	mux.HandleFunc("POST /v1/devices/{id}/screen", answerTo(s.postScreen))
+	mux.HandleFunc("POST /v1/devices/{id}/disconnect", answer(s.postDisconnect))
+	mux.HandleFunc("POST /v1/devices/{id}/remove", answer(s.postRemove))
+	mux.HandleFunc("POST /v1/devices/{id}/until", answerTo(s.postUntil))
+	mux.HandleFunc("GET /v1/devices/{id}/diagnosis", answer(s.getDiagnosis))
+	mux.HandleFunc("GET /v1/sessions", answer(s.getSessions))
 	if s.Addons != nil {
-		mux.HandleFunc("POST /v1/devices/find", s.postFind)
-		mux.HandleFunc("POST /v1/devices/{id}/connect", s.postConnect)
+		mux.HandleFunc("POST /v1/devices/find", answer(s.postFind))
+		mux.HandleFunc("POST /v1/devices/{id}/connect", answerTo(s.postConnect))
 	}
 }
 
-func (s *Server) getDevices(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getDevices(r *http.Request) (any, error) {
 	devices, err := s.loadDevices(r.Context())
-	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"devices": devices})
+	return map[string]any{"devices": devices}, fail(http.StatusServiceUnavailable, err)
 }
 
-func (s *Server) getSessions(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"sessions": s.Sessions.recent(recentSessions)})
+func (s *Server) getSessions(*http.Request) (any, error) {
+	return map[string]any{"sessions": s.Sessions.recent(recentSessions)}, nil
 }
 
 // deviceName is what a device can be called. Names end up in the text owners
@@ -234,56 +239,46 @@ func suggestName(s string) string {
 	return s
 }
 
-// postPair finishes pairing a device that shows a PIN.
-func (s *Server) postPair(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		PIN  string `json:"pin"`
-		Name string `json:"name"`
-		Type string `json:"type"`
-		// Role replaces the one the type comes with.
-		Role string `json:"role"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
-	role, ok := deviceTypes[req.Type]
-	if !ok {
-		writeError(w, http.StatusBadRequest, fmt.Errorf("unknown type of device %q", req.Type))
-		return
-	}
-	if req.Role != "" {
-		role = req.Role
+// pairing is a device that shows a PIN.
+type pairing struct {
+	PIN  string `json:"pin"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+	// Role replaces the one the type comes with.
+	Role string `json:"role"`
+}
+
+// postPair finishes pairing a device.
+func (s *Server) postPair(r *http.Request, req pairing) (any, error) {
+	role, err := roleOf(req.Type)
+	if err != nil {
+		return nil, fail(http.StatusBadRequest, err)
 	}
 	name, err := checkName(req.Name)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
+		return nil, fail(http.StatusBadRequest, err)
 	}
-	pair := engine.PairRequest{PIN: req.PIN, Name: name, Role: role}
+	pair := engine.PairRequest{PIN: req.PIN, Name: name, Role: cmp.Or(req.Role, role)}
 	if _, err := pair.Validate(); err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
+		return nil, fail(http.StatusBadRequest, err)
 	}
 	if s.state().Locked != nil {
-		writeError(w, http.StatusConflict, errors.New("unlock this PC before adding a device"))
-		return
+		return nil, fail(http.StatusConflict, errors.New("unlock this PC before adding a device"))
 	}
 	admin, err := s.Admin()
 	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, err)
-		return
+		return nil, fail(http.StatusServiceUnavailable, err)
 	}
 	c, err := engine.Pair(r.Context(), admin, pair)
 	if err != nil {
-		writeError(w, http.StatusConflict, err)
-		return
+		return nil, fail(http.StatusConflict, err)
 	}
 	// A PC that may only look is meant as an extra screen. It also works
 	// without this, so a failure does not undo the pairing.
-	if _, ok := c.Screen(); ok && role == "monitor" {
+	if _, ok := c.Screen(); ok && pair.Role == "monitor" {
 		admin.SetScreen(r.Context(), c.UUID, engine.ScreenExtend)
 	}
-	s.changeState(w, func(st *state.State) error {
+	return s.changeState(func(st *state.State) error {
 		// A refresh of the panel may have seen it already.
 		if d := findDevice(st, c.UUID); d != nil {
 			d.Name, d.Type = c.Name, req.Type
@@ -295,137 +290,85 @@ func (s *Server) postPair(w http.ResponseWriter, r *http.Request) {
 }
 
 // changeClient runs change on the paired client the request names.
-func (s *Server) changeClient(w http.ResponseWriter, r *http.Request, change func(context.Context, *engine.Admin, []engine.Client, string) error) bool {
+func (s *Server) changeClient(r *http.Request, change func(context.Context, *engine.Admin, engine.Client) error) error {
 	admin, err := s.Admin()
 	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, err)
-		return false
+		return fail(http.StatusServiceUnavailable, err)
 	}
 	clients, err := admin.Clients(r.Context())
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err)
-		return false
+		return fail(http.StatusBadGateway, err)
 	}
-	id := r.PathValue("id")
-	if !slices.ContainsFunc(clients, func(c engine.Client) bool { return c.UUID == id }) {
-		writeError(w, http.StatusNotFound, errNoDevice)
-		return false
+	i := slices.IndexFunc(clients, func(c engine.Client) bool { return c.UUID == r.PathValue("id") })
+	if i < 0 {
+		return fail(http.StatusNotFound, errNoDevice)
 	}
 	// A device's type is guessed from its role, so save it before that can
 	// change.
 	if _, err := s.matchDevices(clients); err != nil {
-		writeError(w, http.StatusInternalServerError, err)
-		return false
+		return err
 	}
-	if err := change(r.Context(), admin, clients, id); err != nil {
-		writeError(w, http.StatusConflict, err)
-		return false
-	}
-	return true
+	return fail(http.StatusConflict, change(r.Context(), admin, clients[i]))
 }
 
 var errNoDevice = errors.New("this device is not paired any more")
 
 var errNoAddress = errors.New("this device has no address yet")
 
-func (s *Server) postName(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Name string `json:"name"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
+func (s *Server) postName(r *http.Request, req struct{ Name string `json:"name"` }) (any, error) {
 	name, err := checkName(req.Name)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
+		return nil, fail(http.StatusBadRequest, err)
 	}
-	ok := s.changeClient(w, r, func(ctx context.Context, admin *engine.Admin, clients []engine.Client, id string) error {
-		if slices.ContainsFunc(clients, func(c engine.Client) bool { return c.UUID != id && strings.EqualFold(c.Name, name) }) {
+	return map[string]string{"name": name}, s.changeClient(r, func(ctx context.Context, admin *engine.Admin, c engine.Client) error {
+		if slices.ContainsFunc(s.state().Devices, func(d state.Device) bool { return d.ID != c.UUID && strings.EqualFold(d.Name, name) }) {
 			return engine.ErrNameTaken
 		}
-		return admin.SetName(ctx, id, name)
+		return admin.SetName(ctx, c.UUID, name)
 	})
-	if ok {
-		writeJSON(w, http.StatusOK, map[string]string{"name": name})
-	}
 }
 
 // postType corrects the type of a device, which is a guess if Orrery did not
 // pair it.
-func (s *Server) postType(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Type string `json:"type"`
+func (s *Server) postType(r *http.Request, req struct{ Type string `json:"type"` }) (any, error) {
+	if _, err := roleOf(req.Type); err != nil {
+		return nil, fail(http.StatusBadRequest, err)
 	}
-	if !readJSON(w, r, &req) {
-		return
-	}
-	if _, ok := deviceTypes[req.Type]; !ok {
-		writeError(w, http.StatusBadRequest, fmt.Errorf("unknown type of device %q", req.Type))
-		return
-	}
-	ok := s.changeClient(w, r, func(_ context.Context, _ *engine.Admin, _ []engine.Client, id string) error {
-		return s.editState(func(st *state.State) error {
-			d := findDevice(st, id)
-			if d == nil {
-				return errNoDevice
-			}
+	return req, s.changeClient(r, func(_ context.Context, _ *engine.Admin, c engine.Client) error {
+		return s.editDevice(c.UUID, func(_ *state.State, d *state.Device) error {
 			d.Type = req.Type
 			return nil
 		})
 	})
-	if ok {
-		writeJSON(w, http.StatusOK, map[string]string{"type": req.Type})
-	}
 }
 
-func (s *Server) postRole(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Role string `json:"role"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
+func (s *Server) postRole(r *http.Request, req struct{ Role string `json:"role"` }) (any, error) {
 	perm, err := engine.RolePerm(req.Role)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
+		return nil, fail(http.StatusBadRequest, err)
 	}
-	ok := s.changeClient(w, r, func(ctx context.Context, admin *engine.Admin, _ []engine.Client, id string) error {
-		return admin.SetPerm(ctx, id, perm)
+	return req, s.changeClient(r, func(ctx context.Context, admin *engine.Admin, c engine.Client) error {
+		return admin.SetPerm(ctx, c.UUID, perm)
 	})
-	if ok {
-		writeJSON(w, http.StatusOK, map[string]string{"role": req.Role})
-	}
 }
 
 // postScreen sets what a device shows from the next time it connects.
-func (s *Server) postScreen(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Screen engine.Screen `json:"screen"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
-	ok := s.changeClient(w, r, func(ctx context.Context, admin *engine.Admin, _ []engine.Client, id string) error {
-		return admin.SetScreen(ctx, id, req.Screen)
+func (s *Server) postScreen(r *http.Request, req struct{ Screen engine.Screen `json:"screen"` }) (any, error) {
+	return req, s.changeClient(r, func(ctx context.Context, admin *engine.Admin, c engine.Client) error {
+		return admin.SetScreen(ctx, c.UUID, req.Screen)
 	})
-	if ok {
-		writeJSON(w, http.StatusOK, map[string]engine.Screen{"screen": req.Screen})
-	}
 }
 
 // postDisconnect ends a device's stream. The device may connect again.
-func (s *Server) postDisconnect(w http.ResponseWriter, r *http.Request) {
-	ok := s.changeClient(w, r, func(ctx context.Context, admin *engine.Admin, clients []engine.Client, id string) error {
-		if err := admin.Disconnect(ctx, id); err != nil {
+func (s *Server) postDisconnect(r *http.Request) (any, error) {
+	return done, s.changeClient(r, func(ctx context.Context, admin *engine.Admin, c engine.Client) error {
+		if err := admin.Disconnect(ctx, c.UUID); err != nil {
 			return err
 		}
-		name := clients[slices.IndexFunc(clients, func(c engine.Client) bool { return c.UUID == id })].Name
-		if err := waitUntilGone(ctx, admin, name); err != nil {
+		if err := waitUntilGone(ctx, admin, c.Name); err != nil {
 			return err
 		}
-		s.Sessions.leave(id, time.Now().UTC())
+		s.Sessions.leave(c.UUID, time.Now().UTC())
 		// Nobody expects the device to come back, so the PC gets its screens back
 		// at once. Any other app may have unsaved work.
 		if running, err := admin.Running(ctx); err == nil && running.Paused && running.App == engine.DesktopApp {
@@ -433,9 +376,6 @@ func (s *Server) postDisconnect(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
-	if ok {
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
-	}
 }
 
 var errStillStreaming = errors.New("the stream did not stop, so try again")
@@ -458,34 +398,31 @@ func waitUntilGone(ctx context.Context, admin *engine.Admin, name string) error 
 }
 
 // postRemove ends a device's session and takes back its access.
-func (s *Server) postRemove(w http.ResponseWriter, r *http.Request) {
-	ok := s.changeClient(w, r, func(ctx context.Context, admin *engine.Admin, _ []engine.Client, id string) error {
+func (s *Server) postRemove(r *http.Request) (any, error) {
+	id := r.PathValue("id")
+	err := s.changeClient(r, func(ctx context.Context, admin *engine.Admin, _ engine.Client) error {
 		// Unpairing decides; a session that cannot be ended loses its access
 		// with it.
 		admin.Disconnect(ctx, id)
 		return admin.Unpair(ctx, id)
 	})
-	if !ok {
-		return
+	if err != nil {
+		return nil, err
 	}
-	s.changeState(w, func(st *state.State) error {
-		st.Devices = slices.DeleteFunc(st.Devices, func(d state.Device) bool { return d.ID == r.PathValue("id") })
-		st.Locked = slices.DeleteFunc(st.Locked, func(id string) bool { return id == r.PathValue("id") })
+	return s.changeState(func(st *state.State) error {
+		st.Devices = slices.DeleteFunc(st.Devices, func(d state.Device) bool { return d.ID == id })
+		st.Locked = slices.DeleteFunc(st.Locked, func(locked string) bool { return locked == id })
 		return nil
 	})
 }
 
 // postFind looks for devices on the home network that add-ons can work on.
-func (s *Server) postFind(w http.ResponseWriter, r *http.Request) {
+func (s *Server) postFind(r *http.Request) (any, error) {
 	found, err := discover.AndroidTVs(r.Context(), findTime)
-	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, err)
-		return
-	}
 	for i := range found {
 		found[i].Name = suggestName(found[i].Name)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"devices": found})
+	return map[string]any{"devices": found}, fail(http.StatusServiceUnavailable, err)
 }
 
 // errOtherTV means that the TV at the saved address is not the one that the owner
@@ -507,11 +444,7 @@ func (s *Server) reach(ctx context.Context, device state.Device, progress func(s
 	if device.Identity != "" && device.Identity != identity {
 		return errOtherTV
 	}
-	return s.editState(func(st *state.State) error {
-		d := findDevice(st, device.ID)
-		if d == nil {
-			return errNoDevice
-		}
+	return s.editDevice(device.ID, func(st *state.State, d *state.Device) error {
 		if d.Kind == device.Kind && d.Address == device.Address && d.Identity == identity {
 			return errUnchanged
 		}
@@ -532,33 +465,24 @@ func (s *Server) reach(ctx context.Context, device state.Device, progress func(s
 
 // postConnect starts connecting to the device at an address and returns the run
 // to follow. Add-ons then use that address. Without one it tries the saved one.
-func (s *Server) postConnect(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Address string `json:"address"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
+func (s *Server) postConnect(r *http.Request, req struct{ Address string `json:"address"` }) (any, error) {
 	st := s.state()
 	d := findDevice(&st, r.PathValue("id"))
 	if d == nil {
-		writeError(w, http.StatusBadRequest, errNoDevice)
-		return
+		return nil, fail(http.StatusBadRequest, errNoDevice)
 	}
 	if req.Address != "" {
 		const kind = "android-tv"
 		address, err := s.Addons.CheckAddress(kind, req.Address)
 		if err != nil {
-			writeError(w, http.StatusBadRequest, err)
-			return
+			return nil, fail(http.StatusBadRequest, err)
 		}
 		d.Kind, d.Address, d.Identity = kind, address, ""
 	}
 	if d.Address == "" {
-		writeError(w, http.StatusBadRequest, errNoAddress)
-		return
+		return nil, fail(http.StatusBadRequest, errNoAddress)
 	}
-	writeJSON(w, http.StatusAccepted, s.Addons.check(*d, s.reach))
+	return accepted{s.Addons.check(*d, s.reach)}, nil
 }
 
 // findDevice returns the saved device with an ID or a name.

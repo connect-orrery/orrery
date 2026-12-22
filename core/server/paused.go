@@ -121,15 +121,13 @@ func (s *Server) followStreams(ctx context.Context, admin *engine.Admin) error {
 }
 
 // postEnd ends what a device that left has paused.
-func (s *Server) postEnd(w http.ResponseWriter, r *http.Request) {
+func (s *Server) postEnd(r *http.Request) (any, error) {
 	admin, err := s.Admin()
 	if err == nil {
 		err = admin.CloseApp(r.Context())
 	}
-	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, err)
-		return
+	if err == nil {
+		s.paused.see(engine.Running{}, time.Now())
 	}
-	s.paused.see(engine.Running{}, time.Now())
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	return done, fail(http.StatusServiceUnavailable, err)
 }

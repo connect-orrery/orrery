@@ -24,20 +24,16 @@ type Settings struct {
 	Version string `json:"version,omitempty"`
 }
 
-func (s *Server) getSettings(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) getSettings(*http.Request) (any, error) {
 	out := Settings{Settings: s.state().Settings.WithDefaults(), Version: s.Version}
 	if s.Autostart != nil {
 		out.Autostart = s.Autostart.Enabled()
 	}
-	writeJSON(w, http.StatusOK, out)
+	return out, nil
 }
 
-func (s *Server) postSettings(w http.ResponseWriter, r *http.Request) {
-	var body json.RawMessage
-	if !readJSON(w, r, &body) {
-		return
-	}
-	s.changeState(w, func(st *state.State) error {
+func (s *Server) postSettings(_ *http.Request, body json.RawMessage) (any, error) {
+	return s.changeState(func(st *state.State) error {
 		// What the request leaves out stays as it is.
 		next := Settings{Settings: st.Settings.WithDefaults()}
 		if s.Autostart != nil {

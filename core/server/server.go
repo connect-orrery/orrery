@@ -6,7 +6,6 @@ package server
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
@@ -81,22 +80,22 @@ const maxBody = 64 << 10
 // as event ingestion and turning remote use on. Only the local socket uses it.
 func (s *Server) LocalHandler() http.Handler {
 	mux := s.routes()
-	mux.HandleFunc("POST /v1/events", s.postEvent)
-	mux.HandleFunc("POST /v1/usage", s.postUsage)
+	mux.HandleFunc("POST /v1/events", answerTo(s.postEvent))
+	mux.HandleFunc("POST /v1/usage", answerTo(s.postUsage))
 	if s.Control != nil {
-		mux.HandleFunc("POST /v1/control", s.postControl)
+		mux.HandleFunc("POST /v1/control", answerTo(s.postControl))
 	}
 	if s.Updates != nil {
-		mux.HandleFunc("POST /v1/update/install", s.postUpdateInstall)
-		mux.HandleFunc("POST /v1/update/phone", s.postPhoneUpdates)
+		mux.HandleFunc("POST /v1/update/install", answer(s.postUpdateInstall))
+		mux.HandleFunc("POST /v1/update/phone", answerTo(s.postPhoneUpdates))
 	}
 	if s.Software != nil {
-		mux.HandleFunc("POST /v1/software/{id}/update", s.postSoftwareUpdate)
-		mux.HandleFunc("POST /v1/engine/restart", s.postRestartEngine)
-		mux.HandleFunc("POST /v1/engine/repair", s.postRepair)
-		mux.HandleFunc("POST /v1/engine/mobile-data", s.postMobileData)
-		mux.HandleFunc("POST /v1/tailscale/install", s.postTailscaleInstall)
-		mux.HandleFunc("POST /v1/tailscale/connect", s.postTailscaleConnect)
+		mux.HandleFunc("POST /v1/software/{id}/update", answer(s.postSoftwareUpdate))
+		mux.HandleFunc("POST /v1/engine/restart", answer(s.postRestartEngine))
+		mux.HandleFunc("POST /v1/engine/repair", answer(s.postRepair))
+		mux.HandleFunc("POST /v1/engine/mobile-data", answer(s.postMobileData))
+		mux.HandleFunc("POST /v1/tailscale/install", answer(s.postTailscaleInstall))
+		mux.HandleFunc("POST /v1/tailscale/connect", answer(s.postTailscaleConnect))
 	}
 	return finish(mux)
 }
@@ -113,15 +112,15 @@ func (s *Server) RemoteHandler(hosts []string) http.Handler {
 		mux.HandleFunc("GET /v1/control", s.getControl)
 	}
 	if s.Updates != nil {
-		mux.HandleFunc("POST /v1/update/install", s.fromPhone(func(p *PhoneUpdates, w http.ResponseWriter, r *http.Request) {
-			s.startUpdate(w, r, updateInstalling, p.Update)
+		mux.HandleFunc("POST /v1/update/install", s.fromPhone(func(p *PhoneUpdates, r *http.Request) (any, error) {
+			return s.startUpdate(r, updateInstalling, p.Update)
 		}))
 		if s.Software != nil {
-			mux.HandleFunc("POST /v1/software/engine/update", s.fromPhone(func(p *PhoneUpdates, w http.ResponseWriter, r *http.Request) {
-				s.updateSoftware(w, r, softwareEngine, func(ctx context.Context, _ setup.Release) error { return p.UpdateEngine(ctx) })
+			mux.HandleFunc("POST /v1/software/engine/update", s.fromPhone(func(p *PhoneUpdates, r *http.Request) (any, error) {
+				return s.updateSoftware(r, softwareEngine, func(ctx context.Context, _ setup.Release) error { return p.UpdateEngine(ctx) })
 			}))
-			mux.HandleFunc("POST /v1/engine/restart", s.fromPhone(func(p *PhoneUpdates, w http.ResponseWriter, r *http.Request) {
-				s.restartEngine(w, r, p.RestartEngine)
+			mux.HandleFunc("POST /v1/engine/restart", s.fromPhone(func(p *PhoneUpdates, r *http.Request) (any, error) {
+				return s.Software.run(r, engineRestart, p.RestartEngine)
 			}))
 		}
 	}
@@ -141,22 +140,22 @@ func finish(next http.Handler) http.Handler {
 
 func (s *Server) routes() *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /v1/status", s.getStatus)
-	mux.HandleFunc("GET /v1/doctor", s.getDoctor)
-	mux.HandleFunc("GET /v1/report", s.getReport)
+	mux.HandleFunc("GET /v1/status", answer(s.getStatus))
+	mux.HandleFunc("GET /v1/doctor", answer(s.getDoctor))
+	mux.HandleFunc("GET /v1/report", answer(s.getReport))
 	mux.HandleFunc("POST /v1/lock", s.postLock(Lock))
 	mux.HandleFunc("POST /v1/unlock", s.postLock(Unlock))
-	mux.HandleFunc("POST /v1/end", s.postEnd)
-	mux.HandleFunc("GET /v1/guide", s.getGuide)
-	mux.HandleFunc("GET /v1/settings", s.getSettings)
-	mux.HandleFunc("POST /v1/settings", s.postSettings)
+	mux.HandleFunc("POST /v1/end", answer(s.postEnd))
+	mux.HandleFunc("GET /v1/guide", answer(s.getGuide))
+	mux.HandleFunc("GET /v1/settings", answer(s.getSettings))
+	mux.HandleFunc("POST /v1/settings", answerTo(s.postSettings))
 	s.deviceRoutes(mux)
 	if s.Updates != nil {
-		mux.HandleFunc("POST /v1/update/check", s.postUpdateCheck)
+		mux.HandleFunc("POST /v1/update/check", answer(s.postUpdateCheck))
 	}
 	if s.Software != nil {
-		mux.HandleFunc("GET /v1/software", s.getSoftware)
-		mux.HandleFunc("POST /v1/tailscale/unattended", s.postUnattended)
+		mux.HandleFunc("GET /v1/software", answer(s.getSoftware))
+		mux.HandleFunc("POST /v1/tailscale/unattended", answer(s.postUnattended))
 	}
 	if s.Addons != nil {
 		s.addonRoutes(mux)
@@ -190,7 +189,7 @@ func (s *Server) isOwner(ctx context.Context, addr string) bool {
 	return err == nil && id.LoginName != "" && len(id.Tags) == 0 && slices.Contains(s.Owners(), id.LoginName)
 }
 
-func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getStatus(r *http.Request) (any, error) {
 	in := s.Gather(r.Context())
 	st := s.state()
 	v := map[string]any{"tailnet": in.Tailnet, "locked": st.Locked != nil, "usage": st.Usage, "settings": st.Settings.WithDefaults(), "remote": s.Remote(), "phoneAddress": phoneAddress(in.Tailnet, in.Config), "paused": s.paused.waiting(), "screen": in.Config.Screen(), "streaming": s.Sessions.streaming()}
@@ -217,16 +216,16 @@ func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	} else {
 		v["engine"] = in.Engine
 	}
-	writeJSON(w, http.StatusOK, v)
+	return v, nil
 }
 
-func (s *Server) getDoctor(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getDoctor(r *http.Request) (any, error) {
 	_, checks := s.Examine(r.Context())
-	writeJSON(w, http.StatusOK, map[string]any{"checks": checks})
+	return map[string]any{"checks": checks}, nil
 }
 
 // getReport describes this host for a public report of a problem.
-func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getReport(r *http.Request) (any, error) {
 	in, checks := s.Examine(r.Context())
 	var kinds []string
 	devices, err := s.loadDevices(r.Context())
@@ -243,32 +242,26 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	} else if err != nil {
 		text += "fail engine.devices: The engine did not list its devices.\n"
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"text": text})
+	return map[string]string{"text": text}, nil
 }
 
 // postLock serves lock and unlock, which share their shape.
 func (s *Server) postLock(change func(context.Context, *engine.Admin, string) (LockResult, error)) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+	return answer(func(r *http.Request) (any, error) {
 		admin, err := s.Admin()
 		if err != nil {
-			writeError(w, http.StatusServiceUnavailable, err)
-			return
+			return nil, fail(http.StatusServiceUnavailable, err)
 		}
 		path, err := s.StatePath()
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, err)
-			return
+			return nil, err
 		}
 		s.stateMu.Lock()
 		defer s.stateMu.Unlock()
 		res, err := change(r.Context(), admin, path)
 		s.Control.stop()
-		if err != nil {
-			writeError(w, http.StatusBadGateway, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, res)
-	}
+		return res, fail(http.StatusBadGateway, err)
+	})
 }
 
 // state loads the state file; one that cannot be read counts as empty.
@@ -281,33 +274,12 @@ func (s *Server) state() state.State {
 	return st
 }
 
-func (s *Server) postEvent(w http.ResponseWriter, r *http.Request) {
-	var e Event
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&e); err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
-	}
+func (s *Server) postEvent(_ *http.Request, e Event) (any, error) {
 	if !slices.Contains(EventTypes, e.Type) {
-		writeError(w, http.StatusBadRequest, errors.New("unknown event type"))
-		return
+		return nil, fail(http.StatusBadRequest, errors.New("unknown event type"))
 	}
 	e.Time = time.Now().UTC()
-	if err := s.Sessions.Record(e); err != nil {
-		writeError(w, http.StatusInternalServerError, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(v)
-}
-
-func writeError(w http.ResponseWriter, code int, err error) {
-	writeJSON(w, code, map[string]string{"error": err.Error()})
+	return nil, s.Sessions.Record(e)
 }
 
 // Owners combines the owners saved in st with the user this host is signed

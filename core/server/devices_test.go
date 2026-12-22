@@ -470,7 +470,7 @@ func TestDiagnosisOfAnotherDevice(t *testing.T) {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("GET", "/v1/devices/"+client+"/diagnosis", nil)
 		r.SetPathValue("id", client)
-		s.getDiagnosis(w, r)
+		answer(s.getDiagnosis)(w, r)
 		var d StreamDiagnosis
 		if err := json.Unmarshal(w.Body.Bytes(), &d); err != nil || w.Code != http.StatusOK {
 			t.Fatalf("%s: %d %s", client, w.Code, w.Body)

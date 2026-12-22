@@ -145,120 +145,75 @@ func (s *Server) software(ctx context.Context) map[string]SoftwareStatus {
 	return all
 }
 
-func (s *Server) getSoftware(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, s.software(r.Context()))
-}
+func (s *Server) getSoftware(r *http.Request) (any, error) { return s.software(r.Context()), nil }
 
-func (s *Server) postSoftwareUpdate(w http.ResponseWriter, r *http.Request) {
+func (s *Server) postSoftwareUpdate(r *http.Request) (any, error) {
 	id := r.PathValue("id")
-	s.updateSoftware(w, r, id, s.Software.Update[id])
+	return s.updateSoftware(r, id, s.Software.Update[id])
 }
 
 // updateSoftware updates a program with run.
-func (s *Server) updateSoftware(w http.ResponseWriter, r *http.Request, id string, run func(context.Context, setup.Release) error) {
+func (s *Server) updateSoftware(r *http.Request, id string, run func(context.Context, setup.Release) error) (any, error) {
 	engine := s.engine()
 	next := softwareIn(s.Gather(r.Context()), engine)[id].Next
 	switch {
 	case run == nil || next == "":
-		writeError(w, http.StatusConflict, errNoUpdate)
-		return
+		return nil, fail(http.StatusConflict, errNoUpdate)
 	case s.Sessions.streaming():
-		writeError(w, http.StatusConflict, errUpdateStreaming)
-		return
-	case !s.Software.begin(id):
-		writeError(w, http.StatusConflict, errUpdateBusy)
-		return
+		return nil, fail(http.StatusConflict, errUpdateStreaming)
 	}
-	ctx := r.Context()
-	go func() {
-		err := run(ctx, engine)
-		if err == nil {
-			err = s.awaitVersion(ctx, id, next)
+	return s.Software.run(r, id, func(ctx context.Context) error {
+		if err := run(ctx, engine); err != nil {
+			return err
 		}
-		s.Software.end(id, err)
-	}()
-	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+		return s.awaitVersion(ctx, id, next)
+	})
 }
 
-// postRestartEngine starts the engine, or starts it again. Windows asks the owner
-// unless they have allowed this for their phone.
-func (s *Server) postRestartEngine(w http.ResponseWriter, r *http.Request) {
-	run := s.RestartEngine
+// postRestartEngine starts the engine, or starts it again. Streams end, which is
+// what the owner may want when one hangs. Windows asks them unless they have
+// allowed this for their phone.
+func (s *Server) postRestartEngine(r *http.Request) (any, error) {
+	restart := s.RestartEngine
 	if u := s.Updates; u != nil && u.Phone != nil && u.Phone.on.Load() {
-		run = u.Phone.RestartEngine
+		restart = u.Phone.RestartEngine
 	}
-	s.restartEngine(w, r, run)
+	return s.Software.run(r, engineRestart, restart)
 }
 
-// restartEngine restarts the engine with run. How that goes is part of the
-// status. Streams end, which is what the owner may want when one hangs.
-func (s *Server) restartEngine(w http.ResponseWriter, r *http.Request, run func(context.Context) error) {
-	if !s.Software.begin(engineRestart) {
-		writeError(w, http.StatusConflict, errUpdateBusy)
-		return
-	}
-	ctx := r.Context()
-	go func() { s.Software.end(engineRestart, run(ctx)) }()
-	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
-}
-
-// postRepair sets the engine up again, which restarts it. How that goes is part of
-// the status.
-func (s *Server) postRepair(w http.ResponseWriter, r *http.Request) {
-	if !s.Software.begin(engineRepair) {
-		writeError(w, http.StatusConflict, errUpdateBusy)
-		return
-	}
-	ctx := r.Context()
-	go func() { s.Software.end(engineRepair, s.Software.Repair(ctx)) }()
-	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+// postRepair sets the engine up again, which restarts it.
+func (s *Server) postRepair(r *http.Request) (any, error) {
+	return s.Software.run(r, engineRepair, s.Software.Repair)
 }
 
 // postTailscaleInstall installs Tailscale. Its progress is that of an update.
-func (s *Server) postTailscaleInstall(w http.ResponseWriter, r *http.Request) {
-	switch {
-	case s.Gather(r.Context()).Tailnet.Installed:
-		writeError(w, http.StatusConflict, errInstalled)
-		return
-	case !s.Software.begin(softwareTailscale):
-		writeError(w, http.StatusConflict, errUpdateBusy)
-		return
+func (s *Server) postTailscaleInstall(r *http.Request) (any, error) {
+	if s.Gather(r.Context()).Tailnet.Installed {
+		return nil, fail(http.StatusConflict, errInstalled)
 	}
-	ctx := r.Context()
-	go func() {
-		err := s.Software.InstallTailscale(ctx)
+	return s.Software.run(r, softwareTailscale, func(ctx context.Context) error {
 		// winget can fail after the installation went well.
-		if err != nil && !s.Gather(ctx).Tailnet.Installed {
-			s.Software.end(softwareTailscale, errInstall)
-			return
+		if s.Software.InstallTailscale(ctx) != nil && !s.Gather(ctx).Tailnet.Installed {
+			return errInstall
 		}
-		s.Software.end(softwareTailscale, nil)
-	}()
-	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+		return nil
+	})
 }
 
 // postTailscaleConnect turns Tailscale on and opens the page to sign in at if
 // that is needed.
-func (s *Server) postTailscaleConnect(w http.ResponseWriter, r *http.Request) {
+func (s *Server) postTailscaleConnect(r *http.Request) (any, error) {
 	address, err := s.Software.Connect(r.Context())
 	if err == nil && address != "" {
 		err = s.Software.Open(address)
 	}
-	if err != nil {
-		writeError(w, http.StatusBadGateway, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"signIn": address != ""})
+	return map[string]bool{"signIn": address != ""}, fail(http.StatusBadGateway, err)
 }
 
 // postUnattended keeps this PC reachable after a restart. A phone may ask for it
 // too, because the owner may think of it only when they are away.
-func (s *Server) postUnattended(w http.ResponseWriter, r *http.Request) {
-	if err := s.Software.StayConnected(r.Context()); err != nil {
-		writeError(w, http.StatusBadGateway, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+func (s *Server) postUnattended(r *http.Request) (any, error) {
+	return done, fail(http.StatusBadGateway, s.Software.StayConnected(r.Context()))
 }
 
 // mobileDataStatus is what there is to do before phones on mobile data can reach
@@ -272,21 +227,14 @@ func (s *Server) mobileDataStatus(in doctor.Input) *SoftwareStatus {
 }
 
 // postMobileData lets phones on mobile data reach the engine, which restarts it.
-func (s *Server) postMobileData(w http.ResponseWriter, r *http.Request) {
+func (s *Server) postMobileData(r *http.Request) (any, error) {
 	switch {
 	case !s.Gather(r.Context()).MobileDataOff():
-		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
-		return
+		return done, nil
 	case s.Sessions.streaming():
-		writeError(w, http.StatusConflict, errStreaming)
-		return
-	case !s.Software.begin(mobileData):
-		writeError(w, http.StatusConflict, errUpdateBusy)
-		return
+		return nil, fail(http.StatusConflict, errStreaming)
 	}
-	ctx := r.Context()
-	go func() { s.Software.end(mobileData, s.Software.AllowMobileData(ctx)) }()
-	writeJSON(w, http.StatusAccepted, map[string]bool{"ok": true})
+	return s.Software.run(r, mobileData, s.Software.AllowMobileData)
 }
 
 // job says how the last work on a program went, or that it goes on.
@@ -294,6 +242,17 @@ func (p *Software) job(id string) SoftwareStatus {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.jobs[id]
+}
+
+// run starts work on a program unless other work goes on. How it goes is part of
+// the status.
+func (p *Software) run(r *http.Request, id string, work func(context.Context) error) (any, error) {
+	if !p.begin(id) {
+		return nil, fail(http.StatusConflict, errUpdateBusy)
+	}
+	ctx := r.Context()
+	go func() { p.end(id, work(ctx)) }()
+	return accepted{done}, nil
 }
 
 // begin claims Software for the update of a program.

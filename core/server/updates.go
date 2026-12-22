@@ -182,76 +182,60 @@ func (s *Server) watchUpdates(ctx context.Context) {
 	}
 }
 
-func (s *Server) postUpdateCheck(w http.ResponseWriter, r *http.Request) {
+func (s *Server) postUpdateCheck(r *http.Request) (any, error) {
 	ctx, cancel := context.WithTimeout(r.Context(), checkPatience)
 	defer cancel()
 	var looking sync.WaitGroup
 	looking.Go(func() { s.Software.look(ctx) })
 	err := s.Updates.Check(ctx, s.Version)
 	looking.Wait()
-	if err != nil {
-		writeError(w, http.StatusBadGateway, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, s.Updates.Status())
+	return s.Updates.Status(), fail(http.StatusBadGateway, err)
 }
 
 // postUpdateInstall starts the update. Its progress is part of the status.
-func (s *Server) postUpdateInstall(w http.ResponseWriter, r *http.Request) {
-	s.startUpdate(w, r, updateDownloading, s.Updates.install)
+func (s *Server) postUpdateInstall(r *http.Request) (any, error) {
+	return s.startUpdate(r, updateDownloading, s.Updates.install)
 }
 
 // startUpdate runs an update, which begins with work, unless a device is
 // streaming.
-func (s *Server) startUpdate(w http.ResponseWriter, r *http.Request, work string, run func(context.Context) error) {
+func (s *Server) startUpdate(r *http.Request, work string, run func(context.Context) error) (any, error) {
 	if s.Sessions.streaming() {
-		writeError(w, http.StatusConflict, errUpdateStreaming)
-		return
+		return nil, fail(http.StatusConflict, errUpdateStreaming)
 	}
-	if err := s.Updates.begin(work); err != nil {
-		writeError(w, http.StatusConflict, err)
-		return
+	return s.Updates.run(r, work, run)
+}
+
+// run starts a piece of work. How it goes is part of the status.
+func (u *Updates) run(r *http.Request, work string, do func(context.Context) error) (any, error) {
+	if err := u.begin(work); err != nil {
+		return nil, fail(http.StatusConflict, err)
 	}
 	ctx := r.Context()
-	go func() { s.Updates.end(run(ctx)) }()
-	writeJSON(w, http.StatusAccepted, s.Updates.Status())
+	go func() { u.end(do(ctx)) }()
+	return accepted{u.Status()}, nil
 }
 
 // fromPhone serves what a phone may only do once this PC has allowed it.
-func (s *Server) fromPhone(do func(*PhoneUpdates, http.ResponseWriter, *http.Request)) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func (s *Server) fromPhone(do func(*PhoneUpdates, *http.Request) (any, error)) http.HandlerFunc {
+	return answer(func(r *http.Request) (any, error) {
 		phone := s.Updates.Phone
 		if phone == nil || !phone.on.Load() {
-			writeError(w, http.StatusForbidden, errNotFromPhone)
-			return
+			return nil, fail(http.StatusForbidden, errNotFromPhone)
 		}
-		do(phone, w, r)
-	}
+		return do(phone, r)
+	})
 }
 
 // postPhoneUpdates allows updates from a phone or forbids them. Windows asks
 // for permission, so its outcome is part of the status.
-func (s *Server) postPhoneUpdates(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		On bool `json:"on"`
-	}
-	if !readJSON(w, r, &req) {
-		return
-	}
+func (s *Server) postPhoneUpdates(r *http.Request, req struct{ On bool `json:"on"` }) (any, error) {
 	phone := s.Updates.Phone
 	if phone == nil {
-		writeError(w, http.StatusNotFound, errNotFromPhone)
-		return
+		return nil, fail(http.StatusNotFound, errNotFromPhone)
 	}
-	if err := s.Updates.begin(updateAsking); err != nil {
-		writeError(w, http.StatusConflict, err)
-		return
-	}
-	ctx := r.Context()
-	go func() {
-		err := phone.Allow(ctx, req.On)
-		phone.look()
-		s.Updates.end(err)
-	}()
-	writeJSON(w, http.StatusAccepted, s.Updates.Status())
+	return s.Updates.run(r, updateAsking, func(ctx context.Context) error {
+		defer phone.look()
+		return phone.Allow(ctx, req.On)
+	})
 }
