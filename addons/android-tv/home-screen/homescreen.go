@@ -75,12 +75,12 @@ func look(t *tv.TV, ctx context.Context, _ args) (any, error) {
 	}
 	out := map[string]any{"home": tv.App(home), "installed": installed}
 	if r.Home != "" {
-		off, err := t.Packages(ctx, "-d")
+		apps, err := t.Apps(ctx)
 		if err != nil {
 			return nil, err
 		}
 		// A system update can turn apps on again.
-		backOn := slices.DeleteFunc(slices.Clone(r.Off), func(name string) bool { return off[name] })
+		backOn := slices.DeleteFunc(slices.Clone(r.Off), func(name string) bool { return !apps[name] })
 		out["replaced"] = map[string]any{"home": tv.App(r.Home), "turnedOff": append([]string{}, r.Off...), "backOn": append([]string{}, backOn...), "time": r.Time}
 	}
 	return out, nil
@@ -195,16 +195,12 @@ func try(t *tv.TV, ctx context.Context, before string, old, r record, rival stri
 // r before. It returns what it turned off.
 func turnOff(t *tv.TV, ctx context.Context, home string, r *record) ([]string, error) {
 	turnedOff := []string{}
-	all, err := t.Packages(ctx, "")
-	if err != nil {
-		return turnedOff, err
-	}
-	off, err := t.Packages(ctx, "-d")
+	apps, err := t.Apps(ctx)
 	if err != nil {
 		return turnedOff, err
 	}
 	for _, name := range []string{home, googleSetup} {
-		if !all[name] || off[name] {
+		if !apps[name] {
 			continue
 		}
 		if !slices.Contains(r.Off, name) {

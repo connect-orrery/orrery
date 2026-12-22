@@ -83,7 +83,7 @@ func status(t *tv.TV, ctx context.Context, _ args) (any, error) {
 	if err := t.Load(&entries); err != nil {
 		return nil, err
 	}
-	off, err := t.Packages(ctx, "-d")
+	apps, err := t.Apps(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +95,7 @@ func status(t *tv.TV, ctx context.Context, _ args) (any, error) {
 	}
 	rows := []row{}
 	for _, e := range entries {
-		rows = append(rows, row{e, !off[e.Package]})
+		rows = append(rows, row{e, apps[e.Package]})
 	}
 	return map[string]any{"turnedOff": rows}, nil
 }
@@ -127,23 +127,18 @@ func health(t *tv.TV, ctx context.Context) (Health, error) {
 	if m := component.FindStringSubmatch(out); m != nil {
 		h.Keyboard = m[1]
 	}
-	all, err := t.Packages(ctx, "")
+	apps, err := t.Apps(ctx)
 	if err != nil {
 		return h, err
 	}
-	off, err := t.Packages(ctx, "-d")
-	if err != nil {
-		return h, err
-	}
-	if h.Keyboard != "" && (!all[h.Keyboard] || off[h.Keyboard]) {
+	if h.Keyboard != "" && !apps[h.Keyboard] {
 		h.Problems = append(h.Problems, "the keyboard is off")
 	}
-	if all[moonlight] {
+	if on, there := apps[moonlight]; on {
 		h.Moonlight = "ready"
-		if off[moonlight] {
-			h.Moonlight = "off"
-			h.Problems = append(h.Problems, "Moonlight is off")
-		}
+	} else if there {
+		h.Moonlight = "off"
+		h.Problems = append(h.Problems, "Moonlight is off")
 	}
 	h.OK = len(h.Problems) == 0
 	return h, nil
@@ -174,26 +169,22 @@ func disable(t *tv.TV, ctx context.Context, a args) (any, error) {
 	for _, m := range component.FindAllStringSubmatch(out, -1) {
 		inUse[m[1]] = "a TV input"
 	}
-	all, err := t.Packages(ctx, "")
-	if err != nil {
-		return nil, err
-	}
-	off, err := t.Packages(ctx, "-d")
+	apps, err := t.Apps(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var batch []string
 	for _, p := range packages {
-		switch {
+		switch on, there := apps[p]; {
 		case !tv.PackageName.MatchString(p):
 			return nil, fmt.Errorf("%q is not a package name; nothing was changed", p)
 		case isProtected(p):
 			return nil, fmt.Errorf("%s is protected because the TV needs it; nothing was changed", p)
 		case inUse[p] != "":
 			return nil, fmt.Errorf("%s is %s; nothing was changed", p, inUse[p])
-		case !all[p]:
+		case !there:
 			return nil, fmt.Errorf("%s is not on this TV; nothing was changed", p)
-		case !off[p] && !slices.Contains(batch, p):
+		case on && !slices.Contains(batch, p):
 			batch = append(batch, p)
 		}
 	}
@@ -246,7 +237,7 @@ func restore(t *tv.TV, ctx context.Context, a args) (any, error) {
 			return nil, fmt.Errorf("%q was not turned off by this add-on; nothing was changed", p)
 		}
 	}
-	all, err := t.Packages(ctx, "")
+	apps, err := t.Apps(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -258,7 +249,7 @@ func restore(t *tv.TV, ctx context.Context, a args) (any, error) {
 			left = append(left, e)
 			continue
 		}
-		if !all[e.Package] {
+		if _, there := apps[e.Package]; !there {
 			gone = append(gone, e.Package) // the owner uninstalled it
 			continue
 		}

@@ -33,23 +33,28 @@ type TV struct {
 	Journal string
 }
 
+// Connect connects to the device of a request.
+func Connect(ctx context.Context, req sdk.Request, progress func(string)) (*adb.Device, error) {
+	if req.Device == nil || req.Device.Address == "" {
+		return nil, errors.New("no device address was given")
+	}
+	progress("Connecting to " + req.Device.Name)
+	return adb.Connect(ctx, req.Device.Address, func() {
+		progress("Accept the debugging prompt on " + req.Device.Name)
+	})
+}
+
 // Handler connects to the device of a request and runs do on it. A is what the
 // command takes.
 func Handler[A any](do func(t *TV, ctx context.Context, args A) (any, error)) sdk.Handler {
 	return func(ctx context.Context, req sdk.Request, progress func(string)) (any, error) {
-		if req.Device == nil || req.Device.Address == "" {
-			return nil, errors.New("no device address was given")
-		}
 		var args A
 		if len(req.Args) > 0 {
 			if err := json.Unmarshal(req.Args, &args); err != nil {
 				return nil, err
 			}
 		}
-		progress("Connecting to " + req.Device.Name)
-		d, err := adb.Connect(ctx, req.Device.Address, func() {
-			progress("Accept the debugging prompt on " + req.Device.Name)
-		})
+		d, err := Connect(ctx, req, progress)
 		if err != nil {
 			return nil, err
 		}
@@ -93,20 +98,35 @@ func (t *TV) Save(v any) error {
 	return state.WriteFile(t.Journal, data)
 }
 
-// Packages names the installed apps. With the flag "-d" it names only those that
-// are off.
-func (t *TV) Packages(ctx context.Context, flag string) (map[string]bool, error) {
-	out, err := t.Shell(ctx, "pm list packages "+flag)
+// Apps names the installed apps and says which of them are on.
+func (t *TV) Apps(ctx context.Context) (map[string]bool, error) {
+	all, err := t.Shell(ctx, "pm list packages")
 	if err != nil {
 		return nil, err
 	}
-	names := map[string]bool{}
-	for line := range strings.Lines(out) {
+	off, err := t.Shell(ctx, "pm list packages -d")
+	if err != nil {
+		return nil, err
+	}
+	apps := map[string]bool{}
+	for _, name := range Packages(all) {
+		apps[name] = true
+	}
+	for _, name := range Packages(off) {
+		apps[name] = false
+	}
+	return apps, nil
+}
+
+// Packages returns the names in a list of packages.
+func Packages(list string) []string {
+	names := []string{}
+	for line := range strings.Lines(list) {
 		if name, ok := strings.CutPrefix(strings.TrimSpace(line), "package:"); ok {
-			names[name] = true
+			names = append(names, name)
 		}
 	}
-	return names, nil
+	return names
 }
 
 // Off turns an app off, and On turns it back on.

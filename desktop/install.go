@@ -24,7 +24,6 @@ import (
 	"github.com/connect-orrery/orrery/core/server"
 	"github.com/connect-orrery/orrery/core/setup"
 	"github.com/connect-orrery/orrery/core/state"
-	"github.com/connect-orrery/orrery/desktop/icon"
 )
 
 // Exit codes of the install window, which tell the installer how to go on.
@@ -55,17 +54,7 @@ func runInstall(scale float64, logger *log.Logger, update bool) (int, error) {
 	}
 	defer os.RemoveAll(data)
 	width, height := windowSize(920, 640, scale, workArea())
-	w, err := openWebView(webview2.WebViewOptions{
-		DataPath:  data,
-		AutoFocus: true,
-		WindowOptions: webview2.WindowOptions{
-			Title:  "Orrery",
-			Width:  width,
-			Height: height,
-			Center: true,
-			IconId: icon.Resource,
-		},
-	})
+	w, err := openWebView(data, width, height)
 	if err != nil {
 		return 1, err
 	}

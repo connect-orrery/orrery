@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-
-	"github.com/connect-orrery/orrery/core/proc"
 )
 
 // ErrNotInstalled means the tailscale CLI was not found.
@@ -25,13 +23,9 @@ type Identity struct {
 // "100.64.0.2:51234". Tailscale guarantees the address cannot be spoofed
 // inside the tailnet.
 func Whois(ctx context.Context, remoteAddr string) (Identity, error) {
-	bin, ok := cliPath()
-	if !ok {
-		return Identity{}, ErrNotInstalled
-	}
-	out, err := proc.Command(ctx, bin, "whois", "--json", remoteAddr).Output()
+	out, err := run(ctx, "whois", "--json", remoteAddr)
 	if err != nil {
-		return Identity{}, fmt.Errorf("tailscale whois %s: %w", remoteAddr, err)
+		return Identity{}, err
 	}
 	return parseWhois(out)
 }
@@ -42,9 +36,7 @@ func parseWhois(data []byte) (Identity, error) {
 			Name string
 			Tags []string
 		}
-		UserProfile *struct {
-			LoginName string
-		}
+		UserProfile struct{ LoginName string }
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return Identity{}, fmt.Errorf("tailscale whois: %w", err)
@@ -52,29 +44,18 @@ func parseWhois(data []byte) (Identity, error) {
 	if raw.Node == nil {
 		return Identity{}, errors.New("tailscale whois: no node in response")
 	}
-	id := Identity{NodeName: raw.Node.Name, Tags: raw.Node.Tags}
-	if raw.UserProfile != nil {
-		id.LoginName = raw.UserProfile.LoginName
-	}
-	return id, nil
+	return Identity{LoginName: raw.UserProfile.LoginName, NodeName: raw.Node.Name, Tags: raw.Node.Tags}, nil
 }
 
 // Cert has Tailscale issue (or renew) the HTTPS certificate for this node's
 // DNS name and returns the certificate and key file paths in dir. The tailnet
 // must have HTTPS certificates enabled.
 func Cert(ctx context.Context, dnsName, dir string) (certFile, keyFile string, err error) {
-	bin, ok := cliPath()
-	if !ok {
-		return "", "", ErrNotInstalled
-	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", "", err
 	}
 	certFile = filepath.Join(dir, dnsName+".crt")
 	keyFile = filepath.Join(dir, dnsName+".key")
-	cmd := proc.Command(ctx, bin, "cert", "--cert-file", certFile, "--key-file", keyFile, dnsName)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return "", "", fmt.Errorf("tailscale cert: %w: %s", err, out)
-	}
-	return certFile, keyFile, nil
+	_, err = run(ctx, "cert", "--cert-file", certFile, "--key-file", keyFile, dnsName)
+	return certFile, keyFile, err
 }

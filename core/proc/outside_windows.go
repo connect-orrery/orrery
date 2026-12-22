@@ -69,12 +69,12 @@ func RunOutside() (code int, ok bool) {
 // Shell opens the process of Windows' shell, Explorer, which runs with the
 // rights of the user who is signed in.
 func Shell(access uint32) (windows.Handle, error) {
-	window, _, _ := windows.NewLazySystemDLL("user32.dll").NewProc("GetShellWindow").Call()
+	window := windows.GetShellWindow()
 	if window == 0 {
 		return 0, errNoShell
 	}
 	var id uint32
-	if _, err := windows.GetWindowThreadProcessId(windows.HWND(window), &id); err != nil {
+	if _, err := windows.GetWindowThreadProcessId(window, &id); err != nil {
 		return 0, err
 	}
 	return windows.OpenProcess(access, false, id)

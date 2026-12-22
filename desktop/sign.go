@@ -114,7 +114,7 @@ func (s *sign) open() error {
 		return errors.New("the sign could not be shown")
 	}
 	// Windows 10 does not know these and shows a plain bar.
-	for attribute, value := range map[uintptr]uint32{33: 2 /* round corners */, 34: signBorder} {
+	for attribute, value := range map[uint32]uint32{33: 2 /* round corners */, 34: signBorder} {
 		setFrame(s.window, attribute, value)
 	}
 	s.place()

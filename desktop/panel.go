@@ -9,12 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"syscall"
 	"time"
 	"unsafe"
 
 	webview2 "github.com/jchv/go-webview2"
 	"github.com/jchv/go-webview2/webviewloader"
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
 	"github.com/connect-orrery/orrery/core/server"
@@ -22,7 +22,7 @@ import (
 	"github.com/connect-orrery/orrery/desktop/icon"
 )
 
-// panelTitle is the panel window's title.
+// panelTitle is the title of the panel's window and of the one that sets this PC up.
 const panelTitle = "Orrery"
 
 var errNoWebView = errors.New("Orrery needs Microsoft Edge WebView2, which is missing on this PC. Choose OK to download it from Microsoft. Install it, then try again.")
@@ -30,13 +30,18 @@ var errNoWebView = errors.New("Orrery needs Microsoft Edge WebView2, which is mi
 // webViewDownload is Microsoft's installer for what errNoWebView asks for.
 const webViewDownload = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
 
-// openWebView opens a window. It looks for WebView2 first, because the library
-// leaves an empty window behind when it is missing.
-func openWebView(options webview2.WebViewOptions) (webview2.WebView, error) {
+// openWebView opens a window that keeps its browser data in the folder data. It
+// looks for WebView2 first, because the library leaves an empty window behind when
+// it is missing.
+func openWebView(data string, width, height uint) (webview2.WebView, error) {
 	if version, err := webviewloader.GetInstalledVersion(); err != nil || version == "" {
 		return nil, errNoWebView
 	}
-	w := webview2.NewWithOptions(options)
+	w := webview2.NewWithOptions(webview2.WebViewOptions{
+		DataPath:      data,
+		AutoFocus:     true,
+		WindowOptions: webview2.WindowOptions{Title: panelTitle, Width: width, Height: height, Center: true, IconId: icon.Resource},
+	})
 	if w == nil {
 		return nil, errNoWebView
 	}
@@ -61,17 +66,7 @@ func runPanel(scale float64, page string) error {
 		return err
 	}
 	width, height := windowSize(1040, 760, scale, workArea())
-	w, err := openWebView(webview2.WebViewOptions{
-		DataPath:  filepath.Join(cache, "Orrery", "webview"),
-		AutoFocus: true,
-		WindowOptions: webview2.WindowOptions{
-			Title:  panelTitle,
-			Width:  width,
-			Height: height,
-			Center: true,
-			IconId: icon.Resource,
-		},
-	})
+	w, err := openWebView(filepath.Join(cache, "Orrery", "webview"), width, height)
 	if err != nil {
 		return err
 	}
@@ -135,8 +130,8 @@ func enableHighDPI() float64 {
 
 // setFrame sets how Windows draws a window's frame. It does nothing where Windows
 // does not know attribute.
-func setFrame(window, attribute uintptr, value uint32) {
-	syscall.NewLazyDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute").Call(window, attribute, uintptr(unsafe.Pointer(&value)), 4)
+func setFrame(window uintptr, attribute, value uint32) {
+	windows.DwmSetWindowAttribute(windows.HWND(window), attribute, unsafe.Pointer(&value), 4)
 }
 
 // matchFrame gives a window's title bar the color that the page below it has at
@@ -198,28 +193,21 @@ func windowSize(width, height, scale float64, area rect) (w, h uint) {
 }
 
 func openInBrowser(url string) {
-	verb, _ := syscall.UTF16PtrFromString("open")
-	target, _ := syscall.UTF16PtrFromString(url)
-	const swShowNormal = 1
-	syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW").Call(0, uintptr(unsafe.Pointer(verb)), uintptr(unsafe.Pointer(target)), 0, 0, swShowNormal)
+	verb, _ := windows.UTF16PtrFromString("open")
+	target, _ := windows.UTF16PtrFromString(url)
+	windows.ShellExecute(0, verb, target, nil, nil, windows.SW_SHOWNORMAL)
 }
 
 // messageBox shows a message in front of other windows and reports whether the
 // owner chose OK. With ask they can also choose Cancel.
 func messageBox(title, text string, ask bool) bool {
-	t, _ := syscall.UTF16PtrFromString(title)
-	m, _ := syscall.UTF16PtrFromString(text)
-	const (
-		mbOKCancel      = 0x1
-		mbIconError     = 0x10
-		mbSetForeground = 0x10000
-		mbTopmost       = 0x40000
-		idOK            = 1
-	)
-	flags := uintptr(mbIconError | mbSetForeground | mbTopmost)
+	t, _ := windows.UTF16PtrFromString(title)
+	m, _ := windows.UTF16PtrFromString(text)
+	flags := uint32(windows.MB_ICONERROR | windows.MB_SETFOREGROUND | windows.MB_TOPMOST)
 	if ask {
-		flags |= mbOKCancel
+		flags |= windows.MB_OKCANCEL
 	}
-	choice, _, _ := user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), flags)
-	return choice == idOK
+	const ok = 1
+	choice, _ := windows.MessageBox(0, m, t, flags)
+	return choice == ok
 }

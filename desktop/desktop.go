@@ -83,22 +83,17 @@ func show(arg func(int) string) (code int) {
 
 // openLog writes to a log file, since the app has no console.
 func openLog() *log.Logger {
-	dir, err := os.UserCacheDir()
-	if err == nil {
-		dir = filepath.Join(dir, "Orrery")
-		err = os.MkdirAll(dir, 0o700)
+	out := os.Stderr
+	if dir, err := os.UserCacheDir(); err == nil {
+		path := filepath.Join(dir, "Orrery", "orrery-desktop.log")
+		os.MkdirAll(filepath.Dir(path), 0o700)
+		const enough = 1 << 20
+		if info, err := os.Stat(path); err == nil && info.Size() > enough {
+			os.Rename(path, path+".old") // fails while another window writes to it
+		}
+		if f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
+			out = f
+		}
 	}
-	if err != nil {
-		return log.New(os.Stderr, "orrery: ", log.LstdFlags)
-	}
-	path := filepath.Join(dir, "orrery-desktop.log")
-	const enough = 1 << 20
-	if info, err := os.Stat(path); err == nil && info.Size() > enough {
-		os.Rename(path, path+".old") // fails while another window writes to it
-	}
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
-	if err != nil {
-		return log.New(os.Stderr, "orrery: ", log.LstdFlags)
-	}
-	return log.New(f, "orrery: ", log.LstdFlags)
+	return log.New(out, "orrery: ", log.LstdFlags)
 }

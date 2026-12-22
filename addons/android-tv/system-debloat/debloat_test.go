@@ -43,7 +43,7 @@ func (f *fakeTV) shell(_ context.Context, command string) (string, error) {
 		return "com.example.keyboard/.Ime\n", nil
 	case command == "dumpsys tv_input":
 		return "inputMap: com.example.hdmi/.HdmiService/HW1\n", nil
-	case command == "pm list packages ":
+	case command == "pm list packages":
 		return list(f.installed)
 	case command == "pm list packages -d":
 		return list(f.off)
@@ -165,13 +165,13 @@ func TestProtectedVendorParts(t *testing.T) {
 func TestOnDevice(t *testing.T) {
 	d := tvtest.Connect(t)
 	ctx := context.Background()
-	all, err := d.Packages(ctx, "")
+	apps, err := d.Apps(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var app string
 	for _, name := range []string{"com.google.android.youtube.tv", "com.google.android.katniss", "com.google.android.tts", "com.android.dreams.basic"} {
-		if all[name] {
+		if apps[name] {
 			app = name
 			break
 		}
@@ -184,13 +184,13 @@ func TestOnDevice(t *testing.T) {
 	} else {
 		t.Logf("%+v", out)
 	}
-	if off, _ := d.Packages(ctx, "-d"); !off[app] {
+	if apps, _ := d.Apps(ctx); apps[app] {
 		t.Errorf("%s is still on", app)
 	}
 	if _, err := restore(d, ctx, args{}); err != nil {
 		t.Fatal(err)
 	}
-	if off, _ := d.Packages(ctx, "-d"); off[app] {
+	if apps, _ := d.Apps(ctx); !apps[app] {
 		t.Errorf("%s is still off", app)
 	}
 }

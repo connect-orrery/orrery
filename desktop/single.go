@@ -5,19 +5,18 @@ package desktop
 import (
 	"syscall"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
-var (
-	user32   = syscall.NewLazyDLL("user32.dll")
-	kernel32 = syscall.NewLazyDLL("kernel32.dll")
-)
+var user32 = syscall.NewLazyDLL("user32.dll")
 
 // claim takes a name that only one process of this user can have at a time, and
 // reports whether it was free. Windows frees it when the process ends.
-func claim(name string) (mutex uintptr, first bool) {
-	n, _ := syscall.UTF16PtrFromString(`Local\` + name)
-	mutex, _, err := kernel32.NewProc("CreateMutexW").Call(0, 1, uintptr(unsafe.Pointer(n)))
-	return mutex, err != syscall.ERROR_ALREADY_EXISTS
+func claim(name string) (mutex windows.Handle, first bool) {
+	n, _ := windows.UTF16PtrFromString(`Local\` + name)
+	mutex, err := windows.CreateMutex(nil, true, n)
+	return mutex, err != windows.ERROR_ALREADY_EXISTS
 }
 
 // claimPanel makes this process the one that shows the panel. An open panel
@@ -36,9 +35,8 @@ func claimPanel(page string) bool {
 	if window := panelWindow(); window != 0 {
 		user32.NewProc("PostMessageW").Call(window, wmClose, 0, 0)
 	}
-	const abandoned = 0x80
-	got, _, _ := kernel32.NewProc("WaitForSingleObject").Call(mutex, wait)
-	return got == 0 || got == abandoned
+	got, _ := windows.WaitForSingleObject(mutex, wait)
+	return got == windows.WAIT_OBJECT_0 || got == windows.WAIT_ABANDONED
 }
 
 // panelWindow finds the panel's window. Other programs can have the same title,

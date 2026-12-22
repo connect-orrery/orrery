@@ -12,7 +12,7 @@ func TestStreaming(t *testing.T) {
 			"b":{"DNSName":"laptop.","CurAddr":"192.0.2.1:41641","Relay":"sfo","TxBytes":` + laptop + `}}}`))
 	}
 	before := at("1000", "5000000")
-	if p, ok := streaming(before, at("3001000", "5001000"), 2*time.Second); !ok || p.Name != "phone." || p.CurAddr != "" {
+	if p, ok := streaming(before, at("3001000", "5001000"), 2*time.Second); !ok || p.DNSName != "phone." || p.CurAddr != "" {
 		t.Fatalf("got %+v %v, want the phone", p, ok)
 	}
 	if p, ok := streaming(before, at("2000", "5001000"), 2*time.Second); ok {

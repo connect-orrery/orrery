@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/connect-orrery/orrery/drivers/adb"
+	"github.com/connect-orrery/orrery/addons/android-tv/tv"
 	"github.com/connect-orrery/orrery/sdk"
 )
 
@@ -80,7 +80,7 @@ var sections = []section{
 	{"HDR", "dumpsys display", parseHDR},
 	{"video decoders", "dumpsys media.player", parseDecoders},
 	{"temperatures", "dumpsys thermalservice", parseTemperatures},
-	{"launcher", "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME", parseLauncher},
+	{"launcher", "cmd package resolve-activity --brief " + tv.HomeIntent, parseLauncher},
 	{"animations", "for s in window_animation_scale transition_animation_scale animator_duration_scale; do echo $s=$(settings get global $s); done", parseAnimations},
 	{"user apps", "pm list packages -3", packages(func(r *Report) *[]string { return &r.UserApps })},
 	{"system apps", "pm list packages -s", packages(func(r *Report) *[]string { return &r.SystemApps })},
@@ -89,13 +89,7 @@ var sections = []section{
 }
 
 func report(ctx context.Context, req sdk.Request, progress func(string)) (any, error) {
-	if req.Device == nil || req.Device.Address == "" {
-		return nil, errors.New("no device address was given")
-	}
-	progress("Connecting to " + req.Device.Name)
-	d, err := adb.Connect(ctx, req.Device.Address, func() {
-		progress("Accept the debugging prompt on " + req.Device.Name)
-	})
+	d, err := tv.Connect(ctx, req, progress)
 	if err != nil {
 		return nil, err
 	}
@@ -278,12 +272,7 @@ func parseAnimations(r *Report, out string) bool {
 // packages parses a package list. An empty one is a valid answer.
 func packages(field func(*Report) *[]string) func(*Report, string) bool {
 	return func(r *Report, out string) bool {
-		names := []string{}
-		for line := range strings.Lines(out) {
-			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "package:"); ok {
-				names = append(names, name)
-			}
-		}
+		names := tv.Packages(out)
 		slices.Sort(names)
 		*field(r) = names
 		return len(names) > 0 || strings.TrimSpace(out) == ""

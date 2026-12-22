@@ -7,8 +7,6 @@ import (
 	"regexp"
 	"strconv"
 	"time"
-
-	"github.com/connect-orrery/orrery/core/proc"
 )
 
 // Route is how this host reaches a device on the tailnet.
@@ -26,27 +24,16 @@ type Route struct {
 const streamRate = 100 << 10
 
 type traffic struct {
-	Name    string
+	DNSName string
 	CurAddr string
 	Relay   string
-	Tx      int64
+	TxBytes int64
 }
 
 func parseTraffic(data []byte) map[string]traffic {
-	var raw struct {
-		Peer map[string]struct {
-			DNSName string
-			CurAddr string
-			Relay   string
-			TxBytes int64
-		}
-	}
-	json.Unmarshal(data, &raw)
-	out := map[string]traffic{}
-	for k, p := range raw.Peer {
-		out[k] = traffic{Name: p.DNSName, CurAddr: p.CurAddr, Relay: p.Relay, Tx: p.TxBytes}
-	}
-	return out
+	var status struct{ Peer map[string]traffic }
+	json.Unmarshal(data, &status)
+	return status.Peer
 }
 
 // streaming returns the device that was sent the most between two looks, if
@@ -56,8 +43,8 @@ func streaming(before, after map[string]traffic, d time.Duration) (traffic, bool
 	most := int64(d.Seconds() * streamRate)
 	found := false
 	for k, p := range after {
-		if b, ok := before[k]; ok && p.Tx-b.Tx >= most {
-			best, most, found = p, p.Tx-b.Tx, true
+		if b, ok := before[k]; ok && p.TxBytes-b.TxBytes >= most {
+			best, most, found = p, p.TxBytes-b.TxBytes, true
 		}
 	}
 	return best, found
@@ -74,12 +61,8 @@ var pongDelay = regexp.MustCompile(` in (\d+)ms`)
 // StreamRoute returns the route of the stream this host sends over the
 // tailnet now. ok is false if it sends none, as with a device at home.
 func StreamRoute(ctx context.Context) (r Route, ok bool) {
-	bin, found := cliPath()
-	if !found {
-		return Route{}, false
-	}
 	look := func() map[string]traffic {
-		out, _ := proc.Command(ctx, bin, "status", "--json").Output()
+		out, _ := run(ctx, "status", "--json")
 		return parseTraffic(out)
 	}
 	const apart = 2 * time.Second
@@ -93,8 +76,8 @@ func StreamRoute(ctx context.Context) (r Route, ok bool) {
 	if !ok {
 		return Route{}, false
 	}
-	r = Route{Device: p.Name, Near: near(p.CurAddr), Relay: p.CurAddr == "" && p.Relay != ""}
-	out, _ := proc.Command(ctx, bin, "ping", "--c", "1", "--until-direct=false", "--timeout", "3s", p.Name).Output()
+	r = Route{Device: p.DNSName, Near: near(p.CurAddr), Relay: p.CurAddr == "" && p.Relay != ""}
+	out, _ := run(ctx, "ping", "--c", "1", "--until-direct=false", "--timeout", "3s", p.DNSName)
 	if m := pongDelay.FindSubmatch(out); m != nil {
 		ms, _ := strconv.Atoi(string(m[1]))
 		r.Delay = time.Duration(ms) * time.Millisecond

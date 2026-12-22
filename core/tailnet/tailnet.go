@@ -5,8 +5,10 @@
 package tailnet
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -63,13 +65,12 @@ func (s Status) Running() bool { return s.BackendState == "Running" }
 // Query runs `tailscale status --json`. A machine without Tailscale yields a
 // Status with Installed set to false and no error.
 func Query(ctx context.Context) (Status, error) {
-	bin, ok := cliPath()
-	if !ok {
+	out, err := run(ctx, "status", "--json")
+	if errors.Is(err, ErrNotInstalled) {
 		return Status{}, nil
 	}
-	out, err := proc.Command(ctx, bin, "status", "--json").Output()
 	if err != nil && len(out) == 0 {
-		return Status{Installed: true}, fmt.Errorf("tailscale status: %w", err)
+		return Status{Installed: true}, err
 	}
 	return parseStatus(out)
 }
@@ -95,16 +96,13 @@ func parseStatus(data []byte) (Status, error) {
 		User          map[string]struct{ LoginName string }
 		CertDomains   []string
 		Version       string
-		ClientVersion *struct{ LatestVersion string }
+		ClientVersion struct{ LatestVersion string }
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return Status{Installed: true}, fmt.Errorf("tailscale status: %w", err)
 	}
-	s := Status{Installed: true, BackendState: raw.BackendState, Peers: len(raw.Peer), HTTPS: len(raw.CertDomains) > 0}
+	s := Status{Installed: true, BackendState: raw.BackendState, Latest: raw.ClientVersion.LatestVersion, Peers: len(raw.Peer), HTTPS: len(raw.CertDomains) > 0}
 	s.Version, _, _ = strings.Cut(raw.Version, "-")
-	if raw.ClientVersion != nil {
-		s.Latest = raw.ClientVersion.LatestVersion
-	}
 	if raw.Self != nil {
 		s.HostName = raw.Self.HostName
 		s.DNSName = raw.Self.DNSName
@@ -145,4 +143,20 @@ func cliPath() (string, bool) {
 	}
 	p, err := exec.LookPath("tailscale")
 	return p, err == nil
+}
+
+// run runs a tailscale command and returns what it prints.
+func run(ctx context.Context, args ...string) ([]byte, error) {
+	bin, ok := cliPath()
+	if !ok {
+		return nil, ErrNotInstalled
+	}
+	out, err := proc.Command(ctx, bin, args...).Output()
+	if exit := new(exec.ExitError); errors.As(err, &exit) {
+		err = fmt.Errorf("%w: %s", err, bytes.TrimSpace(exit.Stderr))
+	}
+	if err != nil {
+		err = fmt.Errorf("tailscale %s: %w", args[0], err)
+	}
+	return out, err
 }
