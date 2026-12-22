@@ -62,9 +62,6 @@ const (
 // AdminUser is the engine admin account setup creates for Orrery.
 const AdminUser = "orrery"
 
-// ServiceNames are the Windows services Sunshine-family engines install.
-var ServiceNames = []string{"VibepolloService", "ApolloService", "SunshineService"}
-
 var (
 	// ErrNotElevated means a pending step needs administrator rights.
 	ErrNotElevated = errors.New("setup needs administrator rights: run it from an administrator terminal")
@@ -152,7 +149,7 @@ func (h Host) save(change func(*state.State)) error {
 
 // engineService is the name of the installed engine's service, or empty.
 func engineService(ctx context.Context, sys System) string {
-	for _, name := range ServiceNames {
+	for _, name := range engine.ServiceNames {
 		if sys.Exec(ctx, "sc.exe", "query", name) == nil {
 			return name
 		}
@@ -368,7 +365,7 @@ func SetupPlan(h Host, r *Run) []Step {
 				return confErr
 			}
 			if h.State.PreviousWebUIOrigin == nil {
-				prev, _ := confGet(conf, "origin_web_ui_allowed")
+				prev := h.Config.Values["origin_web_ui_allowed"]
 				if err := h.save(func(st *state.State) { st.PreviousWebUIOrigin = &prev }); err != nil {
 					return err
 				}

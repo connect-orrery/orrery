@@ -194,6 +194,9 @@ func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	in := s.Gather(r.Context())
 	st := s.state()
 	v := map[string]any{"tailnet": in.Tailnet, "locked": st.Locked != nil, "usage": st.Usage, "settings": st.Settings.WithDefaults(), "remote": s.Remote(), "phoneAddress": phoneAddress(in.Tailnet, in.Config), "paused": s.paused.waiting(), "screen": in.Config.Screen(), "streaming": s.Sessions.streaming()}
+	if port := in.Config.Port(); port != engine.DefaultPort {
+		v["port"] = port // Moonlight has to be told
+	}
 	if update := s.Updates.Status(); update != nil {
 		v["update"] = update
 	}

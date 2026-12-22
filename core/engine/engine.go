@@ -3,7 +3,6 @@
 package engine
 
 import (
-	"bufio"
 	"context"
 	"encoding/xml"
 	"errors"
@@ -73,9 +72,9 @@ type Config struct {
 }
 
 // WebUIOrigin returns who may open the engine's admin page: "pc", "lan" or
-// "wan". Engines default to "lan" when the key is unset.
+// "wan". Engines take it for "lan" when the key is unset or says anything else.
 func (c Config) WebUIOrigin() string {
-	if v := c.Values["origin_web_ui_allowed"]; v != "" {
+	if v := c.Values["origin_web_ui_allowed"]; v == "pc" || v == "wan" {
 		return v
 	}
 	return "lan"
@@ -95,8 +94,11 @@ func (c Config) Port() int {
 // ErrNoConfig means no engine config file was found in the known locations.
 var ErrNoConfig = errors.New("engine config not found")
 
-// FindConfig loads the config of the first engine installed in a known
-// location.
+// ServiceNames are the Windows services Sunshine-family engines install.
+var ServiceNames = []string{"VibepolloService", "ApolloService", "SunshineService"}
+
+// FindConfig loads the config of the engine that Windows runs as a service, or
+// of the first one installed in a known location.
 func FindConfig() (Config, error) { return findConfig(configPaths(), true) }
 
 // FindLeftover loads the first config in a known location, even if its engine is
@@ -108,16 +110,11 @@ func findConfig(paths []string, installed bool) (Config, error) {
 		if _, err := os.Stat(filepath.Join(filepath.Dir(filepath.Dir(p)), "sunshine.exe")); installed && errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		f, err := os.Open(p)
+		data, err := os.ReadFile(p)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		if err != nil {
-			return Config{Path: p}, err
-		}
-		values, err := parseConfig(f)
-		f.Close()
-		return Config{Path: p, Values: values}, err
+		return Config{Path: p, Values: ParseConfig(string(data))}, err
 	}
 	return Config{}, ErrNoConfig
 }
@@ -126,27 +123,50 @@ func configPaths() []string {
 	if runtime.GOOS != "windows" {
 		return nil
 	}
-	base := os.Getenv("ProgramFiles")
+	dirs := serviceDirs()
+	for _, name := range []string{"Vibepollo", "Apollo", "Sunshine"} {
+		dirs = append(dirs, filepath.Join(os.Getenv("ProgramFiles"), name))
+	}
 	var paths []string
-	for _, dir := range []string{"Vibepollo", "Apollo", "Sunshine"} {
-		paths = append(paths, filepath.Join(base, dir, "config", "sunshine.conf"))
+	for _, dir := range dirs {
+		paths = append(paths, filepath.Join(dir, "config", "sunshine.conf"))
 	}
 	return paths
 }
 
-func parseConfig(r io.Reader) (map[string]string, error) {
+// ParseConfig reads settings as the engine does: "#" starts a comment, a list may
+// take several lines, and the first of two settings with the same name counts. A
+// space after a value is part of it, so the engine does not take "pc " for "pc".
+func ParseConfig(text string) map[string]string {
 	values := map[string]string{}
-	sc := bufio.NewScanner(r)
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
+	for lines := strings.Split(text, "\n"); len(lines) > 0; {
+		n := SettingLines(lines)
+		var setting []string
+		for _, line := range lines[:n] {
+			line, _, _ = strings.Cut(strings.TrimRight(line, "\r"), "#")
+			setting = append(setting, line)
 		}
-		key, value, ok := strings.Cut(line, "=")
-		if !ok {
-			continue
+		lines = lines[n:]
+		key, value, _ := strings.Cut(strings.Join(setting, "\n"), "=")
+		key, value = strings.TrimSpace(key), strings.TrimLeft(value, " \t")
+		if _, known := values[key]; !known && key != "" && value != "" {
+			values[key] = value
 		}
-		values[strings.TrimSpace(key)] = strings.TrimSpace(value)
 	}
-	return values, sc.Err()
+	return values
+}
+
+// SettingLines returns how many of lines belong to the setting in the first one.
+func SettingLines(lines []string) int {
+	first, _, _ := strings.Cut(lines[0], "#")
+	if _, value, _ := strings.Cut(first, "="); !strings.HasPrefix(strings.TrimSpace(value), "[") {
+		return 1
+	}
+	open := 0
+	for i, line := range lines {
+		if open += strings.Count(line, "[") - strings.Count(line, "]"); open <= 0 {
+			return i + 1
+		}
+	}
+	return 1 // the list has no end
 }

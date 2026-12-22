@@ -1,26 +1,14 @@
 package setup
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"strings"
+
+	"github.com/connect-orrery/orrery/core/engine"
 )
 
-// confGet returns the value of key in an engine config file.
-func confGet(data []byte, key string) (string, bool) {
-	sc := bufio.NewScanner(bytes.NewReader(data))
-	sc.Buffer(make([]byte, 64<<10), 1<<20)
-	for sc.Scan() {
-		k, v, ok := strings.Cut(sc.Text(), "=")
-		if ok && strings.TrimSpace(k) == key {
-			return strings.TrimSpace(v), true
-		}
-	}
-	return "", false
-}
-
-// confSet sets key to value, replacing an existing line or appending one. An
+// confSet sets key to value, replacing an existing setting or appending one. An
 // empty value removes the key. Other lines are kept byte for byte.
 func confSet(data []byte, key, value string) []byte {
 	eol := "\n"
@@ -33,17 +21,20 @@ func confSet(data []byte, key, value string) []byte {
 	}
 	out := make([]string, 0, len(lines)+1)
 	found := false
-	for _, line := range lines {
-		line = strings.TrimRight(line, "\r")
-		k, _, ok := strings.Cut(line, "=")
+	for len(lines) > 0 {
+		n := engine.SettingLines(lines)
+		k, _, ok := strings.Cut(lines[0], "=")
 		if ok && strings.TrimSpace(k) == key {
 			if !found && value != "" {
 				out = append(out, key+" = "+value)
 			}
 			found = true
-			continue
+		} else {
+			for _, line := range lines[:n] {
+				out = append(out, strings.TrimRight(line, "\r"))
+			}
 		}
-		out = append(out, line)
+		lines = lines[n:]
 	}
 	if !found && value != "" {
 		out = append(out, key+" = "+value)
@@ -71,8 +62,8 @@ func isHookEntry(c prepCommand) bool {
 }
 
 func prepCommands(data []byte) ([]prepCommand, error) {
-	v, ok := confGet(data, prepKey)
-	if !ok || v == "" {
+	v := engine.ParseConfig(string(data))[prepKey]
+	if v == "" {
 		return nil, nil
 	}
 	var cmds []prepCommand

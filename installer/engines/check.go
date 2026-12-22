@@ -108,7 +108,7 @@ func within(limit time.Duration, do func() error) error {
 // the screen of whoever is signed in, and a test machine may have no one.
 func keepRunning(ctx context.Context) {
 	service := func() bool {
-		for _, name := range setup.ServiceNames {
+		for _, name := range engine.ServiceNames {
 			if out, _ := exec.CommandContext(ctx, "sc.exe", "query", name).Output(); strings.Contains(string(out), "RUNNING") {
 				return true
 			}

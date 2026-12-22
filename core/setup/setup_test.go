@@ -125,13 +125,7 @@ func (m *fakeMachine) observe(adminPort int) func(context.Context) (Host, error)
 		}
 		path := filepath.Join(m.dir, "Vibepollo", "config", "sunshine.conf")
 		if data, err := os.ReadFile(path); err == nil {
-			values := map[string]string{}
-			for _, k := range []string{"port", "origin_web_ui_allowed", "address_family"} {
-				if v, ok := confGet(data, k); ok {
-					values[k] = v
-				}
-			}
-			h.Config = engine.Config{Path: path, Values: values}
+			h.Config = engine.Config{Path: path, Values: engine.ParseConfig(string(data))}
 		}
 		var err error
 		h.State, err = state.Load(h.StatePath)

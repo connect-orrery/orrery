@@ -15,6 +15,8 @@ const (
 	// updateDelay keeps the first check out of the way of signing in.
 	updateDelay    = 2 * time.Minute
 	updateInterval = 24 * time.Hour
+	// updateRetry is for a PC that has just woken up and is not online yet.
+	updateRetry = 10 * time.Minute
 	// checkPatience is how long the owner waits for a check, which is less than
 	// the desktop app waits for an answer.
 	checkPatience = 20 * time.Second
@@ -163,17 +165,19 @@ func (u *Updates) install(ctx context.Context) error {
 // watchUpdates looks for updates of Orrery and for tested engine versions once a
 // day while the owner wants that.
 func (s *Server) watchUpdates(ctx context.Context) {
-	for wait := updateDelay; ; wait = updateInterval {
+	for wait := updateDelay; ; {
 		select {
 		case <-ctx.Done():
 			return
 		case <-time.After(wait):
 		}
-		if !s.state().Settings.NoUpdateCheck {
-			s.Software.look(ctx)
-			if s.Updates != nil {
-				s.Updates.Check(ctx, s.Version) // the panel shows what went wrong
-			}
+		wait = updateInterval
+		if s.state().Settings.NoUpdateCheck {
+			continue
+		}
+		s.Software.look(ctx)
+		if s.Updates != nil && s.Updates.Check(ctx, s.Version) != nil { // the panel shows what went wrong
+			wait = updateRetry
 		}
 	}
 }

@@ -45,13 +45,18 @@ func TestParseServerInfoRejectsErrorStatus(t *testing.T) {
 }
 
 func TestParseConfig(t *testing.T) {
-	values, err := parseConfig(strings.NewReader("# comment\n\nlocale = zh\nport=48989\norigin_web_ui_allowed = pc\nmalformed line\n"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	values := ParseConfig("# comment\n\nlocale = zh\nport =\r\nport=48989\r\n#port = 1\nport = 2\norigin_web_ui_allowed = pc\nmalformed line\n" +
+		"list = [ # two\n  [1, 2],\n  [3]\n]\nafter = x\nendless = [1\nlast = y")
 	c := Config{Values: values}
-	if c.WebUIOrigin() != "pc" || c.Port() != 48989 || values["locale"] != "zh" {
+	if c.WebUIOrigin() != "pc" || c.Port() != 48989 || values["locale"] != "zh" || values["after"] != "x" || values["last"] != "y" {
 		t.Fatalf("unexpected config: %v", values)
+	}
+	c = Config{Values: ParseConfig("origin_web_ui_allowed = pc # only here\nport = 48989 \n")}
+	if c.WebUIOrigin() != "lan" || c.Port() != DefaultPort {
+		t.Errorf("took settings that the engine does not take: %q", c.Values)
+	}
+	if got := strings.Join(strings.Fields(values["list"]), ""); got != "[[1,2],[3]]" {
+		t.Errorf("a list over several lines became %q", got)
 	}
 }
 

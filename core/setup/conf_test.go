@@ -19,14 +19,16 @@ func TestConfSet(t *testing.T) {
 	if out != "b = 2\n" {
 		t.Fatalf("remove: %q", out)
 	}
-	if v, ok := confGet([]byte("x=1\nkey =  value \n"), "key"); !ok || v != "value" {
-		t.Fatalf("get: %q %v", v, ok)
+	list := "sizes = [\n  1x1,\n  2x2\n]\n"
+	out = string(confSet([]byte(list+"cmd = [\n  {}\n]\nb = 2\n"), "cmd", "[]"))
+	if out != list+"cmd = []\nb = 2\n" {
+		t.Fatalf("a list over several lines: %q", out)
 	}
 }
 
 func TestHookMergeKeepsUserCommands(t *testing.T) {
 	exe := `C:\Program Files\Orrery\orrery.exe`
-	in := []byte(`global_prep_cmd = [{"do":"user.exe start","undo":"user.exe stop","elevated":true}]` + "\n")
+	in := []byte("global_prep_cmd = [\n  {\"do\":\"user.exe start\",\"undo\":\"user.exe stop\",\"elevated\":true} # mine\n]\n")
 	if hasHook(in, exe) {
 		t.Fatal("hook reported before it was added")
 	}

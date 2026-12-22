@@ -956,7 +956,7 @@ function pinStep(back) {
     el("details", "", el("summary", "", t("No digits on the screen?")), el("div", "stack", ...adding.away
       ? [el("p", "sub", t("Check that Tailscale is on and connected, both on the device and on this PC. Then choose this PC in Moonlight again."))]
       : [el("p", "sub", t("Check that both devices are connected to the same router and that neither uses the guest Wi-Fi. Then close Moonlight and open it again. If this PC does not show up, press + in Moonlight and enter this address:")),
-      hostAddress ? el("p", "exact", hostAddress) : null])),
+      hostAddress ? el("p", "exact", forMoonlight(hostAddress)) : null])),
     el("div", "foot", button("Back", "quiet", "wizard back", back), connect));
   form.addEventListener("submit", async ev => {
     ev.preventDefault();
@@ -1737,6 +1737,9 @@ function tailnetAddress() {
   return tn.backendState === "Running" ? (tn.ips || []).find(a => a.includes(".")) : undefined;
 }
 
+// forMoonlight adds the engine's port to an address if it is not the usual one.
+const forMoonlight = address => address && status.port ? address + ":" + status.port : address;
+
 const awayButton = (cls, type) => button("Show me how", cls, "away steps", () => openSheet(t("Use it away from home"), () => awaySteps(type)));
 
 const streamFails = say("If Moonlight says “RTSP handshake failed”, delete this PC in Moonlight and add it again with the address Orrery gives the phone.");
@@ -1933,7 +1936,7 @@ function mobileDataControl() {
 // addressSteps bring this PC's address into Moonlight on a device. The one for
 // a phone is too long to type, so it is copied on the phone itself.
 function addressSteps(type) {
-  const long = type === "phone" ? status.phoneAddress : "", address = long || tailnetAddress();
+  const long = type === "phone" ? status.phoneAddress : "", address = long || forMoonlight(tailnetAddress());
   const paste = [t("Open Moonlight on the phone, choose + (Add PC) and paste it."), []];
   const code = long && onHost ? qrCode("address") : null;
   if (code) {

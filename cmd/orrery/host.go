@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/connect-orrery/orrery/core/doctor"
+	"github.com/connect-orrery/orrery/core/engine"
 	"github.com/connect-orrery/orrery/core/tailnet"
 )
 
@@ -108,8 +109,8 @@ func runACL(ctx context.Context, fs *flag.FlagSet, args []string, out output) in
 	if !ok {
 		return out.fail(fmt.Errorf("this host has no IPv4 tailnet address"))
 	}
-	owners := owners(s)
-	policy, err := tailnet.HostPolicy(ip, owners)
+	config, _ := engine.FindConfig() // without one the ports are the usual ones
+	policy, err := tailnet.HostPolicy(ip, config.Port(), owners(s))
 	if err != nil {
 		return out.fail(err)
 	}

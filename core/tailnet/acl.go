@@ -6,9 +6,12 @@ import (
 	"net/netip"
 )
 
-// StreamPorts are the engine ports Moonlight clients need. The engine's admin
-// port is deliberately absent.
-var StreamPorts = []string{"tcp:47984", "tcp:47989", "tcp:48010", "udp:47998-48000"}
+// streamPorts are the ports Moonlight clients need of an engine whose own port is
+// port, 47989 if it was not changed. The engine's admin port is deliberately
+// absent.
+func streamPorts(port int) []string {
+	return []string{fmt.Sprintf("tcp:%d", port-5), fmt.Sprintf("tcp:%d", port), fmt.Sprintf("tcp:%d", port+21), fmt.Sprintf("udp:%d-%d", port+9, port+11)}
+}
 
 // PanelPorts are the ports the Orrery panel tries, in order, at the host's
 // tailnet address. On the first its address needs no port number.
@@ -33,9 +36,10 @@ type Grant struct {
 	IP  []string `json:"ip"`
 }
 
-// HostPolicy lets the tailnet's members reach the host's streaming ports and
-// lets owners reach the panel. Nothing else on the host is opened.
-func HostPolicy(hostIP string, owners []string) (Policy, error) {
+// HostPolicy lets the tailnet's members reach the ports of the host's engine, which
+// has the port enginePort, and lets owners reach the panel. Nothing else on the
+// host is opened.
+func HostPolicy(hostIP string, enginePort int, owners []string) (Policy, error) {
 	addr, err := netip.ParseAddr(hostIP)
 	if err != nil || !addr.Is4() {
 		return Policy{}, fmt.Errorf("host address %q is not an IPv4 tailnet address", hostIP)
@@ -45,7 +49,7 @@ func HostPolicy(hostIP string, owners []string) (Policy, error) {
 		Grants: []Grant{{
 			Src: []string{"autogroup:member"},
 			Dst: []string{HostAlias},
-			IP:  StreamPorts,
+			IP:  streamPorts(enginePort),
 		}},
 	}
 	if len(owners) > 0 {

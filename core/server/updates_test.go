@@ -7,8 +7,10 @@ import (
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/connect-orrery/orrery/core/doctor"
@@ -178,4 +180,29 @@ func TestUpdateFromPhone(t *testing.T) {
 			t.Errorf("a phone could use %s after it was forbidden: %d", path, code)
 		}
 	}
+}
+
+type transport func(*http.Request) (*http.Response, error)
+
+func (t transport) RoundTrip(r *http.Request) (*http.Response, error) { return t(r) }
+
+// TestWatchUpdatesOffline has a PC that is not online yet when it is time to look.
+func TestWatchUpdatesOffline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		var looked []time.Duration
+		s := testServer()
+		s.Updates = &Updates{Source: update.Source{Client: &http.Client{Transport: transport(func(*http.Request) (*http.Response, error) {
+			if looked = append(looked, time.Since(start)); len(looked) == 1 {
+				return nil, update.ErrOffline
+			}
+			return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil // no release yet
+		})}}}
+		ctx, stop := context.WithTimeout(t.Context(), 30*time.Hour)
+		defer stop()
+		s.watchUpdates(ctx)
+		if want := []time.Duration{2 * time.Minute, 12 * time.Minute, 24*time.Hour + 12*time.Minute}; !slices.Equal(looked, want) {
+			t.Errorf("looked after %v, want %v", looked, want)
+		}
+	})
 }
