@@ -451,10 +451,7 @@ func SetupPlan(h Host, r *Run) []Step {
 			}
 			// The engine makes its identity when it first starts. A login saved before
 			// that would leave it without one, and no device could pair.
-			if h.Service != "" {
-				r.Sys.Exec(ctx, "net", "start", h.Service) // fails when it already runs
-			}
-			if err := waitForEngine(ctx, h.Config.Port()); err != nil {
+			if err := r.startEngine(ctx, h); err != nil {
 				return err
 			}
 			exe := filepath.Join(h.installDir(), "sunshine.exe")
@@ -473,6 +470,10 @@ func SetupPlan(h Host, r *Run) []Step {
 		apply: func(ctx context.Context) error {
 			if h.State.Engine == nil {
 				return errors.New("the engine admin account has not been created")
+			}
+			// It may be a new engine, and the account from an earlier setup.
+			if err := r.startEngine(ctx, h); err != nil {
+				return err
 			}
 			fp, err := certFingerprint(h.installDir())
 			if err != nil {
@@ -885,6 +886,14 @@ func waitForSettings(ctx context.Context, observe func(context.Context) (Host, e
 		case <-time.After(time.Second):
 		}
 	}
+}
+
+// startEngine starts the engine if it does not run, and waits until it answers.
+func (r *Run) startEngine(ctx context.Context, h Host) error {
+	if h.Service != "" {
+		r.Sys.Exec(ctx, "net", "start", h.Service) // fails when it already runs
+	}
+	return waitForEngine(ctx, h.Config.Port())
 }
 
 func waitForEngine(ctx context.Context, port int) error {

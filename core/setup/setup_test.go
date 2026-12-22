@@ -214,6 +214,9 @@ func TestSetupAndUninstall(t *testing.T) {
 			fmt.Fprint(w, `{"status":true}`)
 			return
 		}
+		if !m.answered.Load() {
+			t.Error("setup signed in before the engine had started")
+		}
 		user, pass, ok := r.BasicAuth()
 		if !ok || user != AdminUser || pass != m.password || r.URL.Path != "/api/token" {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -269,9 +272,10 @@ func TestSetupAndUninstall(t *testing.T) {
 	if h, _ = observe(ctx); m.password == old || h.State.Engine == nil || len(h.State.Engine.Token) == 0 || len(h.State.Devices) != 1 {
 		t.Fatalf("after the repair: %+v", h.State)
 	}
-	// The same when only the token has to be renewed, and somebody has changed
-	// the login meanwhile.
+	// The same when only the token has to be renewed, the engine is another one
+	// that still starts, and somebody has changed the login meanwhile.
 	m.password = "changed"
+	m.answered.Store(false)
 	if err := h.save(func(st *state.State) { st.Engine.ScopesVersion = 0 }); err != nil {
 		t.Fatal(err)
 	}
