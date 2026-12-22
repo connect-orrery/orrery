@@ -7,8 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -41,9 +41,6 @@ const EngineName = "Vibepollo"
 // stay. Windows asks the owner for permission.
 func UpdateEngine(ctx context.Context, r Release) error {
 	installer, err := download(ctx, r, os.TempDir())
-	if network := new(url.Error); errors.As(err, &network) {
-		return update.ErrOffline
-	}
 	if err != nil {
 		return err
 	}
@@ -76,7 +73,7 @@ func installEngine(ctx context.Context, sys System, r Release, already func() bo
 		case known == update.ErrRestart:
 			return known
 		case known != update.ErrBusy:
-			return err
+			return known
 		case time.Now().After(deadline):
 			return known
 		}
@@ -113,9 +110,6 @@ func UpdateEngineNow(ctx context.Context, orrery string) error {
 		return update.ErrNothingNewer
 	}
 	err = installEngine(ctx, OS{}, next, func() bool { return false })
-	if network := new(url.Error); errors.As(err, &network) {
-		return update.ErrOffline
-	}
 	if err == nil && waitForEngine(ctx, cfg.Port()) != nil {
 		return ErrEngineDown
 	}
@@ -150,7 +144,8 @@ const maxInstallerSize = 512 << 20
 var downloadClient = &http.Client{Timeout: 15 * time.Minute}
 
 // download fetches r into a new file in dir and returns its path. The file is
-// removed again unless its SHA-256 matches r.SHA256.
+// removed again unless its SHA-256 matches r.SHA256. Trouble with the network is
+// update.ErrOffline.
 func download(ctx context.Context, r Release, dir string) (string, error) {
 	if !strings.HasPrefix(r.URL, "https://") {
 		return "", errors.New("engine installer URL must use HTTPS")
@@ -161,7 +156,7 @@ func download(ctx context.Context, r Release, dir string) (string, error) {
 	}
 	resp, err := downloadClient.Do(req)
 	if err != nil {
-		return "", err
+		return "", update.ErrOffline
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -173,6 +168,9 @@ func download(ctx context.Context, r Release, dir string) (string, error) {
 	}
 	h := sha256.New()
 	n, err := io.Copy(io.MultiWriter(f, h), io.LimitReader(resp.Body, maxInstallerSize+1))
+	if disk := new(fs.PathError); err != nil && !errors.As(err, &disk) {
+		err = update.ErrOffline
+	}
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}

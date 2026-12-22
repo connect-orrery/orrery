@@ -34,9 +34,6 @@ function drawing(...paths) {
   return el("span", "pic", s);
 }
 
-// offline tells a missing connection apart from other failures.
-const offline = text => /dial tcp|no such host|timeout|timed out|connection (was )?(reset|refused)|TLS handshake|network is unreachable/i.test(text);
-
 // go shows another page. Its heading gets the focus, so that a screen reader
 // says what is on it.
 function go(next) {
@@ -101,8 +98,12 @@ function workingPage() {
 }
 
 function failedPage() {
+  // The name of the step comes first. What happens often has a translation, with
+  // advice in it.
+  const reason = failure.replace(/^.*?: /, ""), known = reason in Object.values(setup.words)[0], text = t(reason);
   return [el("h1", "", t("That did not work")), el("p", "lead", t("Nothing is lost. Try again, and Orrery picks up where it left off.")),
-    el("div", "note", el("span", "name", t("What went wrong")), el("p", "", offline(failure) ? t("The download failed. Check this PC's internet connection.") : language === "en" ? failure : t("The details, in English:") + " " + failure)),
+    el("div", "note", el("span", "name", t("What went wrong")), el("p", "", known ? text[0].toUpperCase() + text.slice(1) + (/[.。]$/.test(text) ? "" : ".") : language === "en" ? failure : t("The details, in English:") + " " + failure),
+      known ? null : el("p", "", t("If it happens again, restart this PC and run OrrerySetup once more."))),
     el("div", "foot", button("Close", "quiet", () => window.orreryFinish("later")), button("Try again", "", install))];
 }
 

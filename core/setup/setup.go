@@ -418,8 +418,8 @@ func SetupPlan(h Host, r *Run) []Step {
 			if h.Service != "" {
 				r.Sys.Exec(ctx, "net", "start", h.Service) // fails when it already runs
 			}
-			if waitForEngine(ctx, h.Config.Port()) != nil {
-				return errNotStarted
+			if err := waitForEngine(ctx, h.Config.Port()); err != nil {
+				return err
 			}
 			exe := filepath.Join(h.installDir(), "sunshine.exe")
 			if err := r.Sys.Exec(ctx, exe, "--creds", AdminUser, password); err != nil {
@@ -525,8 +525,8 @@ func restartStep(h Host, r *Run) Step {
 				return errors.New("no engine service found")
 			}
 			r.Sys.Exec(ctx, "net", "stop", h.Service)
-			if err := r.Sys.Exec(ctx, "net", "start", h.Service); err != nil {
-				return err
+			if r.Sys.Exec(ctx, "net", "start", h.Service) != nil {
+				return errNotStarted
 			}
 			r.restartPending = false
 			return waitForEngine(ctx, h.Config.Port())
@@ -805,7 +805,7 @@ func certFingerprint(installDir string) ([32]byte, error) {
 	return sha256.Sum256(block.Bytes), nil
 }
 
-var errNotStarted = errors.New("The streaming engine is installed but has not started. Restart this PC, then run OrrerySetup again.")
+var errNotStarted = errors.New("the streaming engine is installed but has not started. Restart this PC, then run OrrerySetup again")
 
 // settingsWait is how long a new engine has to write its settings.
 var settingsWait = 90 * time.Second
@@ -840,7 +840,7 @@ func waitForEngine(ctx context.Context, port int) error {
 			return nil
 		}
 		if time.Now().After(deadline) {
-			return errors.New("the engine did not come back within 90 seconds")
+			return errNotStarted
 		}
 		select {
 		case <-ctx.Done():

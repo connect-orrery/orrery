@@ -786,7 +786,7 @@ function add() {
   if (step === pinPage) return pinStep(to(3));
   if (step === 5) {
     return wizard(5, t("Connected"), t("Go back to Moonlight and choose Desktop. You will see this PC."),
-      [el("div", "card", row(t("How to leave the stream"), t(leaving[adding.type])), adding.type === "phone" ? touchHelp(false) : null),
+      [displayNote(), el("div", "card", row(t("How to leave the stream"), t(leaving[adding.type])), adding.type === "phone" ? touchHelp(false) : null),
         adding.type === "phone" && onHost ? el("div", "card", manageRow()) : null, doneCard(), guestCard(), sleepNote(), adding.away ? restartNote() : null],
       [button("Add another", "quiet", "wizard again", startAdding), button("Done", "", "wizard done", () => go({ page: "home" }))]);
   }
@@ -871,6 +871,13 @@ function doneCard() {
   return el("div", "card", row(t("Also use it away from home?"),
     t("It works at home now. To use it when you are out, install Tailscale on it and add one address in Moonlight. Do this once, before you leave home."), awayButton("quiet", adding.type)),
     el("p", "sub", t("You can also do this later from the device’s own page.")));
+}
+
+// displayNote reminds that the virtual display of a new engine works after a
+// restart.
+function displayNote() {
+  const c = (checks || []).find(c => c.id === "engine.virtual-display" && c.level !== "ok");
+  return c ? el("div", "card notice", row(t("Restart this PC once"), t(c.summaryText))) : null;
 }
 
 // sleepNote warns that this PC goes to sleep, which looks to a device as if it

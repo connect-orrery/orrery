@@ -24,6 +24,7 @@ import (
 	"github.com/connect-orrery/orrery/core/engine"
 	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/tailnet"
+	"github.com/connect-orrery/orrery/core/update"
 )
 
 // fakeMachine stands in for the host: commands change its fields instead of
@@ -472,6 +473,27 @@ func TestDownloadRejectsChecksumMismatch(t *testing.T) {
 	}
 	if _, err := download(context.Background(), Release{URL: "http://example.com/x.exe"}, dir); err == nil {
 		t.Fatal("expected plain HTTP to be refused")
+	}
+}
+
+// TestDownloadOffline makes sure that every trouble with the network has the text
+// that the setup window can translate.
+func TestDownloadOffline(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "1000")
+		w.Write([]byte("only the start"))
+	}))
+	defer func(c *http.Client) { downloadClient = c }(downloadClient)
+	downloadClient = srv.Client()
+	dir := t.TempDir()
+	for _, what := range []string{"a connection that breaks off", "no connection"} {
+		if _, err := download(context.Background(), Release{URL: srv.URL}, dir); err != update.ErrOffline {
+			t.Errorf("%s: got %v", what, err)
+		}
+		srv.Close()
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		t.Error("a broken download was left on disk")
 	}
 }
 
