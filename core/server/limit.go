@@ -16,16 +16,27 @@ import (
 // the device gets less from its next connection on.
 //
 // A network that only loses a packet now and then makes the picture stutter. More
-// repair data then helps, and less of the bitrate is left for the picture.
+// repair data then helps. The stream that runs gets the first share of it at once
+// and on top of its bitrate, which only the device can change. The second share
+// could fill up the network there, and the picture would arrive later. From the
+// next connection on it counts towards the bitrate, and less is left for the
+// picture.
 const (
 	// A device asks for this many whole pictures when a stream starts.
 	startRestarts = 2
 	// tooMany is how many more within a few seconds mean that the picture stands
 	// still. One or two can also be a short disturbance.
 	tooMany = 3
-	// A device gets the first share of repair data, and the second one if that is
-	// not enough.
+	// tooManyMore is the same for a stream that just got more data. Taking it back
+	// costs little.
+	tooManyMore = 2
+	// A device gets the first share of repair data if it misses parts of a
+	// picture every second, and the second one if it misses much more or if the
+	// first was not enough.
 	someRepair, moreRepair = 50, 100
+	// muchLoss is how many pictures a second miss parts when the first share will
+	// not be enough.
+	muchLoss = 5
 	// lookSeconds is how long a stream is watched before its network counts as
 	// good enough for it.
 	lookSeconds = 8
@@ -58,21 +69,32 @@ func fits(before, now engine.Stream) (kbps int, fine bool) {
 type loss struct {
 	uptime  float64
 	repairs int64
+	// more is when the stream got more repair data, and full when that turned out
+	// to be too much for its network. Both are 0 before that.
+	more, full float64
 }
 
-// lookForLoss reports whether a stream lost parts of a picture every second
-// since the look before, which can be seen as stutter. What the engine tells
-// about a stream grows with it, so every look waits twice as long as the last.
-func lookForLoss(ctx context.Context, admin *engine.Admin, a engine.Stream, before loss) (now loss, lossy bool) {
-	if a.Uptime < 2*max(before.uptime, lookSeconds) {
-		return before, false
+// lookForLoss returns the share of repair data that a stream needs because it
+// lost parts of a picture every second since the look before, which can be seen
+// as stutter. What the engine tells about a stream grows with it, so the looks
+// become rarer, down to one a minute.
+func lookForLoss(ctx context.Context, admin *engine.Admin, a engine.Stream, before loss) (now loss, repair int) {
+	if a.Uptime < max(before.uptime+min(before.uptime, 60), lookSeconds) {
+		return before, 0
 	}
 	full, err := admin.Stream(ctx, a.UUID)
 	if err != nil || len(full.Samples) == 0 {
-		return before, false
+		return before, 0
 	}
-	now = loss{a.Uptime, full.Samples[len(full.Samples)-1].Repairs}
-	return now, float64(now.repairs-before.repairs) >= now.uptime-before.uptime
+	now = before
+	now.uptime, now.repairs = a.Uptime, full.Samples[len(full.Samples)-1].Repairs
+	switch perSecond := float64(now.repairs-before.repairs) / (now.uptime - before.uptime); {
+	case perSecond >= muchLoss:
+		repair = moreRepair
+	case perSecond >= 1:
+		repair = someRepair
+	}
+	return now, repair
 }
 
 // setAt is when a device got its limit. It counts for the streams after that.
@@ -94,6 +116,7 @@ func (s *Server) fitStreams(ctx context.Context, admin *engine.Admin, active []e
 			next[d.ID] = nil
 		}
 	}
+	s.trying = false
 	looks, losses := map[string]engine.Stream{}, map[string]loss{}
 	for _, a := range active {
 		losses[a.UUID] = s.losses[a.UUID]
@@ -101,6 +124,7 @@ func (s *Server) fitStreams(ctx context.Context, admin *engine.Admin, active []e
 		if !ok {
 			before = engine.Stream{Restarts: startRestarts}
 		}
+		restarts := a.Restarts - before.Restarts
 		kbps, fine := fits(before, a)
 		if kbps > 0 || a.Uptime-before.Uptime >= lookSeconds {
 			before = a
@@ -122,12 +146,17 @@ func (s *Server) fitStreams(ctx context.Context, admin *engine.Admin, active []e
 		away := x.Route != nil && !x.Route.Near
 		// Whether a stream goes over the tailnet shows only after a while.
 		known := x.Route != nil || now.Sub(x.Start) >= routeTime
+		seen := losses[a.UUID]
+		switch {
+		case seen.more > 0 && seen.full == 0 && restarts >= tooManyMore && admin.RepairNow(ctx, 0) == nil:
+			kbps, seen.full, looks[a.UUID] = 0, a.Uptime, a
+		case seen.full > 0 && a.Uptime-seen.full < lookSeconds:
+			// Without the data on top it fits, but needs a moment to recover.
+			kbps, looks[a.UUID] = 0, a
+		}
 		fit := engine.Fit{Kbps: kbps}
 		if kbps == 0 {
-			var lossy bool
-			if losses[a.UUID], lossy = lookForLoss(ctx, admin, a, losses[a.UUID]); lossy {
-				fit.Repair = someRepair
-			}
+			seen, fit.Repair = lookForLoss(ctx, admin, a, seen)
 		}
 		var had engine.Fit
 		counts := false // for this stream, which began after it was set
@@ -137,8 +166,12 @@ func (s *Server) fitStreams(ctx context.Context, admin *engine.Admin, active []e
 		}
 		switch {
 		case fit != (engine.Fit{}):
-			if fit.Repair > 0 && had.Repair > 0 && counts {
+			own := had.Repair > 0 && counts // which goes before what all streams get
+			if fit.Repair > 0 && (own || seen.more > 0) {
 				fit.Repair = moreRepair
+			}
+			if fit.Repair > 0 && !own && seen.more == 0 && len(active) == 1 && admin.RepairNow(ctx, someRepair) == nil {
+				seen.more, looks[a.UUID] = a.Uptime, a
 			}
 			fit.Repair = max(fit.Repair, had.Repair)
 			if had.Kbps > 0 && (fit.Kbps == 0 || had.Kbps < fit.Kbps) { // the engine may have lost it
@@ -153,6 +186,10 @@ func (s *Server) fitStreams(ctx context.Context, admin *engine.Admin, active []e
 			if had.Repair > 0 {
 				next[d.ID] = &state.Limit{Fit: engine.Fit{Repair: had.Repair}, Away: d.Limit.Away}
 			}
+		}
+		losses[a.UUID] = seen
+		if seen.more > 0 && seen.full == 0 && a.Uptime-seen.more < 2*lookSeconds {
+			s.trying = true
 		}
 	}
 	s.looks, s.losses = looks, losses

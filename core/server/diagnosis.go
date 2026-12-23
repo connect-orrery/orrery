@@ -79,7 +79,9 @@ func (s *Server) getDiagnosis(r *http.Request) (any, error) {
 		}
 		in.Link, _, _ = admin.Link(ctx)
 		start := startOf(in.Stream)
-		in.Limited = devices[i].Limit != nil && setAt(devices[i].Limit).After(start)
+		if limit := devices[i].Limit; limit != nil && setAt(limit).After(start) {
+			in.Fit = limit.Fit
+		}
 		in.Route = s.Sessions.routeAt(id, start)
 		if live && s.Route != nil {
 			if route, ok := s.Route(ctx); ok {

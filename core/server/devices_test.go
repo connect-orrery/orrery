@@ -34,6 +34,10 @@ type fakeEngine struct {
 	// stream is the device that streams the app, and load what is known of it.
 	stream string
 	load   map[string]any
+	// settings are those for all devices, and share is the share of repair data
+	// that the engine sends with.
+	settings map[string]any
+	share    any
 	// refuse makes every change to a client fail.
 	refuse bool
 	// starting means that it has not read its devices yet.
@@ -83,6 +87,22 @@ func (e *fakeEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case fmt.Sprint("/api/history/sessions/", e.load["uuid"]):
 		json.NewEncoder(w).Encode(e.load)
+		return
+	case "/api/config":
+		if r.Method == http.MethodGet {
+			json.NewEncoder(w).Encode(e.settings)
+			return
+		}
+		if e.settings == nil {
+			e.settings = map[string]any{}
+		}
+		_, risky := in["fec_percentage"]
+		maps.Copy(e.settings, in)
+		maps.DeleteFunc(e.settings, func(_ string, v any) bool { return v == nil })
+		if !risky {
+			e.share = e.settings["fec_percentage"]
+		}
+		json.NewEncoder(w).Encode(map[string]bool{"status": true, "appliedNow": !risky})
 		return
 	case "/api/clients/disconnect":
 		if ok && e.clients[i]["name"] == e.stream && !e.refuse {

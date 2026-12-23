@@ -78,6 +78,7 @@ func TestLimit(t *testing.T) {
 			}
 			return nil
 		})
+		e.share = nil // which the engine does when a stream ends
 		e.stream, e.load = "Phone", map[string]any{"uuid": fmt.Sprint(n), "requested_bitrate_kbps": asked, "uptime_seconds": uptime, "idr_requests": restarts, "actual_bitrate_kbps": asked}
 		again()
 	}
@@ -162,15 +163,57 @@ func TestLimit(t *testing.T) {
 	fit("a good network", "map[]")
 	lose(5)
 	fit("a packet now and then", "map[]")
+	// gets checks the share of repair data of the running stream.
+	gets := func(what string, want any) {
+		t.Helper()
+		if e.share != want || e.settings["fec_percentage"] != nil {
+			t.Fatalf("%s: the stream gets %v, want %v, and the settings are %v", what, e.share, want, e.settings)
+		}
+	}
 	lose(40)
 	fit("a lossy network", "map[fec_percentage:50]")
+	gets("a lossy network", "50")
 	route = away // which shows only now
+	lose(5)
+	fit("that is enough", "map[fec_percentage:50]")
+	lose(100)
+	fit("not any more", "map[fec_percentage:100]")
+	gets("not any more", "50")
+	ask(t, s, "POST", "/v1/devices/u-phone/lift", "", http.StatusOK)
+	stream(20000, 5, 2)
 	lose(40)
-	fit("still the same stream", "map[fec_percentage:50]")
 	stream(20000, 5, 2)
 	fit("the next one", "map[fec_percentage:50]")
 	lose(40)
 	fit("it still loses too much", "map[fec_percentage:100]")
+	gets("its own share goes first", nil)
+	ask(t, s, "POST", "/v1/devices/u-phone/lift", "", http.StatusOK)
+	stream(20000, 5, 2)
+	lose(400)
+	fit("a very lossy network", "map[fec_percentage:100]")
+	gets("a very lossy network", "50")
+	if !s.trying {
+		t.Error("nobody watches whether the network has room for it")
+	}
+	lose(400)
+	gets("not more than that while it runs", "50")
+	e.load["idr_requests"] = 3
+	again()
+	gets("a short disturbance", "50")
+	e.load["idr_requests"] = 4
+	again()
+	gets("the data on top was too much", nil)
+	e.load["idr_requests"] = 9
+	again()
+	fit("it recovers", "map[fec_percentage:100]")
+	lose(4000)
+	gets("it is not tried again", nil)
+	e.load["idr_requests"] = 20
+	again()
+	fit("too narrow even so", "map[fec_percentage:100 max_bitrate:10000]")
+	ask(t, s, "POST", "/v1/devices/u-phone/lift", "", http.StatusOK)
+	stream(20000, 5, 2)
+	lose(400)
 	stream(20000, 5, 9)
 	fit("it is too narrow as well", "map[fec_percentage:100 max_bitrate:10000]")
 	route = &tailnet.Route{Near: true}

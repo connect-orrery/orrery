@@ -35,11 +35,12 @@ var OrreryScopes = []Scope{
 	{Path: "/api/history/sessions/active", Methods: []string{"GET"}},
 	{Path: "/api/history/sessions/([A-Fa-f0-9-]+)", Methods: []string{"GET"}},
 	{Path: "/api/host/info", Methods: []string{"GET"}},
+	{Path: "/api/config", Methods: []string{"GET", "PATCH"}},
 }
 
 // ScopesVersion changes whenever OrreryScopes does, so setup knows to mint a
 // new token.
-const ScopesVersion = 4
+const ScopesVersion = 5
 
 // ErrCertMismatch means the admin endpoint presented a certificate other than
 // the pinned one.
@@ -196,12 +197,62 @@ type Fit struct {
 	Repair int `json:"repair,omitempty"`
 }
 
+// repairShare is the engine's setting for the share of repair data.
+const repairShare = "fec_percentage"
+
+// settings returns what is set in the engine for all clients.
+func (a *Admin) settings(ctx context.Context) (values map[string]any, err error) {
+	err = a.call(ctx, http.MethodGet, "/api/config", nil, &values)
+	return values, err
+}
+
+// RepairNow changes the share of repair data in the streams that run, until the
+// last one ends. 0 is the usual share. One that the owner set stays.
+//
+// The engine sends every picture with the share in its settings, but reads them
+// again only when no stream runs or when one changes that cannot disturb a stream.
+// So this sets the share, touches such a setting and takes the share out again,
+// which then counts from the next stream on.
+func (a *Admin) RepairNow(ctx context.Context, percent int) error {
+	const harmless = "session_history_ttl_days"
+	old, err := a.settings(ctx)
+	if err != nil {
+		return err
+	}
+	if old[repairShare] != nil {
+		return errors.New("the owner set the share of repair data")
+	}
+	set := func(ctx context.Context, name string, value any) (applied bool, err error) {
+		var out struct {
+			Applied bool `json:"appliedNow"`
+		}
+		err = a.call(ctx, http.MethodPatch, "/api/config", map[string]any{name: value}, &out)
+		return out.Applied, err
+	}
+	if percent > 0 {
+		defer set(context.WithoutCancel(ctx), repairShare, nil)
+		if _, err := set(ctx, repairShare, strconv.Itoa(percent)); err != nil {
+			return err
+		}
+	}
+	applied, err := set(ctx, harmless, old[harmless])
+	if err == nil && !applied {
+		err = errors.New("the engine did not read its settings again")
+	}
+	return err
+}
+
 // SetFit changes what a client gets from its next connection on. A setting that
 // is not what Orrery made it before is the owner's own and stays, and SetFit
 // returns fit without it.
 func (a *Admin) SetFit(ctx context.Context, uuid string, before, fit Fit) (Fit, error) {
 	const settings = "config_overrides"
 	unchanged := errors.New("nothing to change")
+	if fit.Repair > 0 {
+		if all, err := a.settings(ctx); err == nil && all[repairShare] != nil {
+			fit.Repair = 0
+		}
+	}
 	err := a.edit(ctx, uuid, func(record map[string]json.RawMessage) error {
 		var own map[string]string
 		if record[settings] != nil {
@@ -216,7 +267,7 @@ func (a *Admin) SetFit(ctx context.Context, uuid string, before, fit Fit) (Fit, 
 		for name, x := range map[string]struct {
 			before int
 			now    *int
-		}{"max_bitrate": {before.Kbps, &fit.Kbps}, "fec_percentage": {before.Repair, &fit.Repair}} {
+		}{"max_bitrate": {before.Kbps, &fit.Kbps}, repairShare: {before.Repair, &fit.Repair}} {
 			if now, ok := own[name]; ok && now != strconv.Itoa(x.before) {
 				*x.now = 0
 				continue

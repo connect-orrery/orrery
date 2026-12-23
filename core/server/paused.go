@@ -18,6 +18,8 @@ const (
 	pausedPoll = 10 * time.Second
 	// streamPoll is the same while a device streams.
 	streamPoll = 5 * time.Second
+	// tryPoll is the same just after a stream got more data than before.
+	tryPoll = time.Second
 	// pausedGrace is how long a device whose connection dropped has to come
 	// back to the desktop.
 	pausedGrace = 20 * time.Second
@@ -61,7 +63,10 @@ func (p *paused) waiting() string {
 func (s *Server) watchPaused(ctx context.Context, logger *log.Logger) {
 	for {
 		wait := pausedPoll
-		if s.Sessions.streaming() {
+		switch {
+		case s.trying:
+			wait = tryPoll
+		case s.Sessions.streaming():
 			wait = streamPoll
 		}
 		select {
