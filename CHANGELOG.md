@@ -2,6 +2,10 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## Next version
+
+- Uninstalling Orrery always shuts out the guests whose access was to end. Until now they could stay let in if the streaming engine was stopped or just starting at that moment.
+
 ## 0.7.2
 
 - OrrerySetup works whatever your Windows account is called. Until now it stopped at its last step when the account's folder had letters that Windows' language does not have, such as Chinese ones on an English Windows.

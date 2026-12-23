@@ -352,6 +352,14 @@ func exists(program string, query ...string) bool {
 }
 
 func (p *installation) uninstall(ctx context.Context) error {
+	// An engine that has only just started has to shut the guest out, too.
+	for _, name := range engine.ServiceNames {
+		if exec.CommandContext(ctx, "net", "stop", name).Run() == nil {
+			if err := exec.CommandContext(ctx, "net", "start", name).Run(); err != nil {
+				return fmt.Errorf("restarting %s: %w", name, err)
+			}
+		}
+	}
 	if err := exec.CommandContext(ctx, filepath.Join(p.folder, "unins000.exe"), "/VERYSILENT").Run(); err != nil {
 		return err
 	}

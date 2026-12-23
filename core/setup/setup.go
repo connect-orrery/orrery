@@ -609,9 +609,12 @@ func UninstallPlan(h Host, r *Run) []Step {
 			if h.Service != "" {
 				r.Sys.Exec(ctx, "net", "start", h.Service) // fails when it already runs
 			}
-			// The engine may still be starting. The rest has to go even if it
-			// never answers.
+			// The engine may still be starting. Until it answers devices, it says
+			// that it has none. The rest has to go even if it never does.
 			waitFor(ctx, 90*time.Second, func() (bool, error) {
+				if _, err := engine.Probe(ctx, h.Config.Port()); err != nil {
+					return false, nil
+				}
 				clients, err := admin.Clients(ctx)
 				for _, c := range clients {
 					if slices.ContainsFunc(guests, func(d state.Device) bool { return d.ID == c.UUID }) {
