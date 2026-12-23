@@ -571,12 +571,17 @@ func TestUninstallWithoutEngine(t *testing.T) {
 // TestLinePlan opens Windows' firewall for one program, and only on request.
 func TestLinePlan(t *testing.T) {
 	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true}
+	h, err := m.observe(0)(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
 	for range 2 {
 		if _, err := Execute(t.Context(), &Run{Sys: m}, m.observe(0), LinePlan, Options{}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if want := []string{`netsh advfirewall firewall add rule name=` + lineRule + ` dir=in action=allow protocol=UDP program=C:\Program Files\Orrery\orrery-direct.exe`}; !slices.Equal(m.calls, want) {
+	program := filepath.Join(filepath.Dir(h.Exe), "orrery-direct.exe")
+	if want := []string{"netsh advfirewall firewall add rule name=" + lineRule + " dir=in action=allow protocol=UDP program=" + program}; !slices.Equal(m.calls, want) {
 		t.Errorf("got %q", m.calls)
 	}
 }
