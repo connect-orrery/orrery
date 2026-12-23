@@ -205,7 +205,7 @@ func (c *checker) letIn(name string, enter func(pin string) error) error {
 // devicesWork looks at every device from both sides.
 func (c *checker) devicesWork(ctx context.Context) error {
 	for name, m := range c.devices {
-		role := name[strings.LastIndex(name, " ")+1:]
+		_, role, _ := strings.Cut(name, " ")
 		_, client, err := c.find(ctx, name)
 		if err != nil {
 			return err
