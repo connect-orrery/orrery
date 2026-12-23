@@ -137,7 +137,7 @@ Orrery で「AI に任せる」を選んでもかまいません。
 
 必要なもの：Intel または AMD の 64 ビットプロセッサで動く Windows 10 または 11 と、ハードウェア動画エンコードに対応したグラフィックボード。いまのところ対応しているのは Windows だけです。今後、ほかの OS に対応する可能性もあります。
 
-1. [最新リリース](https://github.com/connect-orrery/orrery/releases/latest)から `OrrerySetup.exe`（6 MB） をダウンロードして実行します。SmartScreen が表示されたら、**詳細情報**、**実行** の順に選びます。
+1. [最新リリース](https://github.com/connect-orrery/orrery/releases/latest)から `OrrerySetup.exe` をダウンロードして実行します。SmartScreen が表示されたら、**詳細情報**、**実行** の順に選びます。
 2. 画面の案内に沿って設定します。ストリーミングエンジンと、リモート接続を使う場合は Tailscale もインストールされます。
 3. **デバイスを追加** を選び、デバイスに合わせた手順に進みます。
 
