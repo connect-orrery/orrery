@@ -200,6 +200,26 @@ func TestLine(t *testing.T) {
 	told(closed)
 }
 
+// TestLineRoute has a phone stream from outside, and later from home.
+func TestLineRoute(t *testing.T) {
+	s, _, told := lineServer(t)
+	told(lets(publicKey(t, scan(t, s, "u-phone")["PrivateKey"])))
+	seen := time.Unix(1, 0) // when the phone last connected from outside
+	for wait, away := range map[time.Duration]bool{time.Minute: true, time.Hour: false} {
+		s.Sessions = OpenSessions(t.TempDir() + "/sessions.json")
+		for _, client := range []string{"u-tv", "u-phone"} {
+			s.Sessions.Record(Event{Time: seen, Type: "session.start", Env: map[string]string{"APOLLO_CLIENT_UUID": client}})
+		}
+		s.noteLine(seen.Add(wait))
+		if tv, _ := s.Sessions.of("u-tv"); tv.Route != nil {
+			t.Error("the TV has no key")
+		}
+		if phone, _ := s.Sessions.of("u-phone"); (phone.Route != nil && !phone.Route.Near) != away {
+			t.Errorf("%s later the phone's route is %+v", wait, phone.Route)
+		}
+	}
+}
+
 // TestLineWithoutWay is about a home that nobody can reach from outside.
 func TestLineWithoutWay(t *testing.T) {
 	s, v6, told := lineServer(t)

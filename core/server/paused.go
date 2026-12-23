@@ -118,6 +118,9 @@ func (s *Server) followStreams(ctx context.Context, admin *engine.Admin) error {
 		}
 		return ""
 	}, time.Now().UTC())
+	if len(active) > 0 {
+		s.noteLine(time.Now())
+	}
 	if len(active) > 0 && s.Route != nil {
 		s.Sessions.noteRoute(time.Now(), func() (tailnet.Route, bool) { return s.Route(ctx) })
 	}

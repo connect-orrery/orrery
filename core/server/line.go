@@ -14,6 +14,7 @@ import (
 	"github.com/connect-orrery/orrery/core/line"
 	"github.com/connect-orrery/orrery/core/secret"
 	"github.com/connect-orrery/orrery/core/state"
+	"github.com/connect-orrery/orrery/core/tailnet"
 )
 
 // Line lets phones without Tailscale in from outside, each with a key of its own.
@@ -41,6 +42,9 @@ const (
 	linePoll = 10 * time.Second
 	// lineWait is how long the router may take to answer.
 	lineWait = 25 * time.Second
+	// lineFresh is how long a phone counts as connected after it proved that it
+	// has its keys. It does so every two minutes while it sends anything.
+	lineFresh = 3 * time.Minute
 )
 
 var (
@@ -143,6 +147,16 @@ func (s *Server) deviceLine(d state.Device) *DeviceLine {
 		}
 	}
 	return view
+}
+
+// noteLine marks the streams of the phones that come in over the line, which
+// Tailscale knows nothing about.
+func (s *Server) noteLine(now time.Time) {
+	for _, d := range s.state().Devices {
+		if l := s.deviceLine(d); l != nil && l.Seen != nil && now.Sub(*l.Seen) < lineFresh {
+			s.Sessions.setRoute(d.ID, tailnet.Route{})
+		}
+	}
 }
 
 // postLineAllow lets the line through Windows' firewall. Windows asks the owner

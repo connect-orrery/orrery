@@ -23,7 +23,7 @@ type Session struct {
 	Width  int        `json:"width,omitempty"`
 	Height int        `json:"height,omitempty"`
 	FPS    int        `json:"fps,omitempty"`
-	// Route is set if the stream went over the tailnet.
+	// Route is set if the stream went over the tailnet or the line.
 	Route *tailnet.Route `json:"route,omitempty"`
 }
 
@@ -207,6 +207,18 @@ func (s *Sessions) noteRoute(now time.Time, find func() (tailnet.Route, bool)) {
 	if x := open(); x != nil {
 		x.Route = &route
 		s.save()
+	}
+}
+
+// setRoute sets the route of a client's open session, unless it is known.
+func (s *Sessions) setRoute(client string, route tailnet.Route) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.list {
+		if x := &s.list[i]; x.Client == client && x.End == nil && x.Route == nil {
+			x.Route = &route
+			s.save()
+		}
 	}
 }
 
