@@ -789,7 +789,7 @@ let adding = { type: "tv", role: "monitor", away: false };
 
 function startAdding() {
   adding = { type: "tv", role: "monitor", away: false };
-  phone = "";
+  phone = appStore = "";
   foreign = false;
   // This PC may have another address since the page was opened.
   hostAddress = "";
@@ -837,7 +837,7 @@ function placeStep(to) {
 function installPages() {
   const { type, away } = adding;
   if (type === "tv") return [...herePage(type, place.part), away ? "both" : "moonlight"];
-  const ask = type === "phone" ? questions() : [];
+  const ask = type === "phone" ? questions(away) : [];
   if (away && type === "phone" && lineFits()) return [...ask, "wifi"];
   return [...ask, ...(away ? herePage(type, place.part) : []), "moonlight", ...(away ? ["tailscale"] : [])];
 }
@@ -852,7 +852,7 @@ function installStep() {
     }
     go(n < 0 ? { page: "add", step: 2 } : n < names.length ? { page: "add", step: 3, part: names[n] } : { page: "add", step: pinPage });
   };
-  const useTailscale = () => { foreign = true; go({ page: "add", step: 3, part: installPages().find(isStep) }); };
+  const useTailscale = () => { foreign = true; go({ page: "add", step: 3, part: firstOpen(installPages()) }); };
   const [title, lead, body, next, ready = true] = guide[at](type, null, () => move(1), useTailscale);
   return wizard(3, title, lead, [el("div", "stack gap", ...body, ...(at === "tailscale" || at === "both" ? elsewhereNotes() : []))],
     [button("Back", "quiet", "wizard back", () => move(-1)), next ? unless(!ready, button(next, "", "wizard next", () => move(1))) : null]);
@@ -861,21 +861,29 @@ function installStep() {
 /* Bringing the apps to a device, one page for each thing */
 
 // There is no Google Play in mainland China, and its App Store lacks Tailscale.
-// The clock tells where this is until the owner does.
-let inMainlandChina = ["Asia/Shanghai", "Asia/Urumqi"].includes(Intl.DateTimeFormat().resolvedOptions().timeZone);
+// The clock only tells what to show first.
+const inMainlandChina = ["Asia/Shanghai", "Asia/Urumqi"].includes(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
-// phone is the kind of phone, once the owner said it.
-let phone = "";
+// phone is the kind of phone, and appStore the region of an iPhone's App Store,
+// once the owner said it.
+let phone = "", appStore = "";
+
+// googlePlay says that an Android phone gets the apps there.
+let googlePlay = !inMainlandChina;
 
 // foreign says that an iPhone from mainland China gets Tailscale with an Apple
 // account from another region.
 let foreign = false;
 
-const questions = () => inMainlandChina ? ["region", "kind"] : ["region"];
-const isStep = page => !questions().includes(page);
+// questions are the pages that ask what to show after them. The App Store only
+// matters away from home.
+const questions = away => away && phone === "iphone" ? ["kind", "region"] : ["kind"];
+
+// firstOpen is the first page that the owner did not answer yet.
+const firstOpen = pages => pages.find(p => p === "kind" ? !phone : p === "region" ? !appStore : true);
 
 // lineFits is whether a phone does without Tailscale.
-const lineFits = () => status.line && inMainlandChina && phone === "iphone" && !foreign;
+const lineFits = () => status.line && phone === "iphone" && appStore === "mainland" && !foreign;
 
 // herePage is there if this PC needs something first. It stays while it is shown.
 const herePage = (type, shown) => shown === "here" || !tailnetAddress() || mobileDataStep(type).length ? ["here"] : [];
@@ -883,38 +891,39 @@ const herePage = (type, shown) => shown === "here" || !tailnetAddress() || mobil
 // guide has the pages. Each returns its title, a line about it, the rest and what
 // the button that goes on says, unless a choice does that, and whether it may.
 const guide = {
-  region(type, d, next) {
-    const choices = [true, false].map(china => bigChoice("region " + china, () => { inMainlandChina = china; next(); }, china ? "pin" : "globe",
-      china ? say("Mainland China") : say("Outside mainland China"),
-      china ? say("Android phones get the apps straight from their makers, iPhones from the App Store.") : say("The apps come from the phone’s app store.")));
-    return [t("Where are you?"), t("App stores differ. Orrery then only shows what works for you."), [el("div", "stack", ...inMainlandChina ? choices : choices.reverse())]];
-  },
   kind(type, d, next) {
-    const choice = (kind, ...shown) => bigChoice("kind " + kind, () => { phone = kind; foreign = false; next(); }, "phone", ...shown);
+    const choice = (kind, ...shown) => bigChoice("kind " + kind, () => { phone = kind; next(); }, "phone", ...shown);
     return [t("Which phone is it?"), "", [el("div", "stack",
-      choice("android", say("Android"), say("The apps come straight from their makers.")),
+      choice("android", say("Android"), say("The apps come from Google Play or straight from their makers.")),
       choice("iphone", say("iPhone or iPad"), say("The apps come from the App Store.")))]];
+  },
+  region(type, d, next) {
+    const choice = (region, ...shown) => bigChoice("region " + region, () => { appStore = region; foreign = false; next(); }, ...shown);
+    const choices = [
+      choice("elsewhere", "globe", say("Outside mainland China"), say("It has Tailscale, a free app.")),
+      choice("mainland", "pin", say("Mainland China"), say("It has AmneziaWG instead of Tailscale. It is free, too."))];
+    return [t("Which region is the iPhone’s App Store from?"), "", [el("div", "stack", ...inMainlandChina ? choices.reverse() : choices)]];
   },
   wifi: (type, d, next, useTailscale) => [t("Connect the iPhone to this Wi-Fi first"),
     t("Add it here once. Orrery then sets it up for away from home with AmneziaWG, a free app from the App Store in mainland China."),
     [otherAccount(useTailscale)], say("Continue")],
   moonlight: type => type === "tv"
     ? [t("Install Moonlight on the TV"), t("On the TV, open Google Play, search for Moonlight and install Moonlight Game Streaming. On Apple TV, use the App Store. It turns the TV into a screen for this PC."),
-      [noStore("tv", "moonlight")], say("It's installed")]
-    : [t("Install Moonlight"), type === "phone" && inMainlandChina && phone === "android" ? "" : t(type === "phone" ? "Scan this with the phone’s camera, or search for Moonlight in its app store. It turns the phone into a screen for this PC."
+      [noStore("moonlight")], say("It's installed")]
+    : [t("Install Moonlight"), type === "phone" && phone === "android" && !googlePlay ? "" : t(type === "phone" ? "Scan this with the phone’s camera, or search for Moonlight in its app store. It turns the phone into a screen for this PC."
       : "On the other computer, open this address and install Moonlight. It turns that computer into a screen for this one."), getApp(type, "moonlight"), say("It's installed")],
   here: type => [t("Get this PC ready"), t("Tailscale is a free app that joins your own devices into one private network. You set it up once for each device."),
     [steps([tailscaleStep(), ...mobileDataStep(type)])], say("Continue"), !!tailnetAddress()],
   tailscale: type => [t("Install Tailscale"), signInDevice(), [...getApp(type, "tailscale"), onlineNow()], say("It's installed")],
   both: () => [t("Install two free apps on it"), t("Moonlight shows this PC. Tailscale joins the two over the internet, encrypted, and only for your own devices."), [steps([
-    [t("On the TV, search its app store for Moonlight Game Streaming and for Tailscale, and install both."), [noStore("tv", "moonlight", "tailscale")]],
+    [t("On the TV, search its app store for Moonlight Game Streaming and for Tailscale, and install both."), [noStore("moonlight", "tailscale")]],
     [signIn(say("Open Tailscale on the TV and sign in with the same account: {owner}. Allow the VPN when it asks.")), [onlineNow()]],
   ])], say("It's installed")],
   address: type => [t("Add this PC in Moonlight"), "", [steps(addressSteps(type))], say("Continue")],
   done: type => [t("That’s it"), t("From then on there is nothing to switch. Away from home, Tailscale has to be on."), [
     sleepNote(),
     restartNote(),
-    type === "phone" && phone !== "android" ? el("p", "sub", t("On an iPhone, turn on VPN On Demand in the Tailscale app's settings so it connects by itself.")) : null,
+    phone === "iphone" && type === "phone" ? el("p", "sub", t("On an iPhone, turn on VPN On Demand in the Tailscale app's settings so it connects by itself.")) : null,
     type === "phone" ? el("p", "sub", t(streamFails)) : null,
   ], say("Done")],
   amneziawg: (type, d, next, useTailscale) => [t("Install AmneziaWG"), t("It connects the phone straight to this PC, encrypted. It is free."),
@@ -932,8 +941,10 @@ const otherAccount = act => button("I have an Apple account from another region"
 
 // getApp shows how a device gets an app.
 function getApp(type, app) {
-  if (type !== "phone" || !inMainlandChina) return [scan(app, type), noStore(type, app)];
-  return phone === "android" ? androidFile(app) : [scan(app, type), ...otherAppStore(app)];
+  if (type !== "phone") return [scan(app, type)];
+  if (phone === "iphone") return [scan(app, type), ...(appStore === "mainland" && app === "tailscale" ? otherAppStore() : [])];
+  const other = button(googlePlay ? "Not in the phone’s app store?" : "Use Google Play instead", "quiet", "google play", () => { googlePlay = !googlePlay; draw(); });
+  return googlePlay ? [scan(app, type), other] : [...androidFile(app), other];
 }
 
 const download = app => outside(app + "-apk", app === "moonlight" ? say("Download Moonlight") : say("Download Tailscale"));
@@ -942,7 +953,7 @@ const androidFile = app => [
   el("p", "sub", fill("This is {app} for Android, straight from its makers. Open the file on the phone and allow the installation if Android asks.", { app: cap(app) })),
   el("div", "scan", qrCode(app + "-apk"), download(app))];
 
-const otherAppStore = app => app !== "tailscale" ? [] : [
+const otherAppStore = () => [
   el("p", "sub", t("The App Store in mainland China does not have Tailscale. An iPhone gets it with an Apple account from another region, which it needs only for the App Store. iCloud stays as it is.")),
   steps([
     [t("In the iPhone’s Settings, tap your name, then Media & Purchases, and sign out there."), []],
@@ -950,19 +961,12 @@ const otherAppStore = app => app !== "tailscale" ? [] : [
     [t("Then go back to your own account in the App Store. Tailscale stays, and only its updates need the other account again."), []],
   ])];
 
-// noStore helps with devices whose app store does not have the apps. Android
-// also installs the files that the makers offer.
-function noStore(type, ...apps) {
-  if (type === "pc") return null;
-  const tv = type === "tv";
-  const summary = el("summary", "", t(tv ? "Not in the TV’s app store?" : "Not in the phone’s app store?"));
-  summary.dataset.id = "no store " + apps;
-  const help = el("details", "", summary, el("div", "stack",
-    ...(tv ? [
-      el("p", "sub", t("An Android TV without Google Play takes the app from a USB stick: download it here from its makers, copy it to the stick and open it on the TV. The TV may ask you to allow apps from unknown sources.")),
-      el("div", "scan", ...apps.map(download)),
-      apps.includes("moonlight") ? el("p", "sub", t("Samsung and LG TVs do not have Moonlight. Connect a player with Google TV or Apple TV to the TV, and install it on that.")) : null,
-    ] : apps.flatMap(androidFile))));
+// noStore helps with a TV whose app store does not have the apps.
+function noStore(...apps) {
+  const help = el("details", "", el("summary", "", t("Not in the TV’s app store?")), el("div", "stack",
+    el("p", "sub", t("An Android TV without Google Play takes the app from a USB stick: download it here from its makers, copy it to the stick and open it on the TV. The TV may ask you to allow apps from unknown sources.")),
+    el("div", "scan", ...apps.map(download)),
+    apps.includes("moonlight") ? el("p", "sub", t("Samsung and LG TVs do not have Moonlight. Connect a player with Google TV or Apple TV to the TV, and install it on that.")) : null));
   help.open = inMainlandChina;
   return help;
 }
@@ -1858,7 +1862,7 @@ const leaveHome = say("Turn AmneziaWG on when you leave home.");
 // d is the device if it was added before, which is when it can get a key. One that
 // had a key does not have to answer again.
 function awayPages(type, d, had) {
-  const ask = type === "phone" && !had ? questions() : [];
+  const ask = type === "phone" && !had ? questions(true) : [];
   if (d && !foreign && (had || type === "phone" && lineFits())) return [...ask, "amneziawg", "code", "enter", "attempt"];
   return [...ask, ...herePage(type, awayAt), "tailscale", "address", "done"];
 }
@@ -1868,12 +1872,13 @@ let awayAt = "";
 
 const awayButton = (cls, type, d) => button("Show me how", cls, "away steps", () => {
   const had = !!(d && d.line), now = () => d && (devices || []).find(x => x.id === d.id), pages = () => awayPages(type, now(), had);
-  // Whoever was just adding the phone has answered already.
-  const answered = place.page === "add" && phone;
-  if (!answered) phone = "";
-  foreign = foreign && answered;
+  // Whoever was just adding the phone has answered already. Only an iPhone from
+  // mainland China has a key.
+  if (place.page !== "add") phone = appStore = "";
+  if (had) [phone, appStore] = ["iphone", "mainland"];
+  foreign = false;
   awayAt = "";
-  awayAt = had ? "code" : answered ? pages().find(isStep) : pages()[0];
+  awayAt = had ? "code" : firstOpen(pages());
   const move = by => {
     const names = pages(), n = names.indexOf(awayAt) + by;
     if (n >= names.length) return closeSheet();
@@ -1888,7 +1893,7 @@ const awayButton = (cls, type, d) => button("Show me how", cls, "away steps", ()
   const useTailscale = async () => {
     const key = (now() || {}).line;
     foreign = true;
-    awayAt = pages().find(isStep);
+    awayAt = firstOpen(pages());
     turn();
     if (key) await change(d, "line/remove");
   };
