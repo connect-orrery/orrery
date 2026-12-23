@@ -608,9 +608,24 @@ func TestInTempDir(t *testing.T) {
 	}
 }
 
-func TestShortcutScriptQuotesPaths(t *testing.T) {
-	got := shortcutScript(`C:\Users\o'brien\Orrery.lnk`, `C:\Program Files\Orrery\orrery-desktop.exe`)
-	if !strings.Contains(got, `'C:\Users\o''brien\Orrery.lnk'`) || !strings.Contains(got, `'C:\Program Files\Orrery\orrery-desktop.exe'`) {
-		t.Fatalf("unexpected script: %s", got)
+func TestShortcutTakesEveryName(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("only Windows has shortcuts")
+	}
+	link := filepath.Join(t.TempDir(), "王小明 O’Neil's ünï", "Orrery.lnk")
+	if err := os.Mkdir(filepath.Dir(link), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	create := func(target string) error {
+		return OS{}.Exec(t.Context(), "powershell", "-NoProfile", "-NonInteractive", "-Command", shortcutScript(link, target))
+	}
+	if err := create(os.Args[0]); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(link); err != nil || !strings.Contains(strings.ReplaceAll(string(data), "\x00", ""), filepath.Base(os.Args[0])) {
+		t.Fatalf("the shortcut does not start the program (%v): %q", err, data)
+	}
+	if create(`C:\not\a?path`) == nil || fileExists(link) {
+		t.Error("a shortcut to nowhere is left behind")
 	}
 }
