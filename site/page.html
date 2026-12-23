@@ -74,7 +74,7 @@
     </table></div>
 
     <div class="beside">
-      <div><h3>{{.T "Your phone is the remote"}}</h3><p class="lead">{{.T "See what's connected, lock the PC, or disconnect everything at once."}} {{.T "It's a touchpad and a keyboard, too. Allow it once on the PC, and the PC always shows who's in control."}}</p></div>
+      <div><h3>{{.T "Your phone is the remote"}}</h3><p class="lead">{{.T "See what's connected, lock the PC, or disconnect everything at once. It's a touchpad and a keyboard, too. Allow it once on the PC, and the PC always shows who's in control."}}</p></div>
       <picture>
         <img class="shot phone" src="{{.Screenshot "touchpad-dark"}}" width="780" height="1560" loading="lazy" alt="{{.T "The phone as a touchpad and keyboard"}}">
       </picture>
@@ -83,13 +83,73 @@
 
   <section id="speed">
     <h2>{{.T "How fast is it?"}}</h2>
+    <p class="lead">{{.T "Pick a quality and see how late the picture arrives."}}</p>
+    <div class="speeds">
+      <fieldset><legend>{{.T "Resolution"}}</legend>
+        <label><input type="radio" name="resolution" value="720p"><span>720p</span></label>
+        <label><input type="radio" name="resolution" value="1080p" checked><span>1080p</span></label>
+        <label><input type="radio" name="resolution" value="1440p"><span>2K (1440p)</span></label>
+        <label><input type="radio" name="resolution" value="2160p"><span>4K</span></label>
+      </fieldset>
+      <fieldset><legend>{{.T "Frames per second"}}</legend>
+        <label><input type="radio" name="rate" value="30"><span>30</span></label>
+        <label><input type="radio" name="rate" value="60" checked><span>60</span></label>
+        <label><input type="radio" name="rate" value="120"><span>120</span></label>
+      </fieldset>
+      <dl class="big">
+        <div class="sum"><dt>{{.T "Total delay"}}</dt><dd><i></i><sup><a href="#measured-1">1</a></sup><small>{{.T "Home network"}}</small></dd></div>
+        <div class="work"><dt>{{.T "Orrery's processing"}}</dt><dd><i></i><sup><a href="#measured-2">2</a></sup></dd></div>
+        <div class="mbit"><dt>{{.T "Bandwidth needed"}}</dt><dd><i></i><sup><a href="#measured-3">3</a></sup></dd></div>
+      </dl>
+      <p class="key"><span class="beat">{{.T "Frame rate limit"}}</span><span class="work">{{.T "Orrery's processing"}}</span><span class="far">{{.T "Network delay"}}<sup><a href="#measured-4">4</a></sup></span></p>
+      <div class="cards three">
+        <div><h3>{{.T "PC in the US"}}</h3><dl class="lag">
+        <div style="--far: 1"><dt>{{.T "Home network"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 12"><dt>{{.T "Another US city"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 34"><dt>{{.T "US, coast to coast"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 62"><dt>{{.T "Europe"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 77"><dt>{{.T "Japan, South Korea"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 133"><dt>{{.T "China"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        </dl></div>
+        <div><h3>{{.T "PC in Europe"}}</h3><dl class="lag">
+        <div style="--far: 1"><dt>{{.T "Home network"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 10"><dt>{{.T "Another European city"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 62"><dt>{{.T "US"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 89"><dt>{{.T "Singapore"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 110"><dt>{{.T "China"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 143"><dt>{{.T "Japan, South Korea"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        </dl></div>
+        <div><h3>{{.T "PC in China"}}</h3><dl class="lag">
+        <div style="--far: 1"><dt>{{.T "Home network"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 20"><dt>{{.T "Another Chinese city"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 64"><dt>{{.T "Japan"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 95"><dt>{{.T "US, west coast"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 110"><dt>{{.T "Europe"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        <div style="--far: 129"><dt>{{.T "US, east coast"}}</dt><dd><i class="beat"></i> + <i class="work"></i> + <i class="far"></i> = <b></b></dd></div>
+        </dl></div>
+      </div>
+      <dl class="parts">
+        <div class="beat"><dt><span>{{.T "Set by the screen"}}</span>{{.T "Frame rate limit"}} <i></i></dt><dd>{{.T "More frames, less waiting."}}</dd></div>
+        <div class="work"><dt><span>{{.T "Set by Orrery"}}</span>{{.T "Orrery's processing"}} <i></i><sup><a href="#measured-2">2</a></sup></dt><dd>{{.T "Even 4K takes only 6 ms."}}</dd></div>
+        <div class="far"><dt><span>{{.T "Set by the connection"}}</span>{{.T "Network delay"}}<sup><a href="#measured-4">4</a></sup></dt><dd>{{.T "Measured. Yours may differ."}}</dd></div>
+      </dl>
+      <details class="more"><summary>{{.T "How it was measured"}}</summary>
+      <ol class="fine">
+        <li id="measured-1">{{.T "On one PC with Windows 11, over a simulated network with a round trip of 2 ms. The median of at least two runs."}}</li>
+        <li id="measured-2">{{.T "With an RTX 40 series graphics card and HEVC. Other cards and devices differ."}}</li>
+        <li id="measured-3">{{.T "Moonlight's default."}}</li>
+        <li id="measured-4">{{.T "1,750 connections, measured on December 23, 2026 with RIPE Atlas and Globalping: half of the median round trip. In China it was night. The line needs the bandwidth shown above."}}</li>
+      </ol>
+      </details>
+    </div>
+    <h3>{{.T "Which graphics card is fast enough?"}}</h3>
     <p class="lead">{{.T "Your graphics card encodes the picture in hardware, then sends it off to the screen. For 120 frames per second, each frame may take 8.3 ms at most. Encoding one in 4K really takes only about:"}}</p>
     <dl class="cards three figures">
       <div><dt><b>{{.T "RTX 40 series"}}</b>{{.T "4K at 120 frames per second"}}</dt><dd>3.4 ms</dd></div>
       <div><dt><b>RTX 3060</b>{{.T "4K at 120 frames per second"}}</dt><dd>4–5 ms</dd></div>
       <div><dt><b>GTX 1060</b>{{.T "4K at 60 or 1440p at 120"}}</dt><dd>7–8 ms</dd></div>
     </dl>
-    <p class="after">{{.T "Within a generation, a budget card does this about as fast as a flagship. The network and the screen each add a little delay. And if the picture ever stutters, Orrery tells you which one is to blame: the PC, the network or the device."}}</p>
+    <p class="after">{{.T "Within a generation, a budget card does this about as fast as a flagship. And if the picture ever stutters, Orrery tells you which one is to blame: the PC, the network or the device."}}</p>
   </section>
 
   <section id="ai">
@@ -165,7 +225,7 @@
     <ol class="cards three steps">
       <li><h3>{{.T "Run OrrerySetup"}}</h3><p>{{.T "It installs the streaming engine. Already using Sunshine, Apollo or Vibepollo? Your paired devices stay."}}</p></li>
       <li><h3>{{.T "Choose where you'll use it"}}</h3><p>{{.T "Just at home, or on the road as well. You can change your mind later."}}</p></li>
-      <li><h3>{{.T "Add a device"}}</h3><p>{{.T "Install the Moonlight app on it, and type in the 4 digits it shows."}}</p></li>
+      <li><h3>{{.T "Add a device"}}</h3><p>{{.T "Install the Moonlight app on it, and type in the 4 digits it shows. Then choose the resolution in its settings: on Android, it starts at 720p."}}</p></li>
     </ol>
     <p class="platforms">Android TV · Google TV · Apple TV · iPhone · iPad · Android · Windows · macOS · Linux</p>
     <p class="actions"><a class="btn" href="{{.Repository}}/releases/latest/download/OrrerySetup.exe">{{.T "Download for Windows"}}</a> <button class="btn quiet" type="button" popovertarget="with-ai">{{.T "Let your AI install it"}}</button></p>

@@ -11,7 +11,8 @@
 1. 在 Windows 电脑上安装 Orrery。
 2. 在电视的应用商店里安装免费的 Moonlight。
 3. 在 Orrery 里点**添加设备**，输入电视上显示的 4 位数字。
-4. 在 Moonlight 里选 Steam。Steam 会以大屏幕模式打开，用连接电视的手柄就能操作。
+4. 在 Moonlight 的设置里选好分辨率。Android TV 和 Google TV 上默认是 720p。
+5. 在 Moonlight 里选 Steam。Steam 会以大屏幕模式打开，用连接电视的手柄就能操作。
 
 电脑上需要先装好 Steam。
 

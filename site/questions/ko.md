@@ -11,7 +11,8 @@ PC 화면을 TV로 스트리밍하면 됩니다. 게임은 PC에 그대로 있�
 1. Windows PC에 Orrery를 설치합니다.
 2. TV의 앱 스토어에서 무료 앱 Moonlight를 설치합니다.
 3. Orrery에서 **기기 추가**를 고르고 TV에 나온 숫자 4자리를 입력합니다.
-4. Moonlight에서 Steam을 고릅니다. Steam이 Big Picture 모드로 열리고, TV에 연결한 게임패드로 조작합니다.
+4. Moonlight 설정에서 해상도를 고릅니다. Android TV와 Google TV에서는 처음에 720p로 되어 있습니다.
+5. Moonlight에서 Steam을 고릅니다. Steam이 Big Picture 모드로 열리고, TV에 연결한 게임패드로 조작합니다.
 
 PC에 Steam이 설치되어 있어야 합니다.
 
