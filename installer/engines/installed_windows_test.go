@@ -122,7 +122,7 @@ func running(ctx context.Context) (string, error) {
 // pairDevices adds a device in each of the ways there are. The last word of a name
 // is the device's role.
 func (p *installation) pairDevices(ctx context.Context) error {
-	for name, kind := range map[string]string{"my tv": "tv", "my mobile": "phone"} {
+	for name, kind := range map[string]string{"客厅 tv": "tv", "my mobile": "phone"} {
 		if err := p.letIn(name, func(pin string) error {
 			return server.Call(ctx, http.MethodPost, "/v1/devices/pair", map[string]string{"pin": pin, "name": name, "type": kind}, nil)
 		}); err != nil {
@@ -160,7 +160,7 @@ func (p *installation) assistant(ctx context.Context) error {
 {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"orrery_overview","arguments":{}}}
 `)
 	out, err := client.Output()
-	if err != nil || !strings.Contains(string(out), "my tv") {
+	if err != nil || !strings.Contains(string(out), "客厅 tv") {
 		return fmt.Errorf("orrery mcp answered (%v):\n%s", err, out)
 	}
 	return nil
@@ -174,7 +174,8 @@ func (p *installation) window(ctx context.Context) error {
 	}
 	defer app.Wait()
 	defer app.Process.Kill()
-	const read = `Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+	const read = `[Console]::OutputEncoding = [Text.Encoding]::UTF8
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $titled = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, 'Orrery')
 [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $titled) |
   ForEach-Object { $_.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) } | ForEach-Object { $_.Current.Name }`
@@ -190,11 +191,11 @@ $titled = New-Object Windows.Automation.PropertyCondition([Windows.Automation.Au
 }
 
 func (p *installation) change(ctx context.Context) error {
-	if err := orrery(ctx, p.program, "device", "rename", "my tv", "our tv"); err != nil {
+	if err := orrery(ctx, p.program, "device", "rename", "客厅 tv", "Wohnzimmer für uns tv"); err != nil {
 		return err
 	}
-	p.devices["our tv"] = p.devices["my tv"]
-	delete(p.devices, "my tv")
+	p.devices["Wohnzimmer für uns tv"] = p.devices["客厅 tv"]
+	delete(p.devices, "客厅 tv")
 	if err := orrery(ctx, p.program, "role", "my mobile", "monitor"); err != nil {
 		return err
 	}

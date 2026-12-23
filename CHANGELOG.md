@@ -2,6 +2,12 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## Next version
+
+- OrrerySetup works whatever your Windows account is called. Until now it stopped at its last step when the account's folder had letters that Windows' language does not have, such as Chinese ones on an English Windows.
+- You can type the digits of a new device, and the address of a TV, with a Japanese or Chinese keyboard turned on. Until now digits could vanish while you typed them.
+- When Windows itself refuses something during setup, its reason is readable in every language. Until now, letters other than English ones came out wrong.
+
 ## 0.7.1
 
 **Orrery now also works when an AI app installed or opened it.** Some AI apps, such as Claude's desktop app, keep everything that their programs save in a private folder. Until now that included Orrery's settings: Orrery was missing from the Start menu, updates failed, and after a restart of the PC it could not reach the streaming engine. Orrery now leaves such an app by itself.
