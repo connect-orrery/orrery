@@ -51,10 +51,12 @@ fetch() {
 }
 
 # The driver of Tailscale's network adapter, signed by its makers.
-wintun=dist/wintun/wintun.zip
+driver=dist/wintun
 fetch https://www.wintun.net/builds/wintun-0.14.1.zip \
-  07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51 $wintun
-unzip -p $wintun wintun/bin/amd64/wintun.dll > dist/tailscale/wintun.dll
+  07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51 $driver/wintun.zip
+# The tar of Windows also opens zip files. Git's does not.
+"$SYSTEMROOT/System32/tar.exe" -xf $driver/wintun.zip -C $driver
+cp $driver/wintun/bin/amd64/wintun.dll dist/tailscale/
 
 # Whoever passes a program on has to pass on the licenses of its parts.
 {
@@ -65,7 +67,7 @@ unzip -p $wintun wintun/bin/amd64/wintun.dll > dist/tailscale/wintun.dll
       find "$(cygpath "$dir")" -maxdepth 1 -type f \( -iname 'licen[sc]e*' -o -iname 'copying*' -o -iname 'notice*' \) -exec cat {} +
     done
   printf '\n==== Wintun\n\n'
-  unzip -p $wintun wintun/LICENSE.txt
+  cat $driver/wintun/LICENSE.txt
 } > dist/tailscale/LICENSES.txt
 
 # The streaming engine, so that setup needs no network for it.
