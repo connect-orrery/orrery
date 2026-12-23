@@ -11,6 +11,7 @@ The newest version comes first. Its part becomes the text of the release.
 - A guest's access still ends on time after the streaming engine took more than a minute to start. Until now Orrery could take your devices for gone meanwhile, and forget that end and which add-ons your TV has.
 - On the PC you only see Orrery now, no longer Vibepollo, the streaming engine that it installs: neither beside the clock nor in the Start menu. Both led to a page that you could not sign in to.
 - When you uninstall Orrery, it asks whether the streaming engine goes too. If you keep it, its icon and its entry in the Start menu come back.
+- When you add a device, Orrery now tells you to raise the resolution in Moonlight, which starts low on phones and TVs. If a device at home still streams in 720p, its page says so until the picture is sharper.
 
 ## 0.7.3
 

@@ -12,6 +12,9 @@ const lang = setup.settings.language !== "auto" ? setup.settings.language
 const words = setup.words[lang] || {};
 // Dates and times follow the region too, where the system gives one.
 const locale = (navigator.languages || []).find(l => match(l) === lang) || lang;
+
+// gap goes between two sentences. Chinese and Japanese have none there.
+const gap = /^(zh|ja)/.test(lang) ? "" : " ";
 document.documentElement.lang = lang;
 document.documentElement.dataset.theme = setup.settings.theme !== "auto" ? setup.settings.theme
   : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -467,7 +470,7 @@ const mayRepair = () => onHost || !!(status.update && status.update.phone);
 const restarting = () => status.restart || {};
 
 const engineText = () => restarting().working ? t(onHost ? "Starting. If Windows asks for permission, choose Yes." : "Starting. This can take a minute.")
-  : (restarting().error ? sentence(restarting().error) + " " : "") + t("The streaming engine on this PC is not running.");
+  : (restarting().error ? sentence(restarting().error) + gap : "") + t("The streaming engine on this PC is not running.");
 
 // startButton starts an engine that has stopped.
 const startButton = () => mayRepair() ? restartButton("Start it", "", restartEngine) : null;
@@ -563,7 +566,7 @@ function lasted(s) {
 
 function askLock() {
   const busy = devices.filter(d => d.active).map(d => d.name);
-  ask(t("Disconnect all and lock?"), (busy.length ? fill("Streaming stops at once on: {names}.", { names: busy.join(", ") }) + " " : "")
+  ask(t("Disconnect all and lock?"), (busy.length ? fill("Streaming stops at once on: {names}.", { names: busy.join(", ") }) + gap : "")
     + t("No device can connect to this PC until you unlock it."), say("Disconnect and lock"), () => setLock(true));
 }
 
@@ -583,7 +586,7 @@ function device() {
     ask(t("Give full control?"), fill("Whoever uses {name} can then do anything on this PC, as if they sat in front of it.", { name: d.name }), say("Give full control"), set);
   };
   const remove = () => ask(fill("Remove {name}?", { name: d.name }),
-    (d.active ? t("It is streaming and will stop at once.") + " " : "") + t("To use it again you would have to add it again."), "Remove",
+    (d.active ? t("It is streaming and will stop at once.") + gap : "") + t("To use it again you would have to add it again."), "Remove",
     async () => { if (await change(d, "remove")) go({ page: "home" }, true); });
   return [
     back,
@@ -641,11 +644,19 @@ const verdicts = {
 
 // touchHelp makes a phone as handy as a laptop's touchpad.
 const touchHelp = typing => {
-  const r = row(t("Use it like a touchpad"), t("One finger moves the mouse and a tap clicks. Two fingers scroll, and a tap with two is a right click.") + " "
+  const r = row(t("Use it like a touchpad"), t("One finger moves the mouse and a tap clicks. Two fingers scroll, and a tap with two is a right click.") + gap
     + t(typing ? say("Tap with three fingers for the keyboard.") : say("To type, give it full control, then tap with three fingers for the keyboard.")));
   r.firstChild.append(el("p", "sub", t("On an iPhone or iPad, open Moonlight's settings, set Touch Mode to Touchpad and On-Screen Controls to Off. Android does this by itself.")));
   return r;
 };
+
+// sharpRow helps a device whose picture is small, because Moonlight starts that
+// way on phones and TVs. Away from home it may be so on purpose.
+function sharpRow(d) {
+  const s = d.active || d.last;
+  return s && s.height && s.height <= 720 && (!s.route || s.route.near) ? row(t("Get a sharper picture"),
+    fill("Its picture is only {size}. In Moonlight's settings, choose the resolution and the frame rate that its screen has.", { size: s.height + "p" })) : null;
+}
 
 // manageRow leads to this page on the phone. A phone that shows it needs no
 // such hint.
@@ -700,13 +711,13 @@ function screenSection(d) {
   const leave = row(t("How to leave the stream"), t(leaving[d.type] || leaving.tv));
   const touch = d.type === "phone" && (d.role === "mobile" || d.role === "pc") ? touchHelp(d.role === "pc") : null;
   const manage = d.type === "phone" ? manageRow() : null;
-  if (d.screen === undefined) return [el("h2", "", t("While streaming")), el("div", "card", slow, leave, touch, manage)];
+  if (d.screen === undefined) return [el("h2", "", t("While streaming")), el("div", "card", sharpRow(d), slow, leave, touch, manage)];
   const chosen = d.screen || status.screen;
   return [
     el("h2", "", t("How you see this PC on it")),
     options(say("How you see this PC on it"), screens, Object.keys(screens), chosen, screen => { if (screen !== chosen || !d.screen) change(d, "screen", { screen }); }),
     d.active ? el("p", "sub", t("A change takes effect the next time it connects.")) : null,
-    el("div", "card", slow, leave, touch, manage,
+    el("div", "card", sharpRow(d), slow, leave, touch, manage,
       d.type === "pc" && d.role === "pc" && chosen === "extend" ? row(t("See the PC’s other screen"),
         t("While streaming, press Ctrl + Alt + Shift + F1 for the first screen and F2 for the second. On a Mac, Alt is Option.")) : null),
   ];
@@ -804,7 +815,9 @@ function add() {
   if (step === pinPage) return pinStep(() => go({ page: "add", step: 3, part: installPages().at(-1) }));
   if (step === 5) {
     return wizard(5, t("Connected"), t("Go back to Moonlight and choose Desktop. You will see this PC."),
-      [displayNote(), el("div", "card", row(t("How to leave the stream"), t(leaving[adding.type])), adding.type === "phone" ? touchHelp(false) : null),
+      [displayNote(), el("div", "card", row(t("Get a sharper picture"), t(adding.away ? "Moonlight doesn't start with its sharpest picture. In its settings, try 1080p. Away from home, 4K needs a very fast connection."
+        : "Moonlight doesn't start with its sharpest picture. In its settings, choose the resolution and the frame rate that the screen has.")),
+      row(t("How to leave the stream"), t(leaving[adding.type])), adding.type === "phone" ? touchHelp(false) : null),
         adding.type === "phone" && onHost ? el("div", "card", manageRow()) : null, doneCard(), guestCard(), sleepNote(), adding.away ? restartNote() : null],
       [button("Add another", "quiet", "wizard again", startAdding), button("Done", "", "wizard done", () => go({ page: "home" }))]);
   }
