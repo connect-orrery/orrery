@@ -90,7 +90,7 @@ button.add::before { display: none; }
 .card.notice::before { background: var(--brass); }
 p.notice { margin: 0 0 20px; padding: 12px 16px; border: 1px solid var(--brass); border-radius: 16px; font-weight: 600; }
 .wizard .steps { margin: 16px 0 20px; }
-#main > .options + .card, #main > .options + .sub, #main > .sub + .card, .wizard > .card + .card, .wizard > details + .card { margin-top: 12px; }
+#main > .options + .card, #main > .options + .sub, #main > .sub + .card, .wizard > .card + .card, .wizard > details + .card, .wizard > .scan + details { margin-top: 12px; }
 .progress { display: flex; gap: 8px; margin: 0 0 22px; }
 .progress i { height: 4px; flex: 1; border-radius: 2px; background: var(--orbit); }
 .progress i.on { background: var(--brass); }

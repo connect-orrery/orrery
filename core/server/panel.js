@@ -824,17 +824,34 @@ const installFoot = to => [button("Back", "quiet", "wizard back", to(2)), button
 
 function installStep(to) {
   if (adding.type === "tv") {
-    return wizard(3, t("Install Moonlight on the TV"), t("On the TV, open Google Play, search for Moonlight and install Moonlight Game Streaming. On Apple TV, use the App Store. It turns the TV into a screen for this PC."), [noStore()], installFoot(to));
+    return wizard(3, t("Install Moonlight on the TV"), t("On the TV, open Google Play, search for Moonlight and install Moonlight Game Streaming. On Apple TV, use the App Store. It turns the TV into a screen for this PC."), [noStore("tv", "moonlight")], installFoot(to));
   }
   const phone = adding.type === "phone";
   return wizard(3, t("Install Moonlight"), t(phone ? "Scan this with the phone’s camera, or search for Moonlight in its app store. It turns the phone into a screen for this PC."
     : "On the other computer, open this address and install Moonlight. It turns that computer into a screen for this one."),
-    [scan("moonlight", adding.type)], installFoot(to));
+    [scan("moonlight", adding.type), noStore(adding.type, "moonlight")], installFoot(to));
 }
 
-// noStore helps with TVs that Moonlight is not made for.
-const noStore = () => el("details", "", el("summary", "", t("Moonlight is not in the TV’s app store?")),
-  el("p", "sub", t("Samsung and LG TVs do not have it. Connect a player with Google TV or Apple TV to the TV, and install Moonlight on that.")));
+// noStore helps with devices whose app store does not have the apps. Android
+// also installs the files that the makers offer.
+function noStore(type, ...apps) {
+  if (type === "pc") return null;
+  const tv = type === "tv", has = app => apps.includes(app);
+  const name = { moonlight: "Moonlight", tailscale: "Tailscale" };
+  const texts = { moonlight: say("Download Moonlight"), tailscale: say("Download Tailscale") };
+  const download = app => outside(app + "-apk", texts[app]);
+  return el("details", "", el("summary", "", t(tv ? "Not in the TV’s app store?" : "Not in the phone’s app store?")), el("div", "stack",
+    ...(tv ? [
+      el("p", "sub", t("An Android TV without Google Play takes the app from a USB stick: download it here from its makers, copy it to the stick and open it on the TV. The TV may ask you to allow apps from unknown sources.")),
+      el("div", "scan", ...apps.map(download)),
+      has("moonlight") ? el("p", "sub", t("Samsung and LG TVs do not have Moonlight. Connect a player with Google TV or Apple TV to the TV, and install it on that.")) : null,
+    ] : [
+      ...apps.flatMap(app => [
+        el("p", "sub", fill("This is {app} for Android, straight from its makers. Open the file on the phone and allow the installation if Android asks.", { app: name[app] })),
+        el("div", "scan", qrCode(app + "-apk"), download(app))]),
+      has("tailscale") ? el("p", "sub", t("An iPhone gets apps only from the App Store. In mainland China the App Store does not have Tailscale, so the iPhone needs an Apple account from another region.")) : null,
+    ])));
+}
 
 const signIn = text => fill(text, { owner: (status.tailnet || {}).ownerLogin || t("the one on this PC") });
 const signInDevice = () => signIn(say("On the device, install Tailscale and sign in with the same account: {owner}. Allow the VPN when it asks."));
@@ -852,10 +869,10 @@ function awayInstallStep(to) {
   return wizard(3, t("Install two free apps on it"), t("Moonlight shows this PC. Tailscale joins the two over the internet, encrypted, and only for your own devices."), [
     steps([
       tailscaleStep(),
-      tv ? [t("On the TV, search its app store for Moonlight Game Streaming and for Tailscale, and install both."), [noStore()]]
-        : [t("Install Moonlight on the device."), [scan("moonlight", adding.type)]],
+      tv ? [t("On the TV, search its app store for Moonlight Game Streaming and for Tailscale, and install both."), [noStore("tv", "moonlight", "tailscale")]]
+        : [t("Install Moonlight on the device."), [scan("moonlight", adding.type), noStore(adding.type, "moonlight")]],
       tv ? [signIn(say("Open Tailscale on the TV and sign in with the same account: {owner}. Allow the VPN when it asks.")), [onlineNow()]]
-        : [signInDevice(), [scan("tailscale", adding.type), onlineNow()]],
+        : [signInDevice(), [scan("tailscale", adding.type), noStore(adding.type, "tailscale"), onlineNow()]],
       ...mobileDataStep(adding.type),
     ]),
     el("details", "", el("summary", "", t("Does it belong to someone else?")), el("div", "stack", el("p", "sub", t("They use a Tailscale account of their own. Never sign in to yours on their device.")),
@@ -1929,7 +1946,7 @@ function awaySteps(type) {
     el("p", "sub", t("Tailscale is a free app that joins your own devices into one private network. You set it up once for each device.")),
     steps([
       tailscaleStep(),
-      [signInDevice(), [scan("tailscale", type), onlineNow()]],
+      [signInDevice(), [scan("tailscale", type), noStore(type, "tailscale"), onlineNow()]],
       ...mobileDataStep(type),
       ...addressSteps(type),
     ]),

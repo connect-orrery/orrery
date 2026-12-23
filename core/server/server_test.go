@@ -265,8 +265,13 @@ func TestGuideHasPanelCode(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Links["panel"] != "https://host.example.ts.net:47900" || len(got.QR["panel"]) == 0 || len(got.QR["tailscale"]) == 0 {
-		t.Fatalf("unexpected guide: %+v", got)
+	if got.Links["panel"] != "https://host.example.ts.net:47900" {
+		t.Errorf("unexpected links: %v", got.Links)
+	}
+	for _, k := range []string{"panel", "moonlight", "tailscale", "moonlight-apk", "tailscale-apk"} {
+		if len(got.QR[k]) == 0 {
+			t.Errorf("no code for %s", k)
+		}
 	}
 }
 

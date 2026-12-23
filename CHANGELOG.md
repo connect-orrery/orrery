@@ -4,6 +4,7 @@ The newest version comes first. Its part becomes the text of the release.
 
 ## Next version
 
+- No Google Play on your phone or TV? When you add a device, Orrery now gives you the Android files of Moonlight and Tailscale, straight from their makers. A TV takes them from a USB stick.
 - A guest's access still ends on time after the streaming engine took more than a minute to start. Until now Orrery could take your devices for gone meanwhile, and forget that end and which add-ons your TV has.
 
 ## 0.7.3

@@ -16,8 +16,11 @@ import (
 
 // Links are the outside pages the panel's device guide points to.
 var Links = map[string]string{
-	"moonlight":       "https://moonlight-stream.org",
-	"tailscale":       tailnet.DownloadURL,
+	"moonlight": "https://moonlight-stream.org",
+	"tailscale": tailnet.DownloadURL,
+	// The makers' newest files for Android devices without Google Play.
+	"moonlight-apk":   "https://github.com/moonlight-stream/moonlight-android/releases/latest/download/app-nonRoot-release.apk",
+	"tailscale-apk":   "https://pkgs.tailscale.com/stable/tailscale-android-universal-latest.apk",
 	"tailscale-dns":   tailnet.DNSSettingsURL,
 	"tailscale-share": tailnet.MachinesURL,
 	"releases":        "https://github.com/connect-orrery/orrery/releases/latest",
@@ -92,7 +95,7 @@ func (s *Server) getGuide(*http.Request) (any, error) {
 		links["address"] = url + "/#address"
 	}
 	codes := map[string][]string{}
-	for _, k := range []string{"moonlight", "tailscale", "panel", "address"} {
+	for _, k := range []string{"moonlight", "tailscale", "moonlight-apk", "tailscale-apk", "panel", "address"} {
 		if code, err := qr.Encode(links[k]); err == nil && links[k] != "" {
 			codes[k] = code.Rows()
 		}
