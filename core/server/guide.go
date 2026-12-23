@@ -21,6 +21,7 @@ var Links = map[string]string{
 	// The makers' newest files for Android devices without Google Play.
 	"moonlight-apk":   "https://github.com/moonlight-stream/moonlight-android/releases/latest/download/app-nonRoot-release.apk",
 	"tailscale-apk":   "https://pkgs.tailscale.com/stable/tailscale-android-universal-latest.apk",
+	"apple-account":   "https://support.apple.com/108647",
 	"tailscale-dns":   tailnet.DNSSettingsURL,
 	"tailscale-share": tailnet.MachinesURL,
 	"releases":        "https://github.com/connect-orrery/orrery/releases/latest",

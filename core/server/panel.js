@@ -366,12 +366,13 @@ function arrive() {
 }
 
 // keepFocus draws a part of the page again and leaves the owner where they were:
-// what they had opened stays open, and what had the focus gets it back.
+// what they had opened or closed stays so, and what had the focus gets it back.
 function keepFocus(change) {
   const id = document.activeElement.dataset.id;
-  const opened = new Set([...document.querySelectorAll("details[open] > summary")].map(s => s.textContent));
+  const name = s => s.dataset.id || s.textContent;
+  const open = new Map([...document.querySelectorAll("summary")].map(s => [name(s), s.parentElement.open]));
   change();
-  for (const s of document.querySelectorAll("summary")) if (opened.has(s.textContent)) s.parentElement.open = true;
+  for (const s of document.querySelectorAll("summary")) if (open.has(name(s))) s.parentElement.open = open.get(name(s));
   if (!id || document.activeElement !== document.body) return;
   const again = [...document.querySelectorAll("[data-id]")].find(e => e.dataset.id === id);
   if (again) again.focus();
@@ -829,28 +830,58 @@ function installStep(to) {
   const phone = adding.type === "phone";
   return wizard(3, t("Install Moonlight"), t(phone ? "Scan this with the phone’s camera, or search for Moonlight in its app store. It turns the phone into a screen for this PC."
     : "On the other computer, open this address and install Moonlight. It turns that computer into a screen for this one."),
-    [scan("moonlight", adding.type), noStore(adding.type, "moonlight")], installFoot(to));
+    [choosePhone(adding.type), ...getApp(adding.type, "moonlight")], installFoot(to));
 }
+
+// There is no Google Play in mainland China, and its App Store lacks Tailscale.
+const inMainlandChina = ["Asia/Shanghai", "Asia/Urumqi"].includes(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+const phones = {
+  android: [say("Android"), say("The apps come straight from their makers.")],
+  iphone: [say("iPhone or iPad"), say("The apps come from the App Store.")],
+};
+let phone = /iPhone|iPad/.test(navigator.userAgent) ? "iphone" : "android";
+
+// choosePhone asks for the kind of phone where the two get the apps in different
+// ways.
+const choosePhone = type => type !== "phone" || !inMainlandChina ? null
+  : options(say("Which phone is it?"), phones, Object.keys(phones), phone, kind => { phone = kind; draw(); });
+
+// getApp shows how a device gets an app.
+function getApp(type, app) {
+  if (type !== "phone" || !inMainlandChina) return [scan(app, type), noStore(type, app)];
+  return phone === "android" ? androidFile(app) : [scan(app, type), ...otherAppStore(app)];
+}
+
+const download = app => outside(app + "-apk", app === "moonlight" ? say("Download Moonlight") : say("Download Tailscale"));
+
+const androidFile = app => [
+  el("p", "sub", fill("This is {app} for Android, straight from its makers. Open the file on the phone and allow the installation if Android asks.", { app: cap(app) })),
+  el("div", "scan", qrCode(app + "-apk"), download(app))];
+
+const otherAppStore = app => app !== "tailscale" ? [] : [
+  el("p", "sub", t("The App Store in mainland China does not have Tailscale. An iPhone gets it with an Apple account from another region, which it needs only for the App Store. iCloud stays as it is.")),
+  steps([
+    [t("In the iPhone’s Settings, tap your name, then Media & Purchases, and sign out there."), []],
+    [t("Open the App Store, sign in with the account from the other region and install Tailscale."), [outside("apple-account", say("Create an Apple account"))]],
+    [t("Then go back to your own account in the App Store. Tailscale stays, and only its updates need the other account again."), []],
+  ])];
 
 // noStore helps with devices whose app store does not have the apps. Android
 // also installs the files that the makers offer.
 function noStore(type, ...apps) {
   if (type === "pc") return null;
-  const tv = type === "tv", has = app => apps.includes(app);
-  const name = { moonlight: "Moonlight", tailscale: "Tailscale" };
-  const texts = { moonlight: say("Download Moonlight"), tailscale: say("Download Tailscale") };
-  const download = app => outside(app + "-apk", texts[app]);
-  return el("details", "", el("summary", "", t(tv ? "Not in the TV’s app store?" : "Not in the phone’s app store?")), el("div", "stack",
+  const tv = type === "tv";
+  const summary = el("summary", "", t(tv ? "Not in the TV’s app store?" : "Not in the phone’s app store?"));
+  summary.dataset.id = "no store " + apps;
+  const help = el("details", "", summary, el("div", "stack",
     ...(tv ? [
       el("p", "sub", t("An Android TV without Google Play takes the app from a USB stick: download it here from its makers, copy it to the stick and open it on the TV. The TV may ask you to allow apps from unknown sources.")),
       el("div", "scan", ...apps.map(download)),
-      has("moonlight") ? el("p", "sub", t("Samsung and LG TVs do not have Moonlight. Connect a player with Google TV or Apple TV to the TV, and install it on that.")) : null,
-    ] : [
-      ...apps.flatMap(app => [
-        el("p", "sub", fill("This is {app} for Android, straight from its makers. Open the file on the phone and allow the installation if Android asks.", { app: name[app] })),
-        el("div", "scan", qrCode(app + "-apk"), download(app))]),
-      has("tailscale") ? el("p", "sub", t("An iPhone gets apps only from the App Store. In mainland China the App Store does not have Tailscale, so the iPhone needs an Apple account from another region.")) : null,
-    ])));
+      apps.includes("moonlight") ? el("p", "sub", t("Samsung and LG TVs do not have Moonlight. Connect a player with Google TV or Apple TV to the TV, and install it on that.")) : null,
+    ] : apps.flatMap(app => [...androidFile(app), ...otherAppStore(app)]))));
+  help.open = inMainlandChina;
+  return help;
 }
 
 const signIn = text => fill(text, { owner: (status.tailnet || {}).ownerLogin || t("the one on this PC") });
@@ -867,12 +898,13 @@ function awayInstallStep(to) {
   // The next step shows the address, which is missing until then.
   foot[1].disabled = !tailnetAddress();
   return wizard(3, t("Install two free apps on it"), t("Moonlight shows this PC. Tailscale joins the two over the internet, encrypted, and only for your own devices."), [
+    choosePhone(adding.type),
     steps([
       tailscaleStep(),
       tv ? [t("On the TV, search its app store for Moonlight Game Streaming and for Tailscale, and install both."), [noStore("tv", "moonlight", "tailscale")]]
-        : [t("Install Moonlight on the device."), [scan("moonlight", adding.type), noStore(adding.type, "moonlight")]],
+        : [t("Install Moonlight on the device."), getApp(adding.type, "moonlight")],
       tv ? [signIn(say("Open Tailscale on the TV and sign in with the same account: {owner}. Allow the VPN when it asks.")), [onlineNow()]]
-        : [signInDevice(), [scan("tailscale", adding.type), noStore(adding.type, "tailscale"), onlineNow()]],
+        : [signInDevice(), [...getApp(adding.type, "tailscale"), onlineNow()]],
       ...mobileDataStep(adding.type),
     ]),
     el("details", "", el("summary", "", t("Does it belong to someone else?")), el("div", "stack", el("p", "sub", t("They use a Tailscale account of their own. Never sign in to yours on their device.")),
@@ -1947,9 +1979,10 @@ const addressPage = () => [
 function awaySteps(type) {
   return [
     el("p", "sub", t("Tailscale is a free app that joins your own devices into one private network. You set it up once for each device.")),
+    choosePhone(type),
     steps([
       tailscaleStep(),
-      [signInDevice(), [scan("tailscale", type), noStore(type, "tailscale"), onlineNow()]],
+      [signInDevice(), [...getApp(type, "tailscale"), onlineNow()]],
       ...mobileDataStep(type),
       ...addressSteps(type),
     ]),
