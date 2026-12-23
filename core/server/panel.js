@@ -21,8 +21,6 @@ const t = text => words[text] || text;
 const say = text => text;
 const fill = (text, values) => t(text).replace(/\{(\w+)\}/g, (all, k) => k in values ? values[k] : all);
 
-// An Asian keyboard can type wide digits and dots.
-const plain = s => s.normalize("NFKC").replace(/。/g, ".").trim();
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 // sentence shows what the service says went wrong as a sentence. Not every
@@ -941,17 +939,13 @@ function pinStep(back) {
     input.inputMode = "numeric";
     input.autocomplete = "off";
     input.setAttribute("aria-label", fill("Digit {n}", { n: i + 1 }));
-    const spread = ev => {
-      // Wide digits are not final before Enter.
-      if (ev.isComposing && /\D/.test(input.value)) return;
+    input.addEventListener("input", () => {
       // A paste or a phone keyboard can bring several digits at once.
-      const digits = plain(input.value).replace(/\D/g, "").slice(0, 4 - i);
+      const digits = input.value.replace(/\D/g, "").slice(0, 4 - i);
       input.value = "";
       [...digits].forEach((n, k) => { boxes[i + k].value = n; });
       if (digits) (boxes[i + digits.length] || name).focus();
-    };
-    input.addEventListener("input", spread);
-    input.addEventListener("compositionend", ev => { if (/\D/.test(input.value)) spread(ev); });
+    });
     input.addEventListener("keydown", ev => { if (ev.key === "Backspace" && !input.value && i) boxes[i - 1].focus(); });
     input.addEventListener("focus", () => input.select());
     return input;
@@ -1056,7 +1050,7 @@ function openConnect(d) {
   };
   const input = el("input");
   input.placeholder = "192.168.1.20";
-  const manual = formOf("stack", () => { input.blur(); reach(plain(input.value)); },
+  const manual = formOf("stack", () => { input.blur(); reach(input.value.trim()); },
     el("label", "field", t("The address is in the TV's network settings. For a TV in another home, use the one its Tailscale app shows."), input), el("button", "btn quiet", t("Connect")));
   openSheet(fill("Connect to {name}", { name: d.name }), () => {
     const run = work.get(key);
