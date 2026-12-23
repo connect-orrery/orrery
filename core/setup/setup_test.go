@@ -201,7 +201,17 @@ func TestSetupAndUninstall(t *testing.T) {
 	m.gamestreamPort = portOf(t, gamestream)
 
 	var blocked []string
+	starting := false // the engine does not answer the next request yet
 	admin := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if starting {
+			starting = false
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		if r.URL.Path == "/api/clients/list" {
+			fmt.Fprint(w, `{"named_certs":[{"uuid":"tv"},{"uuid":"guest"}]}`)
+			return
+		}
 		if r.URL.Path == "/api/clients/update" && r.Header.Get("Authorization") == "Bearer scoped-token" {
 			var change struct {
 				UUID    string
@@ -308,10 +318,11 @@ func TestSetupAndUninstall(t *testing.T) {
 	m.autostart = true
 	h, _ = observe(ctx)
 	sunday := time.Now().Add(24 * time.Hour)
-	h.State.Devices = []state.Device{{ID: "tv", Name: "TV"}, {ID: "guest", Name: "Guest", Until: &sunday}}
+	h.State.Devices = []state.Device{{ID: "tv", Name: "TV"}, {ID: "guest", Name: "Guest", Until: &sunday}, {ID: "removed", Name: "Removed", Until: &sunday}}
 	if err := state.Save(h.StatePath, h.State); err != nil {
 		t.Fatal(err)
 	}
+	starting = true
 	if _, err := Execute(ctx, &Run{Sys: m}, observe, UninstallPlan, Options{}); err != nil {
 		t.Fatalf("uninstall: %v", err)
 	}

@@ -602,13 +602,25 @@ func UninstallPlan(h Host, r *Run) []Step {
 		Done: len(guests) == 0 || r.guestsBlocked,
 		apply: func(ctx context.Context) error {
 			r.guestsBlocked = true
-			// The rest has to go even if the engine does not answer.
-			if admin, err := h.State.EngineAdmin(); err == nil {
-				for _, d := range guests {
-					admin.SetEnabled(ctx, d.ID, false)
-					admin.Disconnect(ctx, d.ID)
-				}
+			admin, err := h.State.EngineAdmin()
+			if err != nil || !h.engineInstalled() {
+				return nil
 			}
+			if h.Service != "" {
+				r.Sys.Exec(ctx, "net", "start", h.Service) // fails when it already runs
+			}
+			// The engine may still be starting. The rest has to go even if it
+			// never answers.
+			waitFor(ctx, 90*time.Second, func() (bool, error) {
+				clients, err := admin.Clients(ctx)
+				for _, c := range clients {
+					if slices.ContainsFunc(guests, func(d state.Device) bool { return d.ID == c.UUID }) {
+						err = errors.Join(err, admin.SetEnabled(ctx, c.UUID, false))
+						admin.Disconnect(ctx, c.UUID)
+					}
+				}
+				return err == nil || errors.Is(err, engine.ErrUnauthorized) || errors.Is(err, engine.ErrCertMismatch), nil
+			})
 			return nil
 		},
 	}}
