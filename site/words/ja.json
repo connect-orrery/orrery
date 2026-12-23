@@ -83,6 +83,7 @@
   "Pick a quality and see how late the picture arrives.": "画質を選ぶと、映像がどれくらい遅れるかがわかります。",
   "Resolution": "解像度",
   "Frames per second": "フレームレート（fps）",
+  "More frames are smoother and arrive sooner, but need a faster network.": "フレームレートが高いほど滑らかで、遅れも減ります。その分、速いネットワークが必要です。",
   "Orrery's processing": "Orrery の処理",
   "Even 4K takes only 6 ms.": "4K でもわずか 6 ミリ秒です。",
   "Frame rate limit": "フレームレートの制約",

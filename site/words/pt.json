@@ -83,6 +83,7 @@
   "Pick a quality and see how late the picture arrives.": "Escolha a qualidade e veja quanto tempo a imagem leva para chegar.",
   "Resolution": "Resolução",
   "Frames per second": "Quadros por segundo",
+  "More frames are smoother and arrive sooner, but need a faster network.": "Mais quadros: mais fluidez e menos atraso, mas a rede precisa ser mais rápida.",
   "Orrery's processing": "Processamento do Orrery",
   "Even 4K takes only 6 ms.": "Até em 4K são só 6 ms.",
   "Frame rate limit": "Limite dos quadros",

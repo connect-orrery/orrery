@@ -83,6 +83,7 @@
   "Pick a quality and see how late the picture arrives.": "화질을 고르면 화면이 얼마나 늦게 뜨는지 볼 수 있습니다.",
   "Resolution": "해상도",
   "Frames per second": "초당 프레임",
+  "More frames are smoother and arrive sooner, but need a faster network.": "프레임이 많을수록 더 부드럽고 지연도 줄지만, 더 빠른 네트워크가 필요합니다.",
   "Orrery's processing": "Orrery의 처리",
   "Even 4K takes only 6 ms.": "4K도 6ms면 됩니다.",
   "Frame rate limit": "프레임 제한",

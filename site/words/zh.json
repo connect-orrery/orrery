@@ -125,6 +125,7 @@
   "Pick a quality and see how late the picture arrives.": "选个画质，看看画面会晚多久。",
   "Resolution": "分辨率",
   "Frames per second": "每秒帧数",
+  "More frames are smoother and arrive sooner, but need a faster network.": "帧率越高越流畅，延迟也越低，但更吃带宽。",
   "Orrery's processing": "Orrery 处理",
   "Even 4K takes only 6 ms.": "4K 也只要 6 毫秒。",
   "Frame rate limit": "帧率限制",

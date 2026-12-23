@@ -83,6 +83,7 @@
   "Pick a quality and see how late the picture arrives.": "Wähl eine Bildqualität und sieh, wie spät das Bild ankommt.",
   "Resolution": "Auflösung",
   "Frames per second": "Bilder pro Sekunde",
+  "More frames are smoother and arrive sooner, but need a faster network.": "Mehr Bilder: flüssiger und weniger Verzögerung, aber mehr Bandbreite.",
   "Orrery's processing": "Verarbeitung durch Orrery",
   "Even 4K takes only 6 ms.": "Selbst 4K braucht nur 6 ms.",
   "Frame rate limit": "Grenze der Bildrate",
