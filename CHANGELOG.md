@@ -2,9 +2,9 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
-## Next version
+## 0.7.3
 
-- Uninstalling Orrery always shuts out the guests whose access was to end. Until now they could stay let in if the streaming engine was stopped or just starting at that moment.
+- Guests whose access has an end are now also shut out if you uninstall Orrery while the streaming engine is stopped or just starting. Until now they could stay let in.
 
 ## 0.7.2
 
