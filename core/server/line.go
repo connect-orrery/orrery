@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"math/rand/v2"
 	"net/http"
@@ -64,6 +65,9 @@ func (s *Server) watchLine(ctx context.Context, logger *log.Logger) {
 			problem = err.Error()
 		} else if now := s.Line.Runner.Status(); now != nil {
 			problem = now.Error
+			if problem == "" && now.Outside.IsValid() && !now.Open {
+				problem = fmt.Sprintf("the router did not confirm that UDP port %d is open", now.Outside.Port())
+			}
 		}
 		if problem != "" && problem != last {
 			logger.Printf("the way for phones without Tailscale: %s", problem)
@@ -213,8 +217,7 @@ func (s *Server) openLine(ctx context.Context, id, private string, phone line.Pe
 	if err != nil {
 		return nil, err
 	}
-	home, _ := s.Line.Home()
-	return map[string]any{"qr": rows, "address": line.Address.String(), "open": now.Open, "port": now.Outside.Port(), "home": home.String()}, nil
+	return map[string]any{"qr": rows, "address": line.Address.String()}, nil
 }
 
 // postLineRemove takes a device's key back.
