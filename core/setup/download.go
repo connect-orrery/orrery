@@ -61,10 +61,11 @@ func UpdateEngine(ctx context.Context, r Release) error {
 }
 
 // installEngine installs r into dir, for which the process needs administrator
-// rights. It takes the file that OrrerySetup brought, or downloads r. Without dir the engine goes where it is, or where its
-// installer puts it. It returns update.ErrRestart if Windows has to restart
-// afterwards. While Windows is busy with another installation it waits, and it
-// stops when already says that the engine is there.
+// rights. It takes the file that OrrerySetup brought, or downloads r. Without dir
+// the engine goes where it is, or where its installer puts it. It returns
+// update.ErrRestart if Windows has to restart afterwards. While Windows is busy
+// with another installation it waits, and it stops when already says that the
+// engine is there.
 func installEngine(ctx context.Context, sys System, r Release, dir string, already func() bool) error {
 	installer := brought()
 	held, err := update.Hold(installer, r.SHA256)
