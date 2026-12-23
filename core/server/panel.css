@@ -85,6 +85,8 @@ button.add::before { display: none; }
 .wizard h1 { font-size: 30px; line-height: 38px; margin: 0 0 8px; }
 .wizard h1 + .stack { margin-top: 18px; }
 .wizard .lead { font-size: 16px; line-height: 26px; color: var(--ink-muted); margin: 0 0 20px; }
+#sheet .wizard { margin: 0; max-width: none; }
+#sheet .wizard h1 { font-size: 24px; line-height: 32px; }
 .place { min-height: 104px; }
 .place .name { font-size: 20px; line-height: 28px; }
 .card.notice::before { background: var(--brass); }
