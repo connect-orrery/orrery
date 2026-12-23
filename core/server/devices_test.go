@@ -3,12 +3,13 @@ package server
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -33,6 +34,8 @@ type fakeEngine struct {
 	stream string
 	// refuse makes every change to a client fail.
 	refuse bool
+	// starting means that it has not read its devices yet.
+	starting bool
 }
 
 func (e *fakeEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -46,8 +49,18 @@ func (e *fakeEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	i := slices.IndexFunc(e.clients, func(c map[string]any) bool { return c["uuid"] == in["uuid"] })
 	ok := i >= 0
 	switch r.URL.Path {
+	case "/serverinfo":
+		if e.starting {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+		io.WriteString(w, `<root status_code="200"/>`)
+		return
 	case "/api/clients/list":
-		json.NewEncoder(w).Encode(map[string]any{"named_certs": e.clients})
+		list := e.clients
+		if e.starting {
+			list = nil
+		}
+		json.NewEncoder(w).Encode(map[string]any{"named_certs": list})
 		return
 	case "/api/pin":
 		if ok = in["pin"] == "1234"; ok {
@@ -82,16 +95,37 @@ func (e *fakeEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]bool{"status": ok})
 }
 
+// serveEngine serves the engine's admin API and, one port below, what devices ask.
+// It returns the server of the admin API and its port.
+func serveEngine(t *testing.T, e http.Handler) (*httptest.Server, int) {
+	t.Helper()
+	for range 100 {
+		devices := httptest.NewServer(e)
+		port := devices.Listener.Addr().(*net.TCPAddr).Port + 1
+		l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+		if err != nil {
+			devices.Close()
+			continue
+		}
+		admin := httptest.NewUnstartedServer(e)
+		admin.Listener.Close()
+		admin.Listener = l
+		admin.StartTLS()
+		t.Cleanup(devices.Close)
+		t.Cleanup(admin.Close)
+		return admin, port
+	}
+	t.Fatal("no two free ports next to each other")
+	return nil, 0
+}
+
 func newDeviceServer(t *testing.T) (*Server, *fakeEngine) {
 	t.Helper()
 	e := &fakeEngine{clients: []map[string]any{
 		{"uuid": "u-tv", "name": "Den", "enabled": true, "perm": engine.Roles["tv"], "hdr_profile": "keep me"},
 		{"uuid": "u-phone", "name": "Phone", "enabled": true, "perm": engine.Roles["mobile"]},
 	}}
-	srv := httptest.NewTLSServer(e)
-	t.Cleanup(srv.Close)
-	_, p, _ := net.SplitHostPort(srv.Listener.Addr().String())
-	port, _ := strconv.Atoi(p)
+	srv, port := serveEngine(t, e)
 	s := testServer()
 	s.Admin = func() (*engine.Admin, error) {
 		return engine.NewAdmin(port, sha256.Sum256(srv.Certificate().Raw), engine.BearerAuth("t")), nil
@@ -159,30 +193,31 @@ func TestDevicesJoinWhatIsKnown(t *testing.T) {
 	}
 }
 
-// TestStartingEngine has the engine list no devices, as it does for a moment
-// after it starts.
+// TestStartingEngine has the engine list no devices, as it does until it has read
+// them. What is saved about them stays, however long that takes.
 func TestStartingEngine(t *testing.T) {
 	s, e := newDeviceServer(t)
 	ask(t, s, "GET", "/v1/devices", "", http.StatusOK)
+	until := time.Now().Add(time.Hour)
 	s.editState(func(st *state.State) error {
 		st.Devices[0].Kind, st.Devices[0].Address = "android-tv", "192.168.1.2:5555"
+		st.Devices[1].Until = &until
 		return nil
 	})
 	ask(t, s, "POST", "/v1/lock", "", http.StatusOK)
 
-	clients := e.clients
-	e.clients = nil
-	for _, call := range [][2]string{{"GET", "/v1/devices"}, {"POST", "/v1/lock"}, {"POST", "/v1/unlock"}} {
+	e.starting = true
+	for _, call := range [][3]string{{"GET", "/v1/devices"}, {"POST", "/v1/lock"}, {"POST", "/v1/unlock"}, {"POST", "/v1/devices/u-tv/role", `{"role":"tv"}`}} {
 		rec := httptest.NewRecorder()
-		s.LocalHandler().ServeHTTP(rec, httptest.NewRequest(call[0], call[1], nil))
-		if rec.Code == http.StatusOK {
-			t.Errorf("%v worked without devices", call)
+		s.LocalHandler().ServeHTTP(rec, httptest.NewRequest(call[0], call[1], strings.NewReader(call[2])))
+		if rec.Code == http.StatusOK || !strings.Contains(rec.Body.String(), errEngineStarting.Error()) {
+			t.Errorf("%q while the engine starts: %d %s", call, rec.Code, rec.Body)
 		}
 	}
 
-	e.clients = clients
+	e.starting = false
 	got := ask(t, s, "GET", "/v1/devices", "", http.StatusOK)
-	if len(got) != 2 || got[0].Address == "" || got[0].Enabled {
+	if len(got) != 2 || got[0].Address == "" || got[0].Enabled || got[1].Until == nil {
 		t.Fatalf("devices after the engine started: %+v", got)
 	}
 	ask(t, s, "POST", "/v1/unlock", "", http.StatusOK)
@@ -190,26 +225,10 @@ func TestStartingEngine(t *testing.T) {
 		t.Fatalf("still locked: %+v", got)
 	}
 
-	// Devices that stay away are gone.
+	// An engine that is ready and lists none has none.
 	e.clients = nil
-	s.noClients.since, s.noClients.last = time.Now().Add(-2*time.Minute), time.Now()
 	if got = ask(t, s, "GET", "/v1/devices", "", http.StatusOK); len(got) != 0 {
 		t.Fatalf("devices that are gone: %+v", got)
-	}
-}
-
-// TestSilence keeps a look at an engine that starts from counting as hours of
-// silence at the next start.
-func TestSilence(t *testing.T) {
-	start := time.Now()
-	var n silence
-	for _, c := range []struct {
-		after time.Duration
-		want  bool
-	}{{0, false}, {3 * time.Hour, false}, {3*time.Hour + 25*time.Second, false}, {3*time.Hour + 50*time.Second, false}, {3*time.Hour + 65*time.Second, true}} {
-		if got := n.long(start.Add(c.after)); got != c.want {
-			t.Errorf("after %s: %v", c.after, got)
-		}
 	}
 }
 

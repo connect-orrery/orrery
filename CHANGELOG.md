@@ -2,6 +2,10 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## Next version
+
+- A guest's access still ends on time after the streaming engine took more than a minute to start. Until now Orrery could take your devices for gone meanwhile, and forget that end and which add-ons your TV has.
+
 ## 0.7.3
 
 - Guests whose access has an end are now also shut out if you uninstall Orrery while the streaming engine is stopped or just starting. Until now they could stay let in.

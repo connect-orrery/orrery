@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -92,40 +91,17 @@ func matchClients(st *state.State, clients []engine.Client) bool {
 var errEngineStarting = errors.New("the streaming engine is starting. Try again in a moment")
 
 // pairedClients lists the paired clients. An engine that has just started lists
-// none for a while, which must not pass for the owner's devices being gone.
+// none for a while, which must not pass for the owner's devices being gone: what
+// is saved about them, such as when a guest's access ends, would go with them.
 func pairedClients(ctx context.Context, admin *engine.Admin, st state.State) ([]engine.Client, error) {
 	clients, err := admin.Clients(ctx)
-	if err == nil && len(clients) == 0 && len(st.Devices) > 0 {
+	if err != nil || len(clients) > 0 || len(st.Devices) == 0 {
+		return clients, err
+	}
+	if !admin.Ready(ctx) {
 		return nil, errEngineStarting
 	}
-	return clients, err
-}
-
-// silence measures how long the engine has listed no clients.
-type silence struct {
-	mu          sync.Mutex
-	since, last time.Time
-}
-
-// long notes that the engine lists none now, and reports whether that has gone
-// on for longer than an engine takes to start. Nobody may have looked for hours,
-// and what the engine listed meanwhile is not known, so a long pause between two
-// looks starts it over.
-func (n *silence) long(now time.Time) bool {
-	const pause = 30 * time.Second
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	if n.since.IsZero() || now.Sub(n.last) > pause {
-		n.since = now
-	}
-	n.last = now
-	return now.Sub(n.since) > time.Minute
-}
-
-func (n *silence) reset() {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	n.since = time.Time{}
+	return admin.Clients(ctx)
 }
 
 // loadDevices reads the paired clients and brings the saved devices up to
@@ -136,17 +112,12 @@ func (s *Server) loadDevices(ctx context.Context) ([]Device, error) {
 		return nil, err
 	}
 	clients, err := pairedClients(ctx, admin, s.state())
-	if errors.Is(err, errEngineStarting) && s.noClients.long(time.Now()) {
-		// The engine has had its time, so the devices are gone.
-		clients, err = nil, nil
-	}
 	if state.AccessLost(err) {
 		return nil, state.ErrAccessLost
 	}
 	if err != nil {
 		return nil, err
 	}
-	s.noClients.reset()
 	st, err := s.matchDevices(clients)
 	if err != nil {
 		return nil, err
@@ -295,7 +266,7 @@ func (s *Server) changeClient(r *http.Request, change func(context.Context, *eng
 	if err != nil {
 		return fail(http.StatusServiceUnavailable, err)
 	}
-	clients, err := admin.Clients(r.Context())
+	clients, err := pairedClients(r.Context(), admin, s.state())
 	if err != nil {
 		return fail(http.StatusBadGateway, err)
 	}

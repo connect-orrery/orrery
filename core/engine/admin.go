@@ -62,6 +62,7 @@ type Client struct {
 
 // Admin calls the engine's admin API over HTTPS on this machine.
 type Admin struct {
+	port          int
 	base          string
 	authorization string
 	http          *http.Client
@@ -90,6 +91,7 @@ func NewAdmin(port int, certSHA256 [32]byte, authorization string) *Admin {
 		},
 	}}
 	return &Admin{
+		port:          port,
 		base:          fmt.Sprintf("https://127.0.0.1:%d", port),
 		authorization: authorization,
 		http:          &http.Client{Transport: tr, Timeout: 10 * time.Second},
@@ -115,6 +117,14 @@ func (a *Admin) CreateToken(ctx context.Context, scopes []Scope) (string, error)
 // names the new client.
 func (a *Admin) SubmitPIN(ctx context.Context, pin, name string) error {
 	return a.change(ctx, "/api/pin", map[string]string{"pin": pin, "name": name}, ErrNoPendingPair)
+}
+
+// Ready reports whether the engine has read its devices, which can take minutes
+// after its start. Until then its admin API lists none. It answers devices only
+// afterwards, one port below.
+func (a *Admin) Ready(ctx context.Context) bool {
+	_, err := Probe(ctx, a.port-1)
+	return err == nil
 }
 
 // Clients lists every paired client.

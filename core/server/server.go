@@ -58,8 +58,6 @@ type Server struct {
 	// Sessions is the history of sessions.
 	Sessions *Sessions
 	paused   paused
-	// noClients is when the engine began to list no devices.
-	noClients silence
 	// stateMu serializes changes to the state file.
 	stateMu sync.Mutex
 }
