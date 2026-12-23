@@ -1,8 +1,6 @@
 package setup
 
 import (
-	"unicode/utf8"
-
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
@@ -29,19 +27,4 @@ func (OS) LeavePath(dirs ...string) error {
 	default:
 		return key.SetStringValue("Path", rest)
 	}
-}
-
-// consoleText reads what a program of Windows prints, which is in the old
-// character set of Windows' language.
-func consoleText(out []byte) string {
-	const oem = 1 // CP_OEMCP
-	if len(out) == 0 || utf8.Valid(out) {
-		return string(out)
-	}
-	text := make([]uint16, len(out))
-	n, err := windows.MultiByteToWideChar(oem, 0, &out[0], int32(len(out)), &text[0], int32(len(text)))
-	if err != nil {
-		return string(out)
-	}
-	return windows.UTF16ToString(text[:n])
 }

@@ -25,7 +25,7 @@ type OS struct{}
 func (OS) Exec(ctx context.Context, name string, args ...string) error {
 	out, err := proc.Command(ctx, name, args...).CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("%s: %w: %s", name, err, consoleText(out))
+		return fmt.Errorf("%s: %w: %s", name, err, out)
 	}
 	return nil
 }

@@ -7,5 +7,3 @@ func (OS) Elevated() bool { return false }
 
 // LeavePath is for Windows hosts.
 func (OS) LeavePath(...string) error { return nil }
-
-func consoleText(out []byte) string { return string(out) }
