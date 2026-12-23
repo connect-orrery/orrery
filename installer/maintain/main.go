@@ -1,5 +1,6 @@
-// Maintain moves Go and Orrery's dependencies to versions without the known
-// vulnerabilities that Orrery's own code can reach. Nothing else changes.
+// Maintain moves Go and the dependencies of Orrery and of its Tailscale to
+// versions without the known vulnerabilities that these programs can reach.
+// Nothing else changes.
 //
 //	go run ./installer/maintain <x.y.z>
 //
@@ -36,36 +37,51 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	var updates, fixed []string
+	updates, fixed, err := fix(".", "./...")
+	if err != nil {
+		return err
+	}
+	more, ids, err := fix("installer/tailscale", "tailscale.com/cmd/tailscaled")
+	if err != nil {
+		return err
+	}
+	updates, fixed = append(updates, more...), append(fixed, ids...)
+	if len(updates) == 0 {
+		return nil
+	}
+	slices.Sort(updates)
+	slices.Sort(fixed)
+	fmt.Printf("version=%s\nupdates=%s\nfixes=%s\n", version, strings.Join(slices.Compact(updates), ", "), strings.Join(slices.Compact(fixed), ", "))
+	return nil
+}
+
+// fix updates the module in dir until its packages reach no vulnerability that
+// has been fixed.
+func fix(dir, packages string) (updates, fixed []string, err error) {
 	for {
-		report, err := command("govulncheck", "-format", "json", "./...")
+		report, err := command("govulncheck", "-C", dir, "-tags", "ts_include_cli", "-format", "json", packages)
 		if err != nil {
-			return err
+			return nil, nil, err
 		}
 		update, ids, err := choose(bytes.NewReader(report))
 		if err != nil {
-			return err
+			return nil, nil, err
 		}
 		if update == "" {
 			break
 		}
 		if slices.Contains(updates, update) {
-			return fmt.Errorf("%s does not fix %s", update, strings.Join(ids, ", "))
+			return nil, nil, fmt.Errorf("%s does not fix %s", update, strings.Join(ids, ", "))
 		}
-		if _, err := command("go", "get", update); err != nil {
-			return err
+		if _, err := command("go", "-C", dir, "get", update); err != nil {
+			return nil, nil, err
 		}
 		updates, fixed = append(updates, update), append(fixed, ids...)
 	}
-	if len(updates) == 0 {
-		return nil
+	if len(updates) > 0 {
+		_, err = command("go", "-C", dir, "mod", "tidy")
 	}
-	if _, err := command("go", "mod", "tidy"); err != nil {
-		return err
-	}
-	slices.Sort(fixed)
-	fmt.Printf("version=%s\nupdates=%s\nfixes=%s\n", version, strings.Join(updates, ", "), strings.Join(slices.Compact(fixed), ", "))
-	return nil
+	return updates, fixed, err
 }
 
 // command runs a program on the code as it is built for Windows.

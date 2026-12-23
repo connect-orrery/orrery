@@ -119,15 +119,15 @@ func tailnetChecks(in Input) []Check {
 	case in.Usage == state.UsageHome:
 		return []Check{newCheck("usage.home", OK, "Set up for home use, which does not need Tailscale.", "")}
 	case !s.Installed:
-		return []Check{newCheck("tailscale.installed", Fail, "Tailscale is not installed.",
-			"Install it with: winget install --id Tailscale.Tailscale -e")}
+		return []Check{newCheck("tailscale.installed", Fail, "Tailscale is turned off.",
+			"Run: orrery tailscale")}
 	case in.TailnetErr != nil:
 		return []Check{newCheck(connected, Fail, "Tailscale is installed but not responding.",
 			"Start the Tailscale service, then run orrery doctor again.")}
 	case s.BackendState == "NeedsLogin":
-		return []Check{newCheck(connected, Fail, "Tailscale needs you to sign in.", "Run: tailscale up")}
+		return []Check{newCheck(connected, Fail, "Tailscale needs you to sign in.", "Open Orrery on this PC and sign in there.")}
 	case !s.Running():
-		return []Check{newCheck(connected, Warn, "Tailscale is {state}.", "Run: tailscale up", "state", s.BackendState)}
+		return []Check{newCheck(connected, Warn, "Tailscale is {state}.", "Open Orrery on this PC and turn it on there.", "state", s.BackendState)}
 	}
 	checks := []Check{newCheck(connected, OK, "Connected to the tailnet as {name} ({addresses}).", "",
 		"name", strings.TrimSuffix(s.DNSName, "."), "addresses", strings.Join(s.IPs, ", "))}
@@ -152,7 +152,7 @@ func tailnetChecks(in Input) []Check {
 	default:
 		checks = append(checks, newCheck("tailscale.unattended", Warn,
 			"After a restart, this PC can't be reached from outside until somebody signs in to Windows here.",
-			"Run: tailscale set --unattended"))
+			"Open Orrery on this PC and turn it on there."))
 	}
 	return checks
 }

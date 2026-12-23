@@ -4,6 +4,7 @@ The newest version comes first. Its part becomes the text of the release.
 
 ## Next version
 
+- Tailscale, which connects your devices away from home, now comes with Orrery. The PC needs no second program for it, and nothing appears beside the clock: turn it on in Orrery and sign in once. If you already have Tailscale on the PC, Orrery goes on using that.
 - OrrerySetup brings the streaming engine along. Setting up a new PC for your home network works without an internet connection, and no longer fails where GitHub is slow or blocked.
 - No Google Play on your phone or TV? When you add a device, Orrery now gives you the Android files of Moonlight and Tailscale, straight from their makers. A TV takes them from a USB stick.
 - A guest's access still ends on time after the streaming engine took more than a minute to start. Until now Orrery could take your devices for gone meanwhile, and forget that end and which add-ons your TV has.

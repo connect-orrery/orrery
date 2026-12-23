@@ -36,6 +36,7 @@ Commands:
   acl                           Print a Tailscale policy for the streaming ports and the panel
   setup [--for home|anywhere]   Install and configure what this PC needs; --dry-run only shows it
   mobile-data                   Let phones on mobile data reach the engine
+  tailscale                     Turn on the Tailscale that comes with Orrery
   self-update <on|off>          Let the owner's phone update and repair this host without a permission prompt
   uninstall                     Undo setup's changes to the engine
   desktop [background|add]      Open the desktop app (Windows only)
@@ -78,6 +79,7 @@ var commands = map[string]command{
 	"acl":         plain(runACL),
 	"setup":       runSetup,
 	"mobile-data": runMobileData,
+	"tailscale":   runTailscale,
 	"uninstall":   runUninstall,
 	"self-update": runSelfUpdate,
 	"serve":       plain(runServe),
@@ -136,7 +138,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	out := output{stdout: stdout, stderr: stderr, json: fs.Bool("json", false, "print machine-readable JSON")}
 
 	ctx := context.Background()
-	if !slices.Contains([]string{"desktop", "serve", "setup", "mobile-data", "uninstall", "device", "addon", "mcp"}, name) {
+	if !slices.Contains([]string{"desktop", "serve", "setup", "mobile-data", "tailscale", "uninstall", "device", "addon", "mcp"}, name) {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()

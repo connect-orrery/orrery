@@ -9,8 +9,6 @@ import (
 	"net/url"
 	"strings"
 	"time"
-
-	"github.com/connect-orrery/orrery/core/proc"
 )
 
 // signInHost is where Tailscale lets people sign in.
@@ -52,7 +50,7 @@ func everySetting(problem string) []string {
 func up(ctx context.Context, bin string, args ...string) (signIn string, err error) {
 	// The command goes on until the owner has signed in.
 	ctx, stop := context.WithTimeout(context.WithoutCancel(ctx), signInWait)
-	cmd := proc.Command(ctx, bin, args...)
+	cmd := command(ctx, bin, args...)
 	var problem strings.Builder
 	cmd.Stderr = &problem
 	out, err := cmd.StdoutPipe()
@@ -110,10 +108,3 @@ func checkSignIn(address string) error {
 	}
 	return nil
 }
-
-// WingetInstall are the arguments that make winget install Tailscale.
-var WingetInstall = []string{"install", "--id", "Tailscale.Tailscale", "-e", "--silent",
-	"--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"}
-
-// Install installs Tailscale. Windows asks the owner for permission.
-func Install(ctx context.Context) error { return proc.Command(ctx, "winget", WingetInstall...).Run() }

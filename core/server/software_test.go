@@ -144,7 +144,7 @@ func TestTailscaleFromThePanel(t *testing.T) {
 	s, _ := newDeviceServer(t)
 	s.Gather = func(context.Context) doctor.Input { mu.Lock(); defer mu.Unlock(); return in }
 	address, opened := "", ""
-	install := errors.New("no winget")
+	install := update.ErrRefused
 	s.Software = &Software{
 		InstallTailscale: func(context.Context) error {
 			if install == nil {
@@ -180,8 +180,8 @@ func TestTailscaleFromThePanel(t *testing.T) {
 		}
 	}
 	post(local, "/v1/tailscale/install")
-	if p := wait(); p.Error != errInstall.Error() {
-		t.Errorf("without winget: %+v", p)
+	if p := wait(); p.Error != update.ErrRefused.Error() {
+		t.Errorf("without permission: %+v", p)
 	}
 	install = nil
 	post(local, "/v1/tailscale/install")

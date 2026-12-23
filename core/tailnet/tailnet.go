@@ -18,8 +18,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/connect-orrery/orrery/core/proc"
 )
 
 // Pages the owner visits to finish setting up Tailscale.
@@ -32,9 +30,12 @@ const (
 
 // Status is the subset of the local node's state that Orrery uses.
 type Status struct {
-	Installed bool   `json:"installed"`
-	Version   string `json:"version,omitempty"`
-	// Latest is a newer version of Tailscale, or empty.
+	Installed bool `json:"installed"`
+	// BuiltIn means that it is the Tailscale that OrrerySetup brought.
+	BuiltIn bool   `json:"builtIn,omitempty"`
+	Version string `json:"version,omitempty"`
+	// Latest is a newer version of Tailscale, or empty. The one that OrrerySetup
+	// brought gets its updates with Orrery.
 	Latest       string   `json:"latest,omitempty"`
 	BackendState string   `json:"backendState,omitempty"`
 	HostName     string   `json:"hostName,omitempty"`
@@ -69,10 +70,14 @@ func Query(ctx context.Context) (Status, error) {
 	if errors.Is(err, ErrNotInstalled) {
 		return Status{}, nil
 	}
-	if err != nil && len(out) == 0 {
-		return Status{Installed: true}, err
+	s := Status{Installed: true}
+	if err == nil || len(out) > 0 {
+		s, err = parseStatus(out)
 	}
-	return parseStatus(out)
+	if bin, _ := cliPath(); bin == BuiltIn() {
+		s.BuiltIn, s.Latest = true, ""
+	}
+	return s, err
 }
 
 func parseStatus(data []byte) (Status, error) {
@@ -141,6 +146,9 @@ func cliPath() (string, bool) {
 	if _, err := os.Stat(usual); err == nil {
 		return usual, true
 	}
+	if builtInRuns(serviceCommand()) {
+		return BuiltIn(), true
+	}
 	p, err := exec.LookPath("tailscale")
 	return p, err == nil
 }
@@ -151,7 +159,7 @@ func run(ctx context.Context, args ...string) ([]byte, error) {
 	if !ok {
 		return nil, ErrNotInstalled
 	}
-	out, err := proc.Command(ctx, bin, args...).Output()
+	out, err := command(ctx, bin, args...).Output()
 	if exit := new(exec.ExitError); errors.As(err, &exit) {
 		err = fmt.Errorf("%w: %s", err, bytes.TrimSpace(exit.Stderr))
 	}

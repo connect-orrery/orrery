@@ -36,6 +36,7 @@ jobs:
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           GOOS=windows "$(go env GOPATH)/bin/govulncheck" ./...
+          GOOS=windows "$(go env GOPATH)/bin/govulncheck" -C installer/tailscale -tags ts_include_cli tailscale.com/cmd/tailscaled
       - uses: ./.github/actions/inno-setup
         if: runner.os == 'Windows'
       - name: Build the installer

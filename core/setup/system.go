@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/connect-orrery/orrery/core/proc"
+	"github.com/connect-orrery/orrery/core/tailnet"
 )
 
 // System performs the privileged operations setup needs. It is an interface
@@ -19,10 +20,15 @@ type System interface {
 	// SetHidden hides a file or shows it again. The Start menu leaves hidden
 	// shortcuts out.
 	SetHidden(path string, on bool) error
+	// RemoveTailscale takes the built-in Tailscale away.
+	RemoveTailscale(ctx context.Context) error
 }
 
 // OS is the real System.
 type OS struct{}
+
+// RemoveTailscale is tailnet.Remove.
+func (OS) RemoveTailscale(ctx context.Context) error { return tailnet.Remove(ctx) }
 
 // Exec runs name with args.
 func (OS) Exec(ctx context.Context, name string, args ...string) error {
