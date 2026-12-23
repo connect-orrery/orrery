@@ -13,7 +13,7 @@
 <script type="application/ld+json">{{.Data}}</script>
 {{template "top" .}}<main>
   <section class="hero">
-    <img class="planet" src="{{.Root}}images/hero.svg" alt="" width="1280" height="420">
+    <img class="planet" src="{{.Root}}images/planet.svg" alt="" width="1280" height="420">
     <h1>{{range .Sentences "Your PC stays home. Everything on it comes along."}}<span>{{.}}</span> {{end}}<span>{{.T "Every screen you meet, made new."}}</span></h1>
     <p class="subtitle"><span>{{.T "Your Studio goes where you go."}}</span> <span>{{.T "Behind every screen, your best PC and your AI."}}</span></p>
     <p class="lead">{{.T "Orrery streams your PC to your TV, tablet, laptop and phone, live. The game you paused, the draft you left open, the chat with your AI: switch screens and carry on."}}</p>
@@ -40,9 +40,7 @@
       <a class="bright" href="#clean"><h3>{{.T "Lighten the load on your Google TV"}}</h3><p>{{.T "The AI spots the preinstalled apps you never open. Say yes, and it turns them off and frees the memory they were using."}}</p></a>
     </div>
     <picture>
-      <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="{{.Screenshot "phone-light"}}" width="780" height="1560">
       <source media="(max-width: 600px)" srcset="{{.Screenshot "phone-dark"}}" width="780" height="1560">
-      <source media="(prefers-color-scheme: light)" srcset="{{.Screenshot "home-light"}}">
       <img class="shot" src="{{.Screenshot "home-dark"}}" width="2000" height="1200" loading="lazy" alt="{{.T "Orrery's list of devices, with a TV that is streaming"}}">
     </picture>
   </section>
@@ -78,7 +76,6 @@
     <div class="beside">
       <div><h3>{{.T "Your phone is the remote"}}</h3><p class="lead">{{.T "See what's connected, lock the PC, or disconnect everything at once."}} {{.T "It's a touchpad and a keyboard, too. Allow it once on the PC, and the PC always shows who's in control."}}</p></div>
       <picture>
-        <source media="(prefers-color-scheme: light)" srcset="{{.Screenshot "touchpad-light"}}">
         <img class="shot phone" src="{{.Screenshot "touchpad-dark"}}" width="780" height="1560" loading="lazy" alt="{{.T "The phone as a touchpad and keyboard"}}">
       </picture>
     </div>
@@ -117,15 +114,11 @@
         <li><h3>{{.T "It double-checks"}}</h3><p>{{.T "The home screen, the keyboard and streaming must all work before the next round."}}</p></li>
       </ol>
       <picture>
-        <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="{{.Screenshot "phone-addons-light"}}" width="780" height="1430">
         <source media="(max-width: 600px)" srcset="{{.Screenshot "phone-addons-dark"}}" width="780" height="1430">
-        <source media="(prefers-color-scheme: light)" srcset="{{.Screenshot "addons-light"}}">
         <img class="shot wide" src="{{.Screenshot "addons-dark"}}" width="2000" height="1040" loading="lazy" alt="{{.T "A TV's report with little free memory, and the add-on that clears it out"}}">
       </picture>
     <picture>
-      <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="{{.Screenshot "phone-approve-light"}}" width="780" height="1240">
       <source media="(max-width: 600px)" srcset="{{.Screenshot "phone-approve-dark"}}" width="780" height="1240">
-      <source media="(prefers-color-scheme: light)" srcset="{{.Screenshot "approve-light"}}">
       <img class="shot" src="{{.Screenshot "approve-dark"}}" width="2000" height="1280" loading="lazy" alt="{{.T "A change that the AI asks for, with exactly what will run and the buttons Approve and Deny"}}">
     </picture>
       <p class="after">{{.T "You end up with the apps you chose and memory to spare. The others are only turned off, not deleted, so any of them can come back."}}</p>
