@@ -664,10 +664,11 @@ const touchHelp = typing => {
 };
 
 // sharpRow helps a device whose picture is small, because Moonlight starts that
-// way on phones and TVs. Away from home it may be so on purpose.
+// way on phones and TVs. Away from home it may be so on purpose, and a slow
+// network could not carry more.
 function sharpRow(d) {
   const s = d.active || d.last;
-  return s && s.height && s.height <= 720 && (!s.route || s.route.near) ? row(t("Get a sharper picture"),
+  return !d.limit && s && s.height && s.height <= 720 && (!s.route || s.route.near) ? row(t("Get a sharper picture"),
     fill("Its picture is only {size}. In Moonlight's settings, choose the resolution and the frame rate that its screen has.", { size: s.height + "p" })) : null;
 }
 
