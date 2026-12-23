@@ -100,6 +100,9 @@ jobs:
       - if: runner.os == 'Windows'
         shell: bash
         run: installer/build.sh 0.0.0
+      # Release 0.7.1 does not have this check yet.
+      - if: runner.os == 'Windows' && hashFiles('.github/actions/installation-check/action.yml') != ''
+        uses: ./.github/actions/installation-check
 
   # What a workflow makes does not start other workflows, so this starts the
   # release and the tests itself. The main branch only takes pull requests, and
@@ -124,6 +127,7 @@ jobs:
       - run: gh workflow run release.yml --ref "$TAG"
       - run: gh workflow run ci.yml --ref maintenance
       - run: gh workflow run pull-request.yml --ref maintenance
+      - run: gh workflow run installation.yml --ref maintenance
       - env:
           TITLE: Bring the updates of ${{ needs.fix.outputs.version }} to main
           BODY: The release with these updates is out already. This gives them to the next one, too.

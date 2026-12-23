@@ -73,6 +73,15 @@ The installer also needs Git Bash and
 installer/build.sh 1.2.3
 ```
 
+For every pull request, GitHub also installs Orrery on an empty PC, uses it, updates
+it and removes it. This takes a PC over, so `go test ./...` leaves it out. To run
+it, use a virtual machine that you can throw away:
+
+```
+installer/build.sh 0.0.1
+ORRERY_TEST_INSTALLER="$PWD/dist/OrrerySetup.exe" go test -v -run TestInstalled ./installer/engines
+```
+
 A tag such as `v1.2.3` makes GitHub Actions build, attest, sign and publish a
 release. Its text comes from [`CHANGELOG.md`](CHANGELOG.md), so write about the
 version there first. `installer/notes.sh 1.2.3` shows the result. The release

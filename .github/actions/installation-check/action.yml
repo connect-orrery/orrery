@@ -1,0 +1,13 @@
+name: Installation check
+description: Builds the installer, sets the machine up with it, uses Orrery, updates it and removes it. It takes the machine over.
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/inno-setup
+    # It updates itself to the latest release, so it has to be older.
+    - shell: bash
+      run: installer/build.sh 0.0.1
+    - shell: bash
+      run: go test -v -count=1 -timeout 25m -run TestInstalled ./installer/engines
+      env:
+        ORRERY_TEST_INSTALLER: ${{ github.workspace }}\dist\OrrerySetup.exe

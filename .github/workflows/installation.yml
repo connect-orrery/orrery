@@ -1,10 +1,9 @@
 name: Installation
 
-# Installs Orrery on an empty PC, uses it, updates it from and to the latest
-# release, and removes it.
+# Installs Orrery on an empty PC, uses it, updates it to the latest release and
+# back, and removes it.
 on:
   pull_request:
-    paths: ["**.go", "go.*", "core/**", "installer/**", "!site/**", ".github/actions/inno-setup/**", ".github/workflows/installation.yml"]
   workflow_dispatch:
 
 permissions:
@@ -14,9 +13,6 @@ jobs:
   installation:
     runs-on: windows-latest
     timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -24,10 +20,6 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-          # The engine runs on this machine, and nothing of it is kept.
+          # The engine runs on this machine, so nothing of it is kept.
           cache: false
-      - uses: ./.github/actions/inno-setup
-      - run: installer/build.sh 0.0.1
-      - run: go test -v -count=1 -timeout 25m -run TestInstalled ./installer/engines
-        env:
-          ORRERY_TEST_INSTALLER: ${{ github.workspace }}\dist\OrrerySetup.exe
+      - uses: ./.github/actions/installation-check

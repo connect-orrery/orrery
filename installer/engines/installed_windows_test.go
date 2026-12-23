@@ -57,6 +57,7 @@ func TestInstalled(t *testing.T) {
 		{"Orrery updates itself to the latest release", p.updateItself},
 		{"the installer updates the latest release", p.updateLatest},
 		{"nothing stays behind", p.uninstall},
+		{"it can be installed and removed again", p.again},
 	} {
 		start := time.Now()
 		if err := step.do(t.Context()); err != nil {
@@ -390,4 +391,14 @@ func (p *installation) uninstall(ctx context.Context) error {
 		}
 		return nil
 	})
+}
+
+// again removes an installation that no other version was part of. Windows keeps
+// one list of what to remove, to which each installer adds.
+func (p *installation) again(ctx context.Context) error {
+	delete(p.devices, "guest pc") // which is locked out now
+	if err := p.install(ctx); err != nil {
+		return err
+	}
+	return p.uninstall(ctx)
 }
