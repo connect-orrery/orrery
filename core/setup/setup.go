@@ -193,6 +193,8 @@ type Run struct {
 	newAccount bool
 	// noTailscale means Tailscale could not be installed.
 	noTailscale bool
+	// tailscaleRemoved means that this run took the built-in one away.
+	tailscaleRemoved bool
 	// windowsRestart means the engine's drivers need Windows to restart.
 	windowsRestart bool
 	// guestsBlocked means uninstall has blocked the guests.
@@ -289,17 +291,18 @@ func tailscaleSteps(h Host, r *Run) []Step {
 	steps := []Step{{
 		// Streaming at home works without it, so it never holds up the rest,
 		// and only a run in which the owner asks for it installs it.
-		ID: "tailscale.install", Title: "Install Tailscale with winget",
-		Done: h.Tailnet.Installed, Manual: r.Usage == "" || r.noTailscale,
-		Detail: "Or download it from https://tailscale.com/download.",
+		ID: "tailscale.install", Title: "Turn on the Tailscale that comes with Orrery",
+		Done: h.Tailnet.Installed, Manual: r.Usage == "" || r.noTailscale, elevated: true,
+		Detail: "It has no app of its own on this PC. To have the app, install Tailscale from https://tailscale.com/download instead.",
 		apply: func(ctx context.Context) error {
-			r.noTailscale = r.Sys.Exec(ctx, "winget", tailnet.WingetInstall...) != nil
+			r.noTailscale = r.Sys.Exec(ctx, tailnet.BuiltIn(), "install-system-daemon") != nil ||
+				r.Sys.Exec(ctx, "net", "start", tailnet.Service) != nil
 			return nil
 		},
 	}, {
 		ID: "tailscale.signin", Title: "Sign in to Tailscale",
 		Done: h.Tailnet.Running(), Manual: true,
-		Detail: "Run: tailscale up, then finish signing in in the browser.",
+		Detail: "Open Orrery, choose Add a device and then a device that is somewhere else.",
 	}}
 	if h.Tailnet.Running() {
 		steps = append(steps, Step{
@@ -589,7 +592,21 @@ func MobileDataPlan(h Host, r *Run) []Step {
 	return []Step{mobileDataStep(h, r), restartStep(h, r)}
 }
 
+// TailscalePlan lists only the step that turns the built-in Tailscale on. It
+// leaves Orrery's own state alone, like MobileDataPlan.
+func TailscalePlan(h Host, r *Run) []Step {
+	r.Usage = state.UsageAnywhere
+	return tailscaleSteps(h, r)[:1]
+}
+
+// InstallTailscale carries out TailscalePlan with administrator rights. Windows
+// asks the owner for permission first.
+func InstallTailscale(ctx context.Context) error {
+	return runAsAdmin(ctx, "tailscale --yes", errTailscale)
+}
+
 var (
+	errTailscale  = errors.New("Tailscale could not be installed. Download it from tailscale.com instead")
 	errMobileData = errors.New("the streaming engine could not be changed. Restart this PC, then try again")
 	errRepair     = errors.New("the repair did not work. Run OrrerySetup again")
 )
@@ -623,8 +640,8 @@ func runAsAdmin(ctx context.Context, args string, failed error) error {
 	return failed
 }
 
-// UninstallPlan lists the steps that undo setup's engine changes. Tailscale
-// and the engine themselves stay installed.
+// UninstallPlan lists the steps that undo setup's changes. The engine and a
+// Tailscale that the owner installed stay.
 func UninstallPlan(h Host, r *Run) []Step {
 	guests := slices.DeleteFunc(slices.Clone(h.State.Devices), func(d state.Device) bool { return d.Until == nil })
 	steps := []Step{{
@@ -729,6 +746,16 @@ func UninstallPlan(h Host, r *Run) []Step {
 		ID: "update.unattended", Title: "Stop updates from a phone",
 		Done: !h.Unattended, elevated: true,
 		apply: func(ctx context.Context) error { return update.SetUnattended(ctx, false) },
+	})
+	steps = append(steps, Step{
+		ID: "tailscale.remove", Title: "Sign out of the built-in Tailscale and remove it",
+		Done: !h.Tailnet.BuiltIn || r.tailscaleRemoved, elevated: true,
+		apply: func(ctx context.Context) error {
+			// The rest has to go even if this does not work.
+			r.tailscaleRemoved = true
+			r.Sys.RemoveTailscale(ctx)
+			return nil
+		},
 	})
 	if h.StartMenuLink != "" && fileExists(h.StartMenuLink) {
 		link := h.StartMenuLink

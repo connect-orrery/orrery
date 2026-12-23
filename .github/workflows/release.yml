@@ -44,6 +44,7 @@ jobs:
             dist/OrrerySetup.exe
             dist/OrreryUpdate.exe
             dist/bin/*.exe
+            dist/tailscale/tailscaled.exe
       # The part after the # is what the page shows. The files keep their names.
       - run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Orrery ${GITHUB_REF_NAME#v}" --notes-file notes.md \

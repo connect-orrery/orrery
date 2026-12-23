@@ -1304,7 +1304,7 @@ function statusPage() {
     // One repair is for both.
     "engine.admin-page": failing("engine.access") ? [""] : repair,
     "engine.mobile-data": [mobileDataText(), onHost ? mobileDataControl : null],
-    "tailscale.installed": [t("Devices away from home connect through it."), onHost ? tailscaleControl : () => link("tailscale")],
+    "tailscale.installed": [t("Devices away from home connect through it."), onHost ? tailscaleControl : null],
     "tailscale.connected": [t("Devices away from home connect through it."), onHost && (status.tailnet || {}).installed ? tailscaleControl : null],
     "tailscale.unattended": [t(unattendedText), unattendedButton],
     "tailscale.expiry": [t("Tailscale signs every device out after a while. On its website, open the menu next to this PC and choose “Disable key expiry”."), () => outside("tailscale-share", "Open")],
@@ -1694,15 +1694,15 @@ function updateSetting() {
 function tailscaleStep() {
   const tn = status.tailnet || {};
   if (tn.backendState === "Running") return [t("Tailscale is connected on this PC."), [], true];
-  if (!onHost) return tn.installed ? [t("Open Tailscale on this PC and sign in."), []] : [t("Install Tailscale on this PC and sign in."), [link("tailscale")]];
-  return [t(!tn.installed ? "Install Tailscale on this PC." : tn.backendState === "Stopped" ? "Turn Tailscale on on this PC." : "Sign in to Tailscale on this PC. A free account is enough."), [tailscaleControl()]];
+  if (!onHost) return [t("Open Orrery on this PC and sign in there."), []];
+  return [t(!tn.installed || tn.backendState === "Stopped" ? "Turn Tailscale on on this PC." : "Sign in to Tailscale on this PC. A free account is enough."), [tailscaleControl()]];
 }
 
-// tailscaleSetup is what this page is doing about Tailscale: "installing",
+// tailscaleSetup is what this page is doing about Tailscale: "turning on",
 // "signing in" or nothing, and what went wrong.
 let tailscaleSetup = { doing: "", error: "" };
 
-// tailscaleControl installs Tailscale, signs in to it or turns it on.
+// tailscaleControl turns Tailscale on and signs in to it.
 function tailscaleControl() {
   const tn = status.tailnet || {}, { doing, error } = tailscaleSetup;
   const run = (now, act) => async () => {
@@ -1717,7 +1717,11 @@ function tailscaleControl() {
     await load();
     draw();
   };
-  const install = run("installing", async () => {
+  const signIn = async () => {
+    tailscaleSetup.doing = "signing in";
+    if (!(await post("/v1/tailscale/connect")).signIn) tailscaleSetup.doing = "";
+  };
+  const start = run("turning on", async () => {
     await post("/v1/tailscale/install");
     let now;
     do {
@@ -1725,15 +1729,13 @@ function tailscaleControl() {
       now = (await get("/v1/software")).tailscale;
     } while (now.working);
     if (now.error) throw new Error(now.error);
-    tailscaleSetup.doing = "";
+    await signIn();
   });
-  const connect = run("signing in", async () => {
-    if (!(await post("/v1/tailscale/connect")).signIn) tailscaleSetup.doing = "";
-  });
-  const b = !tn.installed ? button("Install", "", "tailscale", install) : button(tn.backendState === "Stopped" ? "Turn it on" : "Sign in", "", "tailscale", connect);
+  const connect = run("signing in", signIn);
+  const b = button(!tn.installed || tn.backendState === "Stopped" ? "Turn it on" : "Sign in", "", "tailscale", tn.installed ? connect : start);
   // The browser may have been closed, so signing in can start again.
-  b.disabled = doing === "installing";
-  const note = doing === "installing" ? t("Installing. This can take a few minutes. If Windows asks for permission, choose Yes.")
+  b.disabled = doing === "turning on";
+  const note = doing === "turning on" ? t("This takes a moment. If Windows asks for permission, choose Yes.")
     : doing === "signing in" && tn.installed ? t("Finish signing in in your browser. This page will then continue on its own.") : "";
   return el("div", "stack", el("div", "", b), note ? el("p", "sub", note) : null,
     error ? el("p", "fail", sentence(error)) : null, error && !tn.installed ? link("tailscale") : null);
@@ -1863,7 +1865,7 @@ function softwareRow(id, name) {
   const p = software[id] || {}, busy = Object.values(software).some(x => x.working) || !!restarting().working;
   const here = onHost || id === "engine" && mayRepair();
   const about = () => {
-    if (!p.version) return t(id === "engine" ? "Not found on this PC. Run OrrerySetup again." : "Not installed. You only need it away from home.");
+    if (!p.version) return t(id === "engine" ? "Not found on this PC. Run OrrerySetup again." : "Off. You only need it away from home.");
     const now = versionText(p.version) + (p.next ? " → " + p.next : "") + " · ";
     if (p.next) {
       return now + t(!here ? say("Update it at the PC, because Windows asks for permission there.")
@@ -1874,6 +1876,7 @@ function softwareRow(id, name) {
       return now + (!p.tested ? t("You update this engine yourself.")
         : p.tested === p.version ? t("Orrery is tested with this version.") : fill("It is newer than {version}, which Orrery is tested with.", { version: p.tested }));
     }
+    if ((status.tailnet || {}).builtIn) return now + t("It comes with Orrery and is updated with it.");
     return (status.tailnet || {}).backendState === "Running" ? now + t("This is the newest version.") : versionText(p.version);
   };
   const text = p.working ? t(onHost ? "Updating. This can take a few minutes. If Windows asks for permission, choose Yes." : "Updating. This can take a few minutes.")

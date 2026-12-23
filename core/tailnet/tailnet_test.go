@@ -1,6 +1,9 @@
 package tailnet
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestParseStatusRunning(t *testing.T) {
 	data := []byte(`{
@@ -67,5 +70,18 @@ func TestParseWhois(t *testing.T) {
 	}
 	if _, err := parseWhois([]byte(`{}`)); err == nil {
 		t.Fatal("expected an error when the node is missing")
+	}
+}
+
+// A service of the owner's own Tailscale is never taken for the built-in one,
+// which Orrery removes when it is uninstalled.
+func TestBuiltInRuns(t *testing.T) {
+	for service, want := range map[string]bool{
+		"": false, BuiltIn(): true, `"` + BuiltIn() + `"`: true, strings.ToUpper(BuiltIn()): true,
+		`"C:\Program Files\Tailscale\tailscaled.exe"`: false,
+	} {
+		if got := builtInRuns(service); got != want {
+			t.Errorf("%q: %t", service, got)
+		}
 	}
 }

@@ -34,7 +34,7 @@ type fakeMachine struct {
 	dir                string
 	elevated           bool
 	tailscaleInstalled bool
-	noWinget           bool
+	noTailscale        bool
 	password           string
 	calls              []string
 	gamestreamPort     int
@@ -63,6 +63,11 @@ func (m *fakeMachine) SetHidden(path string, on bool) error {
 	return nil
 }
 
+func (m *fakeMachine) RemoveTailscale(context.Context) error {
+	m.tailscaleInstalled = false
+	return nil
+}
+
 func (m *fakeMachine) engineLink() string { return filepath.Join(m.dir, "Vibepollo.lnk") }
 
 func (m *fakeMachine) LeavePath(dirs ...string) error {
@@ -81,9 +86,9 @@ func (m *fakeMachine) Elevated() bool { return m.elevated }
 func (m *fakeMachine) Exec(_ context.Context, name string, args ...string) error {
 	m.calls = append(m.calls, filepath.Base(name)+" "+strings.Join(args, " "))
 	switch {
-	case name == "winget" && m.noWinget:
-		return errors.New("winget: executable file not found")
-	case name == "winget":
+	case name == tailnet.BuiltIn() && m.noTailscale:
+		return errors.New("tailscaled.exe: executable file not found")
+	case name == tailnet.BuiltIn():
 		m.tailscaleInstalled = true
 	case strings.HasPrefix(filepath.Base(name), "engine-") && m.busy > 0:
 		m.busy--
@@ -139,7 +144,7 @@ func (m *fakeMachine) observe(adminPort int) func(context.Context) (Host, error)
 			}
 		}
 		h := Host{
-			Tailnet:       tailnet.Status{Installed: m.tailscaleInstalled},
+			Tailnet:       tailnet.Status{Installed: m.tailscaleInstalled, BuiltIn: m.tailscaleInstalled},
 			AdminPort:     adminPort,
 			Exe:           `C:\Program Files\Orrery\orrery.exe`,
 			StatePath:     filepath.Join(m.dir, "state.json"),
@@ -596,8 +601,26 @@ func TestSetupNeedsElevation(t *testing.T) {
 	}
 }
 
+// TestUninstallTailscale takes only the Tailscale that Orrery brought.
+func TestUninstallTailscale(t *testing.T) {
+	for _, builtIn := range []bool{true, false} {
+		m := &fakeMachine{t: t, tailscaleInstalled: true}
+		r := &Run{Sys: m}
+		for _, s := range UninstallPlan(Host{Tailnet: tailnet.Status{Installed: true, BuiltIn: builtIn}}, r) {
+			if s.ID == "tailscale.remove" && !s.Done {
+				if err := s.apply(t.Context()); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if m.tailscaleInstalled == builtIn {
+			t.Errorf("built in: %t, still there: %t", builtIn, m.tailscaleInstalled)
+		}
+	}
+}
+
 func TestSetupGoesOnWithoutTailscale(t *testing.T) {
-	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, noWinget: true}
+	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, noTailscale: true}
 	var begun []string
 	var manual []string
 	run := &Run{Sys: m, Usage: state.UsageAnywhere}

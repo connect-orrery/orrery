@@ -17,13 +17,17 @@ import (
 )
 
 func runSetup(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	usage := fs.String("for", "", "where you stream: home, or anywhere (also installs Tailscale)")
+	usage := fs.String("for", "", "where you stream: home, or anywhere (also turns Tailscale on)")
 	replace := fs.Bool("replace-engine", false, "with --yes, let Vibepollo take the place of Sunshine or Apollo; their settings and paired devices stay")
 	return runPlan(ctx, fs, args, out, setup.SetupPlan, "Setup", &choices{usage, replace})
 }
 
 func runMobileData(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
 	return runPlan(ctx, fs, args, out, setup.MobileDataPlan, "Setup", nil)
+}
+
+func runTailscale(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
+	return runPlan(ctx, fs, args, out, setup.TailscalePlan, "Setup", nil)
 }
 
 // runSelfUpdate needs administrator rights. Orrery's settings ask for
@@ -143,7 +147,7 @@ func runPlan(ctx context.Context, fs *flag.FlagSet, args []string, out output, p
 func askUsage(w io.Writer, in *bufio.Reader) state.Usage {
 	fmt.Fprint(w, "Where will you use it?\n"+
 		"  1. At home only. Your screens need nothing but Moonlight.\n"+
-		"  2. At home and away. Also installs Tailscale, which you sign in to on this PC and on your phone.\n"+
+		"  2. At home and away. Also turns Tailscale on, which you sign in to on this PC and on your phone.\n"+
 		"You can change this later in Orrery. Choose 1 or 2 [1]: ")
 	line, _ := in.ReadString('\n')
 	if strings.TrimSpace(line) == "2" {

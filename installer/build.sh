@@ -28,14 +28,51 @@ mkdir -p dist/bin
 go build -trimpath -ldflags "-s -w -X main.version=$version" -o dist/bin/orrery.exe ./cmd/orrery
 go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/bin/orrery-desktop.exe ./cmd/orrery-desktop
 
+# Tailscale for PCs that have none, from its source code. It is one program, the
+# service and the command, without what Orrery does not need. Above all it does
+# not update itself, because that would install Tailscale's own app.
+tags=ts_include_cli
+for feature in clientupdate webclient serve ssh taildrop drive appconnectors relayserver wakeonlan aws kube \
+  cloud identityfederation oauthkey synology tap bird systray completion completion_scripts capture debugportmapper; do
+  tags+=,ts_omit_$feature
+done
+program=tailscale.com/cmd/tailscaled
+tailscale=$(go -C installer/tailscale list -m -f '{{.Version}}' tailscale.com)
+stamp=tailscale.com/version
+go -C installer/tailscale build -trimpath -tags "$tags" -o ../../dist/tailscale/tailscaled.exe \
+  -ldflags "-s -w -X $stamp.shortStamp=${tailscale#v} -X $stamp.longStamp=${tailscale#v}-Orrery" $program
+
+# fetch downloads a file unless it is there. It has to have the given SHA-256.
+fetch() {
+  sha256sum --check --status <<<"$2 *$3" 2>/dev/null && return
+  mkdir -p "$(dirname "$3")"
+  curl --fail --silent --show-error --location --retry 3 --output "$3" "$1"
+  sha256sum --check --quiet <<<"$2 *$3"
+}
+
+# The driver of Tailscale's network adapter, signed by its makers.
+driver=dist/wintun
+fetch https://www.wintun.net/builds/wintun-0.14.1.zip \
+  07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51 $driver/wintun.zip
+# The tar of Windows also opens zip files. Git's does not.
+"$SYSTEMROOT/System32/tar.exe" -xf $driver/wintun.zip -C $driver
+cp $driver/wintun/bin/amd64/wintun.dll dist/tailscale/
+
+# Whoever passes a program on has to pass on the licenses of its parts.
+{
+  echo "Tailscale ${tailscale#v}, built from https://github.com/tailscale/tailscale, with these parts:"
+  go -C installer/tailscale list -deps -tags "$tags" -f '{{with .Module}}{{.Path}} {{.Version}}|{{.Dir}}{{end}}' $program |
+    sort -u | while IFS='|' read -r name dir; do
+      printf '\n==== %s\n\n' "$name"
+      find "$(cygpath "$dir")" -maxdepth 1 -type f \( -iname 'licen[sc]e*' -o -iname 'copying*' -o -iname 'notice*' \) -exec cat {} +
+    done
+  printf '\n==== Wintun\n\n'
+  cat $driver/wintun/LICENSE.txt
+} > dist/tailscale/LICENSES.txt
+
 # The streaming engine, so that setup needs no network for it.
-engine=dist/engine/VibepolloSetup.exe
 read -r url sum < <(go run ./installer/engines pinned)
-if ! sha256sum --check --status <<<"$sum *$engine" 2>/dev/null; then
-  mkdir -p dist/engine
-  curl --fail --silent --show-error --location --retry 3 --output "$engine" "$url"
-  sha256sum --check --quiet <<<"$sum *$engine"
-fi
+fetch "$url" "$sum" dist/engine/VibepolloSetup.exe
 
 export MSYS_NO_PATHCONV=1
 "$iscc" /Q "/DVersion=$version" 'installer\orrery.iss'

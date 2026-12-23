@@ -58,15 +58,15 @@ Name: "zh_tw"; MessagesFile: "ChineseTraditional.isl"
 
 ; What stays has to be said before it is too late.
 [Messages]
-en.ConfirmUninstall=Remove Orrery from this PC?%n%nTailscale stays on the PC.%n%nApps that an add-on turned off on a TV stay off. To bring them back, choose No and turn them on in Orrery first.
-de.ConfirmUninstall=Orrery von diesem PC entfernen?%n%nTailscale bleibt auf dem PC.%n%nApps, die ein Add-on auf einem Fernseher abgeschaltet hat, bleiben aus. Wenn du sie zurückhaben willst, wähle Nein und schalte sie vorher in Orrery wieder ein.
-es.ConfirmUninstall=¿Quitar Orrery de este PC?%n%nTailscale se queda en el PC.%n%nLas aplicaciones que un complemento desactivó en una tele seguirán así. Si quieres recuperarlas, elige No y actívalas antes en Orrery.
-fr.ConfirmUninstall=Supprimer Orrery de ce PC ?%n%nTailscale reste sur le PC.%n%nLes applications qu’un module a désactivées sur une télé le restent. Pour les récupérer, choisissez Non et réactivez-les d’abord dans Orrery.
-ja.ConfirmUninstall=この PC から Orrery を削除しますか？%n%nTailscale は PC に残ります。%n%nアドオンがテレビでオフにしたアプリはオフのままです。使いたいアプリがあれば「いいえ」を選び、先に Orrery でオンに戻してください。
-ko.ConfirmUninstall=이 PC에서 Orrery를 제거할까요?%n%nTailscale은 PC에 남습니다.%n%n애드온이 TV에서 끈 앱은 꺼진 채로 남습니다. 다시 쓰고 싶으면 '아니요'를 선택하고 먼저 Orrery에서 켜 주세요.
-pt.ConfirmUninstall=Remover o Orrery deste PC?%n%nO Tailscale continua no PC.%n%nOs apps que um complemento desativou em uma TV continuam desativados. Para reativá-los, escolha Não e faça isso antes no Orrery.
-zh.ConfirmUninstall=要从这台电脑上卸载 Orrery 吗？%n%nTailscale 会留在电脑上。%n%nAdd-on 在电视上停用的应用会保持停用。想恢复的话，请选「否」，先在 Orrery 里恢复它们。
-zh_tw.ConfirmUninstall=要從這台電腦解除安裝 Orrery 嗎？%n%nTailscale 會留在電腦上。%n%nAdd-on 在電視上停用的應用程式會維持停用。要恢復的話，請選「否」，先在 Orrery 裡恢復它們。
+en.ConfirmUninstall=Remove Orrery from this PC?%n%nThe Tailscale app stays on the PC, if it is there.%n%nApps that an add-on turned off on a TV stay off. To bring them back, choose No and turn them on in Orrery first.
+de.ConfirmUninstall=Orrery von diesem PC entfernen?%n%nDie App Tailscale bleibt auf dem PC, falls sie da ist.%n%nApps, die ein Add-on auf einem Fernseher abgeschaltet hat, bleiben aus. Wenn du sie zurückhaben willst, wähle Nein und schalte sie vorher in Orrery wieder ein.
+es.ConfirmUninstall=¿Quitar Orrery de este PC?%n%nLa aplicación Tailscale, si está instalada, se queda en el PC.%n%nLas aplicaciones que un complemento desactivó en una tele seguirán así. Si quieres recuperarlas, elige No y actívalas antes en Orrery.
+fr.ConfirmUninstall=Supprimer Orrery de ce PC ?%n%nL’application Tailscale, si elle est installée, reste sur le PC.%n%nLes applications qu’un module a désactivées sur une télé le restent. Pour les récupérer, choisissez Non et réactivez-les d’abord dans Orrery.
+ja.ConfirmUninstall=この PC から Orrery を削除しますか？%n%nTailscale アプリが入っている場合は、PC に残ります。%n%nアドオンがテレビでオフにしたアプリはオフのままです。使いたいアプリがあれば「いいえ」を選び、先に Orrery でオンに戻してください。
+ko.ConfirmUninstall=이 PC에서 Orrery를 제거할까요?%n%nTailscale 앱이 설치되어 있다면 PC에 남습니다.%n%n애드온이 TV에서 끈 앱은 꺼진 채로 남습니다. 다시 쓰고 싶으면 '아니요'를 선택하고 먼저 Orrery에서 켜 주세요.
+pt.ConfirmUninstall=Remover o Orrery deste PC?%n%nO app do Tailscale, se estiver instalado, continua no PC.%n%nOs apps que um complemento desativou em uma TV continuam desativados. Para reativá-los, escolha Não e faça isso antes no Orrery.
+zh.ConfirmUninstall=要从这台电脑上卸载 Orrery 吗？%n%n如果电脑上装了 Tailscale 应用，它会留下。%n%nAdd-on 在电视上停用的应用会保持停用。想恢复的话，请选「否」，先在 Orrery 里恢复它们。
+zh_tw.ConfirmUninstall=要從這台電腦解除安裝 Orrery 嗎？%n%n如果電腦上裝了 Tailscale 應用程式，它會留下。%n%nAdd-on 在電視上停用的應用程式會維持停用。要恢復的話，請選「否」，先在 Orrery 裡恢復它們。
 
 ; The question about the streaming engine. The second line of an answer says what
 ; it means.
@@ -121,6 +121,11 @@ zh_tw.EngineStays=Vibepollo 還在這台電腦上，已加入的裝置仍然可�
 Source: "{#Bin}\orrery.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Bin}\orrery-desktop.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+; Tailscale's service may be running, and an update may come through it. So it only
+; ends for a program that is really different.
+Source: "..\dist\tailscale\tailscaled.exe"; DestDir: "{app}\tailscale"; Flags: ignoreversion; Check: NewTailscale
+Source: "..\dist\tailscale\wintun.dll"; DestDir: "{app}\tailscale"; Flags: ignoreversion; Check: NewTailscale
+Source: "..\dist\tailscale\LICENSES.txt"; DestDir: "{app}\tailscale"; Flags: ignoreversion
 #ifndef Small
 ; Setup takes this out again once the engine is installed.
 Source: "..\dist\engine\VibepolloSetup.exe"; DestDir: "{app}"; Flags: ignoreversion nocompression solidbreak; Check: not HasEngine
@@ -163,6 +168,8 @@ var
   Stopped: Boolean;
   // Before means that Orrery was on this PC already.
   Before: Boolean;
+  // TailscaleStopped means that the built-in Tailscale has to start again.
+  TailscaleStopped: Boolean;
   // EngineRemover is the program that removes the streaming engine, if it goes
   // with Orrery.
   EngineRemover: String;
@@ -179,6 +186,40 @@ begin
   Result := FileExists(EngineRemover);
   if not Result then
     EngineRemover := '';
+end;
+
+// NewTailscale reports whether this installer has another Tailscale than the one
+// that is there.
+function NewTailscale: Boolean;
+var
+  Dir: String;
+begin
+  Dir := ExpandConstant('{app}\tailscale\');
+  Result := not FileExists(Dir + 'tailscaled.exe') or not FileExists(Dir + 'wintun.dll') or
+    (GetSHA256OfFile(Dir + 'tailscaled.exe') <> '{#GetSHA256OfFile("..\dist\tailscale\tailscaled.exe")}') or
+    (GetSHA256OfFile(Dir + 'wintun.dll') <> '{#GetSHA256OfFile("..\dist\tailscale\wintun.dll")}');
+end;
+
+// StopTailscale ends the service that keeps the built-in Tailscale's files open.
+procedure StopTailscale;
+var
+  Command: String;
+  Code: Integer;
+begin
+  if not RegQueryStringValue(HKLM64, 'SYSTEM\CurrentControlSet\Services\Tailscale', 'ImagePath', Command) or
+    (CompareText(RemoveQuotes(Command), ExpandConstant('{app}\tailscale\tailscaled.exe')) <> 0) or not NewTailscale then
+    Exit;
+  TailscaleStopped := True;
+  Exec(ExpandConstant('{sys}\net.exe'), 'stop Tailscale', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+procedure StartTailscale;
+var
+  Code: Integer;
+begin
+  if TailscaleStopped then
+    Exec(ExpandConstant('{sys}\net.exe'), 'start Tailscale', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  TailscaleStopped := False;
 end;
 
 // Unattended means that the owner started this update from a phone. It runs with
@@ -226,6 +267,7 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Before := FileExists(ExpandConstant('{app}\orrery.exe'));
   StopOrrery;
+  StopTailscale;
   Stopped := True;
   Result := '';
 end;
@@ -288,7 +330,10 @@ var
   Code: Integer;
 begin
   if CurStep = ssPostInstall then
+  begin
+    StartTailscale;
     SetUp;
+  end;
   if (CurStep <> ssDone) or Unattended then
     Exit;
   if Update or Before or (Ended = InstallDone) or (Ended = InstallAddDevice) or (Ended = InstallOpen) then
@@ -309,6 +354,7 @@ end;
 // The owner is away and needs Orrery, whether or not the update went well.
 procedure DeinitializeSetup;
 begin
+  StartTailscale;
   if Unattended and Stopped then
     Reopen('background');
 end;

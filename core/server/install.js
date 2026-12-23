@@ -57,7 +57,7 @@ function usagePage() {
   };
   const choices = el("div", "",
     choice("home", drawing("M4 11l8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z", "M10 20v-6h4v6"), say("At home only"), say("Your devices only need Moonlight, a free app.")),
-    choice("anywhere", drawing("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M3 12h18", "M12 3c5 5 5 13 0 18c-5-5-5-13 0-18z"), say("At home and away"), say("Also installs Tailscale, a free app that connects your own devices.")));
+    choice("anywhere", drawing("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M3 12h18", "M12 3c5 5 5 13 0 18c-5-5-5-13 0-18z"), say("At home and away"), say("Also turns on Tailscale, which connects your own devices and is free.")));
   choices.setAttribute("role", "radiogroup");
   choices.setAttribute("aria-label", t("Where will you use it?"));
   return [el("h1", "", t("Where will you use it?")), el("p", "lead", t("You can change this later.")), choices,
@@ -76,7 +76,7 @@ function enginePage() {
 
 // parts are what the owner sees of the steps, in their order.
 const parts = [
-  ["tailscale.", say("Install Tailscale")],
+  ["tailscale.", say("Set up Tailscale")],
   ["engine.install engine.ready", say("Install the streaming engine")],
   ["engine.admin-page engine.tray engine.menu engine.ipv6 engine.hook engine.account", say("Secure the streaming engine")],
   ["engine.restart engine.token", say("Connect Orrery to the streaming engine")],

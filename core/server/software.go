@@ -27,7 +27,6 @@ const (
 var (
 	errInstalled = errors.New("Tailscale is already installed")
 	errStreaming = errors.New("a device is streaming. Try again when it is done")
-	errInstall   = errors.New("Tailscale could not be installed. Download it from tailscale.com instead")
 )
 
 var errUpdateSlow = errors.New("the update is not finished yet. Look again in a few minutes")
@@ -82,7 +81,7 @@ func NewSoftware() *Software {
 				return update.RunElevated(ctx, tailnet.Program(), "update --yes")
 			},
 		},
-		InstallTailscale: tailnet.Install,
+		InstallTailscale: setup.InstallTailscale,
 		Connect:          tailnet.Connect,
 		Open:             proc.OpenURL,
 		StayConnected:    tailnet.SetUnattended,
@@ -191,13 +190,7 @@ func (s *Server) postTailscaleInstall(r *http.Request) (any, error) {
 	if s.Gather(r.Context()).Tailnet.Installed {
 		return nil, fail(http.StatusConflict, errInstalled)
 	}
-	return s.Software.run(r, softwareTailscale, func(ctx context.Context) error {
-		// winget can fail after the installation went well.
-		if s.Software.InstallTailscale(ctx) != nil && !s.Gather(ctx).Tailnet.Installed {
-			return errInstall
-		}
-		return nil
-	})
+	return s.Software.run(r, softwareTailscale, s.Software.InstallTailscale)
 }
 
 // postTailscaleConnect turns Tailscale on and opens the page to sign in at if
