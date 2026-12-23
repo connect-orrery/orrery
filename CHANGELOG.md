@@ -2,11 +2,12 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
-## Next version
+## 0.7.2
 
 - OrrerySetup works whatever your Windows account is called. Until now it stopped at its last step when the account's folder had letters that Windows' language does not have, such as Chinese ones on an English Windows.
 - You can type the digits of a new device, and the address of a TV, with a Japanese or Chinese keyboard turned on. Until now digits could vanish while you typed them.
 - When Windows itself refuses something during setup, its reason is readable in every language. Until now, letters other than English ones came out wrong.
+- **Calm home screen** no longer says that an app is back on when it was uninstalled in the meantime.
 
 ## 0.7.1
 
