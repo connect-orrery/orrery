@@ -4,6 +4,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"embed"
 	"encoding/json"
 	"fmt"
@@ -157,6 +158,13 @@ func (p page) Localized(name string) string {
 // Screenshot leads to a picture of the app in the page's language.
 func (p page) Screenshot(name string) string {
 	return p.Root + "images/" + p.Localized(name) + ".webp"
+}
+
+// StyleVersion changes with the style sheet. Browsers keep files for a while, and
+// a new address keeps them from showing a new page with an old style sheet.
+func (page) StyleVersion() (string, error) {
+	data, err := files.ReadFile("style.css")
+	return fmt.Sprintf("%x", sha256.Sum256(data))[:8], err
 }
 
 // questionsAt is where the questions and answers are within a language.

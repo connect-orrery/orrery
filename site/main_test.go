@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -37,8 +39,9 @@ func TestSite(t *testing.T) {
 			if strings.HasPrefix(m[1], "https://") {
 				continue
 			}
-			target := filepath.Join(dir, filepath.FromSlash(m[1]))
-			if strings.HasSuffix(m[1], "/") {
+			file, _, _ := strings.Cut(m[1], "?")
+			target := filepath.Join(dir, filepath.FromSlash(file))
+			if strings.HasSuffix(file, "/") {
 				target = filepath.Join(target, "index.html")
 			}
 			if _, err := os.Stat(target); err != nil {
@@ -105,5 +108,31 @@ func TestFillPictures(t *testing.T) {
 		if got, _ := os.ReadFile(filepath.Join(dir, "home."+code+".webp")); string(got) != want {
 			t.Errorf("%s shows the picture %q", code, got)
 		}
+	}
+}
+
+// TestStyleVersion makes sure that every page asks for the style sheet it was
+// made with.
+func TestStyleVersion(t *testing.T) {
+	out := t.TempDir()
+	if err := build(out, os.DirFS("..")); err != nil {
+		t.Fatal(err)
+	}
+	style, err := os.ReadFile(filepath.Join(out, "style.css"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fmt.Sprintf(`style.css?v=%x`, sha256.Sum256(style))[:len("style.css?v=")+8] + `"`
+	err = filepath.WalkDir(out, func(name string, _ os.DirEntry, err error) error {
+		if err != nil || filepath.Base(name) != "index.html" {
+			return err
+		}
+		if html, err := os.ReadFile(name); err != nil || !strings.Contains(string(html), want) {
+			t.Errorf("%s does not ask for %s: %v", name, want, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
