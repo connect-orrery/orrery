@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -735,11 +736,19 @@ func withoutDirs(path string, dirs ...string) string {
 	}), ";")
 }
 
-// shortcutScript creates a Windows shortcut at link that starts target. Paths
-// are single-quoted, which PowerShell reads literally apart from doubled quotes.
+// quotes are the characters that end a single-quoted text in PowerShell.
+var quotes = regexp.MustCompile("['\u2018-\u201b]")
+
+// shortcutScript creates a Windows shortcut at link that starts target. The
+// shell's own object takes every name, but only opens files that exist, while
+// WScript.Shell fails on characters that Windows' language does not have.
 func shortcutScript(link, target string) string {
-	q := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
-	return "$s = (New-Object -ComObject WScript.Shell).CreateShortcut(" + q(link) + "); $s.TargetPath = " + q(target) + "; $s.Description = 'Orrery'; $s.Save()"
+	q := func(s string) string { return "'" + quotes.ReplaceAllString(s, "$0$0") + "'" }
+	return "$ErrorActionPreference = 'Stop'; $f = New-Item -Force -ItemType File " + q(link) + `
+try {
+  $s = (New-Object -ComObject Shell.Application).NameSpace($f.DirectoryName).ParseName($f.Name).GetLink
+  $s.Path = ` + q(target) + `; $s.Description = 'Orrery'; $s.Save()
+} catch { $f.Delete(); throw }`
 }
 
 func fileExists(path string) bool {
