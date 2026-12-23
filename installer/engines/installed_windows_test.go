@@ -10,7 +10,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -56,7 +58,7 @@ func TestInstalled(t *testing.T) {
 		{"a repair brings back what is missing", p.repair},
 		{"Orrery updates itself to the latest release", p.updateItself},
 		{"the installer updates the latest release", p.updateLatest},
-		{"nothing stays behind", p.uninstall},
+		{"nothing stays behind", func(ctx context.Context) error { return p.uninstall(ctx) }},
 		{"it can be installed and removed again", p.again},
 	} {
 		start := time.Now()
@@ -351,7 +353,8 @@ func exists(program string, query ...string) bool {
 	return exec.Command(program, query...).Run() == nil
 }
 
-func (p *installation) uninstall(ctx context.Context) error {
+// uninstall removes Orrery, and the engine too if args say so.
+func (p *installation) uninstall(ctx context.Context, args ...string) error {
 	// An engine that has only just started has to shut the guest out, too.
 	for _, name := range engine.ServiceNames {
 		if exec.CommandContext(ctx, "net", "stop", name).Run() == nil {
@@ -360,7 +363,7 @@ func (p *installation) uninstall(ctx context.Context) error {
 			}
 		}
 	}
-	if err := exec.CommandContext(ctx, filepath.Join(p.folder, "unins000.exe"), "/VERYSILENT").Run(); err != nil {
+	if err := exec.CommandContext(ctx, filepath.Join(p.folder, "unins000.exe"), append(args, "/VERYSILENT")...).Run(); err != nil {
 		return err
 	}
 	home, _ := os.UserHomeDir()
@@ -384,9 +387,23 @@ func (p *installation) uninstall(ctx context.Context) error {
 	case exists("netsh", firewallRule...):
 		return errors.New("the firewall rule is still there")
 	}
+	link := filepath.Join(os.Getenv("ProgramData"), "Microsoft", "Windows", "Start Menu", "Programs", "Vibepollo", "Vibepollo.lnk")
+	if slices.Contains(args, removeEngine) {
+		// Its files go a moment after its uninstaller has ended.
+		return within(time.Minute, func() error {
+			_, linkErr := os.Stat(link)
+			if _, err := engine.FindConfig(); !errors.Is(err, engine.ErrNoConfig) || !errors.Is(linkErr, os.ErrNotExist) {
+				return fmt.Errorf("the engine is still there: %v, %v", err, linkErr)
+			}
+			return nil
+		})
+	}
 	config, err := engine.FindConfig()
 	if err != nil {
 		return err
+	}
+	if info, err := os.Stat(link); err != nil || info.Sys().(*syscall.Win32FileAttributeData).FileAttributes&syscall.FILE_ATTRIBUTE_HIDDEN != 0 {
+		return fmt.Errorf("the engine is not in the Start menu: %v", err)
 	}
 	if strings.Contains(strings.ToLower(string(config.Text)), "orrery") || config.IPv6() || config.Values["origin_web_ui_allowed"] != "" || !config.TrayIcon() {
 		return fmt.Errorf("the engine keeps settings of Orrery:\n%s", config.Text)
@@ -402,12 +419,16 @@ func (p *installation) uninstall(ctx context.Context) error {
 	})
 }
 
-// again removes an installation that no other version was part of. Windows keeps
-// one list of what to remove, to which each installer adds.
+// removeEngine makes Orrery's uninstaller remove the engine without asking.
+const removeEngine = "/engine=remove"
+
+// again removes an installation that no other version was part of, this time with
+// the engine. Windows keeps one list of what to remove, to which each installer
+// adds.
 func (p *installation) again(ctx context.Context) error {
 	delete(p.devices, "guest pc") // which is locked out now
 	if err := p.install(ctx); err != nil {
 		return err
 	}
-	return p.uninstall(ctx)
+	return p.uninstall(ctx, removeEngine)
 }

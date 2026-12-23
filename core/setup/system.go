@@ -16,6 +16,9 @@ type System interface {
 	Exec(ctx context.Context, name string, args ...string) error
 	// LeavePath takes dirs out of the PATH of Windows.
 	LeavePath(dirs ...string) error
+	// SetHidden hides a file or shows it again. The Start menu leaves hidden
+	// shortcuts out.
+	SetHidden(path string, on bool) error
 }
 
 // OS is the real System.

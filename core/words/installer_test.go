@@ -23,5 +23,10 @@ func TestInstallerHasEveryLanguage(t *testing.T) {
 		if !strings.Contains(string(script), "\n"+name+".ConfirmUninstall=") {
 			t.Errorf("installer/orrery.iss has no ConfirmUninstall for %q", l.Code)
 		}
+		for _, id := range []string{"EngineToo", "EngineAbout", "EngineRemove", "EngineKeep", "EngineStays"} {
+			if !strings.Contains(string(script), "\n"+name+"."+id+"=") {
+				t.Errorf("installer/orrery.iss has no %s for %q", id, l.Code)
+			}
+		}
 	}
 }

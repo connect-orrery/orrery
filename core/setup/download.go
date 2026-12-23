@@ -48,14 +48,15 @@ func ToReplace(cfg engine.Config) string {
 }
 
 // UpdateEngine replaces an older engine with r. Its settings and paired devices
-// stay. Windows asks the owner for permission.
+// stay. The process needs administrator rights.
 func UpdateEngine(ctx context.Context, r Release) error {
-	installer, err := download(ctx, r, os.TempDir())
-	if err != nil {
-		return err
+	err := installEngine(ctx, OS{}, r, "", func() bool { return false })
+	if err == nil || errors.Is(err, update.ErrRestart) {
+		// The installer adds the engine to the Start menu again. The next setup
+		// tries once more if this fails.
+		OS{}.SetHidden(engineLink(), true)
 	}
-	defer os.Remove(installer)
-	return update.RunChecked(ctx, installer, r.SHA256, "/qn /norestart")
+	return err
 }
 
 // installEngine downloads r and installs it into dir, for which the process needs
@@ -115,7 +116,7 @@ func UpdateEngineNow(ctx context.Context, orrery string) error {
 	if name, version := engine.Installed(cfg); name != EngineName || !update.Later(next.Version, version) {
 		return update.ErrNothingNewer
 	}
-	err = installEngine(ctx, OS{}, next, "", func() bool { return false })
+	err = UpdateEngine(ctx, next)
 	if err == nil && waitForEngine(ctx, cfg.Port()) != nil {
 		return ErrEngineDown
 	}

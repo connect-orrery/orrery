@@ -42,6 +42,7 @@ type fakeMachine struct {
 	autostart          bool
 	adminCert          []byte
 	firewallRule       bool
+	hidden             bool // the engine's entry in the Start menu
 	// installs counts the engine installations. The engine's settings appear
 	// only after the host was looked at slow more times.
 	installs, slow int
@@ -53,6 +54,16 @@ type fakeMachine struct {
 	broken error
 	path   string
 }
+
+func (m *fakeMachine) SetHidden(path string, on bool) error {
+	if path != m.engineLink() {
+		m.t.Errorf("SetHidden(%q)", path)
+	}
+	m.hidden = on
+	return nil
+}
+
+func (m *fakeMachine) engineLink() string { return filepath.Join(m.dir, "Vibepollo.lnk") }
 
 func (m *fakeMachine) LeavePath(dirs ...string) error {
 	m.path = withoutDirs(m.path, dirs...)
@@ -139,6 +150,7 @@ func (m *fakeMachine) observe(adminPort int) func(context.Context) (Host, error)
 		}
 		if m.installs > 0 {
 			h.Service = "VibepolloService"
+			h.EngineLink, h.EngineLinkHidden = m.engineLink(), m.hidden
 		}
 		path := filepath.Join(m.dir, "Vibepollo", "config", "sunshine.conf")
 		if data, err := os.ReadFile(path); err == nil {
@@ -256,7 +268,7 @@ func TestSetupAndUninstall(t *testing.T) {
 
 	h, _ := observe(ctx)
 	conf, _ := os.ReadFile(h.Config.Path)
-	if h.Config.WebUIOrigin() != "pc" || h.Config.TrayIcon() || !h.Config.IPv6() || !m.firewallRule || !hasHook(conf, h.Exe) {
+	if h.Config.WebUIOrigin() != "pc" || h.Config.TrayIcon() || !m.hidden || !h.Config.IPv6() || !m.firewallRule || !hasHook(conf, h.Exe) {
 		t.Fatalf("config after setup:\n%s", conf)
 	}
 	if _, err := os.Stat(h.Config.Path + ".orrery-backup"); err != nil {
@@ -334,7 +346,7 @@ func TestSetupAndUninstall(t *testing.T) {
 	}
 	h, _ = observe(ctx)
 	conf, _ = os.ReadFile(h.Config.Path)
-	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "origin_web_ui_allowed") || strings.Contains(string(conf), "system_tray") || strings.Contains(string(conf), "address_family") {
+	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "origin_web_ui_allowed") || strings.Contains(string(conf), "system_tray") || m.hidden || strings.Contains(string(conf), "address_family") {
 		t.Fatalf("config after uninstall:\n%s", conf)
 	}
 	if m.firewallRule {
@@ -518,6 +530,32 @@ func TestUninstallWithoutEngine(t *testing.T) {
 	}
 	if m.firewallRule || m.autostart || fileExists(h.StatePath) || fileExists(h.Config.Path+backupSuffix) {
 		t.Errorf("left: firewall rule %v, autostart %v, state %v, backup %v", m.firewallRule, m.autostart, fileExists(h.StatePath), fileExists(h.Config.Path+backupSuffix))
+	}
+}
+
+// TestUninstallBeforeTheEngine leaves an engine alone that is uninstalled next.
+func TestUninstallBeforeTheEngine(t *testing.T) {
+	for _, goes := range []bool{false, true} {
+		m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, installs: 1}
+		m.installEngine()
+		observe := m.observe(0)
+		h, _ := observe(t.Context())
+		if err := new(Run).writeConfig(h, confSet(h.Config.Text, "system_tray", "disabled")); err != nil {
+			t.Fatal(err)
+		}
+		none := ""
+		if err := state.Save(h.StatePath, state.State{PreviousTray: &none}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Execute(t.Context(), &Run{Sys: m, EngineGoes: goes}, observe, UninstallPlan, Options{}); err != nil {
+			t.Fatal(err)
+		}
+		if conf := mustRead(t, h.Config.Path); strings.Contains(string(conf), "system_tray") {
+			t.Errorf("config after uninstall:\n%s", conf)
+		}
+		if restarted := slices.Contains(m.calls, "net start VibepolloService"); restarted == goes {
+			t.Errorf("engine goes: %t, calls: %q", goes, m.calls)
+		}
 	}
 }
 
