@@ -123,12 +123,22 @@ type Device struct {
 	Identity string `json:"identity,omitempty"`
 	// Addons are the IDs of the add-ons the owner installed for it.
 	Addons []string `json:"addons,omitempty"`
+	// Limit is set while its network cannot carry the picture it asks for.
+	Limit *Limit `json:"limit,omitempty"`
 	// Until is when its access ends. Nil is never.
 	Until *time.Time `json:"until,omitempty"`
 }
 
 // Ended reports whether the device's time is up.
 func (d Device) Ended(now time.Time) bool { return d.Until != nil && !now.Before(*d.Until) }
+
+// Limit is the most that a device gets.
+type Limit struct {
+	Kbps int `json:"kbps"`
+	// Away means that the device was away from home when it got the limit.
+	Away  bool      `json:"away,omitempty"`
+	Until time.Time `json:"until"`
+}
 
 // Path returns the state file location in the user's config directory.
 func Path() (string, error) {

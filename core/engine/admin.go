@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"time"
 )
 
@@ -148,9 +149,22 @@ func (a *Admin) SetName(ctx context.Context, uuid, name string) error {
 	return a.setFields(ctx, uuid, map[string]any{"name": name})
 }
 
-// setFields changes fields of a client. The engine resets every field an
-// update omits, so the client's full record is read and written back.
+// setFields changes fields of a client.
 func (a *Admin) setFields(ctx context.Context, uuid string, fields map[string]any) error {
+	return a.edit(ctx, uuid, func(record map[string]json.RawMessage) error {
+		for k, v := range fields {
+			var err error
+			if record[k], err = json.Marshal(v); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// edit changes the record of a client. The engine resets every field an update
+// omits, so the full record is read and written back.
+func (a *Admin) edit(ctx context.Context, uuid string, change func(map[string]json.RawMessage) error) error {
 	var list struct {
 		NamedCerts []map[string]json.RawMessage `json:"named_certs"`
 	}
@@ -162,15 +176,43 @@ func (a *Admin) setFields(ctx context.Context, uuid string, fields map[string]an
 		if json.Unmarshal(record["uuid"], &id) != nil || id != uuid {
 			continue
 		}
-		for k, v := range fields {
-			var err error
-			if record[k], err = json.Marshal(v); err != nil {
-				return err
-			}
+		if err := change(record); err != nil {
+			return err
 		}
 		return a.change(ctx, "/api/clients/update", record, fmt.Errorf("engine refused to update client %s", uuid))
 	}
 	return fmt.Errorf("no paired client with uuid %s", uuid)
+}
+
+// ErrOwnLimit means that somebody set a limit in the engine itself.
+var ErrOwnLimit = errors.New("this device has a limit of its own in the engine")
+
+// SetLimit changes how many kbit/s a client gets at most from its next
+// connection on, whatever it asks for. 0 is no limit. One that is not the limit
+// it had before is the owner's own and stays.
+func (a *Admin) SetLimit(ctx context.Context, uuid string, before, kbps int) error {
+	const settings, limit = "config_overrides", "max_bitrate"
+	return a.edit(ctx, uuid, func(record map[string]json.RawMessage) error {
+		var own map[string]string
+		if record[settings] != nil {
+			if err := json.Unmarshal(record[settings], &own); err != nil {
+				return err
+			}
+		}
+		if own == nil {
+			own = map[string]string{}
+		}
+		if now, ok := own[limit]; ok && now != strconv.Itoa(before) {
+			return ErrOwnLimit
+		}
+		delete(own, limit)
+		if kbps > 0 {
+			own[limit] = strconv.Itoa(kbps)
+		}
+		var err error
+		record[settings], err = json.Marshal(own)
+		return err
+	})
 }
 
 // SetEnabled allows or blocks a client without touching its other settings.

@@ -74,6 +74,9 @@ func (s *Server) getDiagnosis(r *http.Request) (any, error) {
 	})
 	if ok {
 		in := doctor.StreamInput{Type: devices[i].Type}
+		if limit := devices[i].Limit; limit != nil {
+			in.Limit = limit.Kbps
+		}
 		if in.Stream, err = admin.Stream(ctx, stream.UUID); err != nil {
 			return nil, fail(http.StatusBadGateway, err)
 		}

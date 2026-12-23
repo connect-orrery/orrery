@@ -16,6 +16,8 @@ import (
 // often the main one, which leaves the owner at the PC without a taskbar.
 const (
 	pausedPoll = 10 * time.Second
+	// streamPoll is the same while a device streams.
+	streamPoll = 5 * time.Second
 	// pausedGrace is how long a device whose connection dropped has to come
 	// back to the desktop.
 	pausedGrace = 20 * time.Second
@@ -55,15 +57,17 @@ func (p *paused) waiting() string {
 }
 
 // watchPaused gives the PC its screens back after a device has left, and notes
-// how a device that streams is connected.
+// how a device that streams is connected and whether its network keeps up.
 func (s *Server) watchPaused(ctx context.Context, logger *log.Logger) {
-	tick := time.NewTicker(pausedPoll)
-	defer tick.Stop()
 	for {
+		wait := pausedPoll
+		if s.Sessions.streaming() {
+			wait = streamPoll
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-tick.C:
+		case <-time.After(wait):
 		}
 		admin, err := s.Admin()
 		if err == nil {
@@ -117,6 +121,7 @@ func (s *Server) followStreams(ctx context.Context, admin *engine.Admin) error {
 	if len(active) > 0 && s.Route != nil {
 		s.Sessions.noteRoute(time.Now(), func() (tailnet.Route, bool) { return s.Route(ctx) })
 	}
+	s.fitStreams(ctx, admin, active, clients, time.Now().UTC()) // the next look tries again if this fails
 	return nil
 }
 

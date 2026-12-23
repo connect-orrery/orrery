@@ -58,6 +58,9 @@ type Server struct {
 	// Sessions is the history of sessions.
 	Sessions *Sessions
 	paused   paused
+	// looks are the last looks at the streams that run. Only watchPaused uses
+	// them.
+	looks map[string]engine.Stream
 	// stateMu serializes changes to the state file.
 	stateMu sync.Mutex
 }

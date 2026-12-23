@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -30,8 +31,9 @@ type fakeEngine struct {
 	ready   time.Time
 	// app is what a device that left has paused.
 	app string
-	// stream is the device that streams the app.
+	// stream is the device that streams the app, and load what is known of it.
 	stream string
+	load   map[string]any
 	// refuse makes every change to a client fail.
 	refuse bool
 	// starting means that it has not read its devices yet.
@@ -71,9 +73,11 @@ func (e *fakeEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]any{"appName": e.app, "paused": e.app != "" && e.stream == ""})
 		return
 	case "/api/history/sessions/active":
-		list := []map[string]string{}
+		list := []map[string]any{}
 		if e.stream != "" {
-			list = append(list, map[string]string{"device_name": e.stream})
+			x := map[string]any{"device_name": e.stream}
+			maps.Copy(x, e.load)
+			list = append(list, x)
 		}
 		json.NewEncoder(w).Encode(map[string]any{"sessions": list})
 		return

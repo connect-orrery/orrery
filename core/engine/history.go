@@ -13,6 +13,8 @@ type Stream struct {
 	Width  int    `json:"width"`
 	Height int    `json:"height"`
 	FPS    int    `json:"target_fps"`
+	// Asked is how many kbit/s the device asked for, or the most it may get.
+	Asked int `json:"requested_bitrate_kbps"`
 	// Start is in seconds since 1970.
 	Start   float64        `json:"start_time_unix"`
 	Seconds float64        `json:"duration_seconds"`
@@ -20,6 +22,13 @@ type Stream struct {
 	Events  []struct {
 		Type string `json:"event_type"`
 	} `json:"events"`
+
+	// These are only known of a stream that runs: for how many seconds it has,
+	// how many kbit/s it sends now, and how often the device asked for a whole
+	// new picture.
+	Uptime   float64 `json:"uptime_seconds"`
+	Sent     float64 `json:"actual_bitrate_kbps"`
+	Restarts int64   `json:"idr_requests"`
 }
 
 // StreamSample is what the engine measured over about two seconds. The loss

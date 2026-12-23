@@ -643,11 +643,11 @@ func runAsAdmin(ctx context.Context, args string, failed error) error {
 // UninstallPlan lists the steps that undo setup's changes. The engine and a
 // Tailscale that the owner installed stay.
 func UninstallPlan(h Host, r *Run) []Step {
-	guests := slices.DeleteFunc(slices.Clone(h.State.Devices), func(d state.Device) bool { return d.Until == nil })
+	passing := slices.DeleteFunc(slices.Clone(h.State.Devices), func(d state.Device) bool { return d.Until == nil && d.Limit == nil })
 	steps := []Step{{
-		// This comes first, while the engine runs. Nobody ends their access later.
-		ID: "guests.block", Title: "Block the guests whose access was to end",
-		Done: len(guests) == 0 || r.guestsBlocked,
+		// This comes first, while the engine runs. Nobody ends this later.
+		ID: "guests.block", Title: "Take back what was only for a while",
+		Done: len(passing) == 0 || r.guestsBlocked,
 		apply: func(ctx context.Context) error {
 			r.guestsBlocked = true
 			admin, err := h.State.EngineAdmin()
@@ -665,7 +665,14 @@ func UninstallPlan(h Host, r *Run) []Step {
 				}
 				clients, err := admin.Clients(ctx)
 				for _, c := range clients {
-					if slices.ContainsFunc(guests, func(d state.Device) bool { return d.ID == c.UUID }) {
+					i := slices.IndexFunc(passing, func(d state.Device) bool { return d.ID == c.UUID })
+					if i < 0 {
+						continue
+					}
+					if limit := passing[i].Limit; limit != nil {
+						admin.SetLimit(ctx, c.UUID, limit.Kbps, 0)
+					}
+					if passing[i].Until != nil {
 						err = errors.Join(err, admin.SetEnabled(ctx, c.UUID, false))
 						admin.Disconnect(ctx, c.UUID)
 					}

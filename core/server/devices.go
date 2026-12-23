@@ -156,6 +156,7 @@ func (s *Server) deviceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/devices/{id}/type", answerTo(s.postType))
 	mux.HandleFunc("POST /v1/devices/{id}/role", answerTo(s.postRole))
 	mux.HandleFunc("POST /v1/devices/{id}/screen", answerTo(s.postScreen))
+	mux.HandleFunc("POST /v1/devices/{id}/lift", answer(s.postLift))
 	mux.HandleFunc("POST /v1/devices/{id}/disconnect", answer(s.postDisconnect))
 	mux.HandleFunc("POST /v1/devices/{id}/remove", answer(s.postRemove))
 	mux.HandleFunc("POST /v1/devices/{id}/until", answerTo(s.postUntil))

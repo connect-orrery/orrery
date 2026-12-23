@@ -222,22 +222,26 @@ func TestSetupAndUninstall(t *testing.T) {
 	t.Cleanup(gamestream.Close)
 	m.gamestreamPort = portOf(t, gamestream)
 
-	var blocked []string
+	var blocked, lifted []string
 	admin := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/clients/list" {
 			if starting.Load() {
 				fmt.Fprint(w, `{"named_certs":[]}`)
 				return
 			}
-			fmt.Fprint(w, `{"named_certs":[{"uuid":"tv"},{"uuid":"guest"}]}`)
+			fmt.Fprint(w, `{"named_certs":[{"uuid":"tv","enabled":true,"config_overrides":{"max_bitrate":"10000"}},{"uuid":"guest"}]}`)
 			return
 		}
 		if r.URL.Path == "/api/clients/update" && r.Header.Get("Authorization") == "Bearer scoped-token" {
 			var change struct {
 				UUID    string
 				Enabled bool
+				Own     map[string]string `json:"config_overrides"`
 			}
 			json.NewDecoder(r.Body).Decode(&change)
+			if change.Own != nil && len(change.Own) == 0 {
+				lifted = append(lifted, change.UUID)
+			}
 			if !change.Enabled {
 				blocked = append(blocked, change.UUID)
 			}
@@ -338,7 +342,7 @@ func TestSetupAndUninstall(t *testing.T) {
 	m.autostart = true
 	h, _ = observe(ctx)
 	sunday := time.Now().Add(24 * time.Hour)
-	h.State.Devices = []state.Device{{ID: "tv", Name: "TV"}, {ID: "guest", Name: "Guest", Until: &sunday}, {ID: "removed", Name: "Removed", Until: &sunday}}
+	h.State.Devices = []state.Device{{ID: "tv", Name: "TV", Limit: &state.Limit{Kbps: 10000}}, {ID: "guest", Name: "Guest", Until: &sunday}, {ID: "removed", Name: "Removed", Until: &sunday}}
 	if err := state.Save(h.StatePath, h.State); err != nil {
 		t.Fatal(err)
 	}
@@ -348,6 +352,9 @@ func TestSetupAndUninstall(t *testing.T) {
 	}
 	if !slices.Equal(blocked, []string{"guest"}) {
 		t.Fatalf("uninstall blocked %q, although only the guest's access was to end", blocked)
+	}
+	if !slices.Equal(lifted, []string{"tv"}) {
+		t.Fatalf("uninstall lifted the limits of %q, want only the TV's", lifted)
 	}
 	h, _ = observe(ctx)
 	conf, _ = os.ReadFile(h.Config.Path)

@@ -590,6 +590,7 @@ function device() {
     el("div", "hero", picture(d.type), el("div", "", el("h1", "", d.name), el("p", "sub", ...deviceState(d)),
       d.active && d.active.route && !d.active.route.near ? el("p", "sub", connection(d.active.route)) : null),
       d.active && status.engine ? el("div", "actions", stopButton(d)) : null),
+    d.limit ? limitCard(d) : null,
     el("h2", "", t("What it can do")),
     options(say("What it can do"), roles, Object.keys(roles), d.role, choose),
     el("div", "card", untilRow(d)),
@@ -608,6 +609,11 @@ function device() {
       row(t("Remove this device"), t("It can no longer connect to this PC, unless you add it again."), button("Remove", "danger", "remove", remove))),
   ];
 }
+
+// limitCard says that a device gets less because its network was too slow.
+const limitCard = d => el("div", "card notice", row(t("The network is slow, so the quality is lower"),
+  fill("The picture had stopped moving. This device now gets at most {n} Mbit/s when it connects. The full quality comes back by itself later.", { n: (d.limit.kbps / 1000).toLocaleString(locale, { maximumFractionDigits: 1 }) }),
+  button("Full quality now", "quiet", "lift", () => change(d, "lift"))));
 
 // stopButton ends the stream of one device, which may connect again.
 function stopButton(d) {
