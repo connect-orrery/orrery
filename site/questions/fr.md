@@ -11,7 +11,8 @@ Diffusez le PC sur la télé. Les jeux restent sur le PC et y tournent. La tél�
 1. Installez Orrery sur votre PC Windows.
 2. Installez l’application gratuite Moonlight depuis la boutique d’applications de la télé.
 3. Dans Orrery, choisissez **Ajouter un appareil** et saisissez les 4 chiffres affichés par la télé.
-4. Choisissez Steam dans Moonlight. Steam s’ouvre en mode Big Picture, et une manette connectée à la télé le contrôle.
+4. Choisissez la résolution dans les réglages de Moonlight. Sur Android TV et Google TV, elle est de 720p au départ.
+5. Choisissez Steam dans Moonlight. Steam s’ouvre en mode Big Picture, et une manette connectée à la télé le contrôle.
 
 Steam doit être installé sur le PC.
 

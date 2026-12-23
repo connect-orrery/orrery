@@ -11,7 +11,8 @@ Streame den PC auf den Fernseher. Die Spiele bleiben auf dem PC und laufen dort.
 1. Installiere Orrery auf deinem Windows-PC.
 2. Installiere die kostenlose App Moonlight aus dem App-Store des Fernsehers.
 3. Wähle in Orrery **Gerät hinzufügen** und gib die 4 Ziffern ein, die der Fernseher zeigt.
-4. Wähle in Moonlight Steam. Steam öffnet sich im Big-Picture-Modus, und ein mit dem Fernseher verbundenes Gamepad steuert es.
+4. Wähle in den Einstellungen von Moonlight die Auflösung. Auf Android TV und Google TV beginnt sie mit 720p.
+5. Wähle in Moonlight Steam. Steam öffnet sich im Big-Picture-Modus, und ein mit dem Fernseher verbundenes Gamepad steuert es.
 
 Steam muss auf dem PC installiert sein.
 

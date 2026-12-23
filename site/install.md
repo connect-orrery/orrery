@@ -84,7 +84,8 @@ Start-Process "$env:ProgramFiles\Orrery\orrery-desktop.exe" add
 
 Orrery opens and shows the steps for each kind of device. In short: the owner
 installs the free app Moonlight on the device, chooses this PC in it, and types the
-4 digits that the device shows into Orrery.
+4 digits that the device shows into Orrery. Then they choose the resolution in
+Moonlight's settings, because on Android it starts at 720p.
 
 ## 6. Offer to connect yourself
 
