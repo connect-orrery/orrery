@@ -35,7 +35,7 @@ Der Studio PC ist der beste Windows-Computer, den du hast. Als Bildschirm taugt 
 | **Unterwegs reicht der leichte Laptop** | Grafikkarte, Programme und Dateien bleiben zu Hause und stehen bereit. Je leichter der Laptop, desto besser. |
 | **Teil ihn mit Freunden** | Sie spielen am eigenen Fernseher. Gib ihnen nur das Gamepad, und am Sonntag endet der Zugang von selbst. |
 | **Frag, warum der Fernseher lahmt** | Deine KI sieht sich Arbeitsspeicher, Speicherplatz und Apps an und sagt dir, woran es liegt. |
-| **[Entlaste deinen Google TV](#frühjahrsputz-für-deinen-google-tv-mit-claude-code)** | Die KI findet die vorinstallierten Apps, die du nie öffnest. Sagst du Ja, schaltet sie sie ab, und der Speicher wird wieder frei. |
+| **[Entlaste deinen Google TV](#frühjahrsputz-für-deinen-google-tv-mit-ki)** | Die KI findet die vorinstallierten Apps, die du nie öffnest. Sagst du Ja, schaltet sie sie ab, und der Speicher wird wieder frei. |
 
 <img src="../../docs/images/home-light.de.webp" alt="Die Geräteliste von Orrery">
 
@@ -101,9 +101,9 @@ Die ersten drei sind für Android TV und Google TV: Eines liest Hardware und Sys
 
 Bei Add-ons kann jeder mitmachen, für jede Plattform. [Schreib dein eigenes](../../sdk/PROTOCOL.md) oder [sag uns, was deinem Bildschirm fehlt](https://github.com/connect-orrery/orrery/issues).
 
-### Frühjahrsputz für deinen Google TV mit Claude Code
+### Frühjahrsputz für deinen Google TV mit KI
 
-Viele Fernseher stecken schon beim Auspacken voller Apps, die du nie wolltest: Shops, Demos, Testversionen. Sie starten von selbst und füllen den ohnehin knappen Speicher. Verbinde den Fernseher und sag deiner KI:
+Viele Fernseher stecken schon beim Auspacken voller Apps, die du nie wolltest: Shops, Demos, Testversionen. Sie starten von selbst und füllen den ohnehin knappen Speicher. Verbinde den Fernseher und sag dem KI-Agenten auf deinem PC:
 
 > Hilf mir, meinen Fernseher mit Orrery aufzuräumen.
 

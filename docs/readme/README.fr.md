@@ -35,7 +35,7 @@ Le Studio PC, c’est votre meilleur ordinateur sous Windows. Côté écrans, pr
 | **En voyage, le portable léger suffit** | La carte graphique, les logiciels et les fichiers vous attendent à la maison. Plus le portable est léger, mieux c’est. |
 | **Partagez-le avec un ami** | Il joue depuis sa propre télé. Donnez-lui la manette et rien d’autre : dimanche, l’accès s’arrête tout seul. |
 | **Demandez pourquoi la télé rame** | Votre IA passe en revue la mémoire, le stockage et les applications, puis vous dit ce qui la ralentit. |
-| **[Allégez votre Google TV](#grand-ménage-de-votre-google-tv-avec-claude-code)** | L’IA repère les applications préinstallées que vous n’ouvrez jamais. Si vous êtes d’accord, elle les désactive et libère la mémoire qu’elles occupaient. |
+| **[Allégez votre Google TV](#grand-ménage-de-votre-google-tv-avec-lia)** | L’IA repère les applications préinstallées que vous n’ouvrez jamais. Si vous êtes d’accord, elle les désactive et libère la mémoire qu’elles occupaient. |
 
 <img src="../../docs/images/home-light.fr.webp" alt="La liste des appareils d’Orrery">
 
@@ -101,9 +101,9 @@ Les trois premiers sont pour Android TV et Google TV : l’un lit le matériel e
 
 Les modules sont ouverts à tous, pour toutes les plateformes. [Écrivez le vôtre](../../sdk/PROTOCOL.md), ou [dites-nous ce qui manque à votre écran](https://github.com/connect-orrery/orrery/issues).
 
-### Grand ménage de votre Google TV avec Claude Code
+### Grand ménage de votre Google TV avec l’IA
 
-Beaucoup de télés sortent du carton pleines d’applications que vous n’avez jamais demandées : boutiques, démos, versions d’essai. Elles se lancent toutes seules et remplissent le peu de mémoire disponible. Connectez la télé, et dites à votre IA :
+Beaucoup de télés sortent du carton pleines d’applications que vous n’avez jamais demandées : boutiques, démos, versions d’essai. Elles se lancent toutes seules et remplissent le peu de mémoire disponible. Connectez la télé, et dites à l’agent IA de votre PC :
 
 > Aide-moi à nettoyer ma télé avec Orrery.
 

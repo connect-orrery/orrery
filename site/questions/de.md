@@ -57,15 +57,15 @@ Viele Fernseher haben wenig Arbeitsspeicher, und mitgelieferte Apps starten von 
 
 Orrery liest Arbeitsspeicher, Speicherplatz und Apps des Fernsehers aus, und deine KI erklärt, auf welche du verzichten kannst.
 
-### Wie räume ich einen Google TV mit Claude Code auf?
+### Wie räume ich einen Google TV mit KI auf?
 
 1. Schalte am Fernseher das USB-Debugging ein. Orrery zeigt, wo du es findest.
 2. Öffne den Fernseher in Orrery, wähle **Verbinden** und bestätige die Frage am Fernseher.
 3. Installiere das Add-on **Fernseher aufräumen** und wähle **Deiner KI übergeben**.
-4. Sag Claude Code, wofür du den Fernseher nutzt. Es erklärt jede andere App und bittet Orrery, die entbehrlichen abzuschalten.
+4. Sag deiner KI, wofür du den Fernseher nutzt. Sie erklärt jede andere App und bittet Orrery, die entbehrlichen abzuschalten.
 5. Genehmige die Anfrage in Orrery. Sie nennt die genauen Namen, höchstens 10 auf einmal.
 
-Nach jeder Runde prüft Claude Code, ob Startbildschirm und Tastatur noch funktionieren. Schalte das USB-Debugging wieder aus, wenn du fertig bist.
+Nach jeder Runde prüft deine KI, ob Startbildschirm und Tastatur noch funktionieren. Schalte das USB-Debugging wieder aus, wenn du fertig bist.
 
 ### Werde ich die Werbung auf dem Startbildschirm los?
 
@@ -79,7 +79,16 @@ Jeder Schritt lässt sich rückgängig machen. Apps werden abgeschaltet, nicht g
 
 ### Welche KI kann ich nutzen?
 
-Claude Code, Codex, Cursor oder jede andere KI, die das Model Context Protocol (MCP) unterstützt. Sie läuft auf deinem PC unter deinem eigenen Konto. Orrery selbst enthält keine KI und sendet auch nichts an eine.
+Jeden KI-Agenten, der auf deinem PC läuft und dort Befehle ausführen kann oder das Model Context Protocol (MCP) unterstützt. Zum Beispiel:
+
+- **Claude Code** von Anthropic.
+- **Codex** von OpenAI, dem Unternehmen hinter ChatGPT. Du kannst dich mit deinem ChatGPT-Konto anmelden.
+- **Cursor**, ein Code-Editor mit eingebautem KI-Agenten.
+- **DeepSeek** und andere Modelle, über einen Agenten, der mit ihnen arbeitet. Wie das in Claude Code geht, steht in der Dokumentation von DeepSeek.
+
+Ein Chat im Browser reicht nicht, denn er kommt nicht an die Programme auf deinem PC heran.
+
+Der Agent läuft unter deinem eigenen Konto. Orrery selbst enthält keine KI und sendet auch nichts an eine.
 
 ## Die Wahl
 

@@ -35,7 +35,7 @@ The Studio PC is the best computer in your house, running Windows. As for the sc
 | **Pack the light laptop** | The graphics card, the programs and the files stay home, ready when you are. The lighter the laptop, the better. |
 | **Share it with a friend** | They play from the TV at their place. Hand over a gamepad and nothing else, and on Sunday the access ends by itself. |
 | **Ask why the TV is slow** | Your AI goes through its memory, storage and apps, then tells you what's holding it back. |
-| **[Lighten the load on your Google TV](#spring-clean-your-google-tv-with-claude-code)** | The AI spots the preinstalled apps you never open. Say yes, and it turns them off and frees the memory they were using. |
+| **[Lighten the load on your Google TV](#spring-clean-your-google-tv-with-ai)** | The AI spots the preinstalled apps you never open. Say yes, and it turns them off and frees the memory they were using. |
 
 <img src="docs/images/home-light.webp" alt="Orrery's list of devices">
 
@@ -101,9 +101,9 @@ The first three are for Android TV and Google TV: one reads the hardware and the
 
 Add-ons are open to everyone, for any platform. [Write your own](sdk/PROTOCOL.md), or [tell us what your screen could use](https://github.com/connect-orrery/orrery/issues).
 
-### Spring-clean your Google TV with Claude Code
+### Spring-clean your Google TV with AI
 
-Many TVs come out of the box full of apps you never asked for: stores, demos, trials. They start on their own and fill what little memory there is. Connect the TV, and tell your AI:
+Many TVs come out of the box full of apps you never asked for: stores, demos, trials. They start on their own and fill what little memory there is. Connect the TV, and tell the AI agent on your PC:
 
 > Help me clean up my TV with Orrery.
 

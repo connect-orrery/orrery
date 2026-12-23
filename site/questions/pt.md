@@ -57,15 +57,15 @@ Muitas TVs têm pouca memória, e os apps de fábrica iniciam sozinhos e a enche
 
 O Orrery lê a memória, o armazenamento e os apps da TV, e sua IA explica quais você pode dispensar.
 
-### Como limpo uma Google TV com o Claude Code?
+### Como limpo uma Google TV com IA?
 
 1. Ative a depuração USB na TV. O Orrery mostra onde fica.
 2. Abra a TV no Orrery, escolha **Conectar** e aceite a pergunta na TV.
 3. Instale o complemento **Limpar uma TV** e escolha **Passar para sua IA**.
-4. Diga ao Claude Code para que você usa a TV. Ele explica cada um dos outros apps e pede ao Orrery para desativar os que você pode dispensar.
+4. Diga à sua IA para que você usa a TV. Ela explica cada um dos outros apps e pede ao Orrery para desativar os que você pode dispensar.
 5. Aprove o pedido no Orrery. Ele lista os nomes exatos, no máximo 10 por vez.
 
-Depois de cada rodada, o Claude Code confere se a tela inicial e o teclado ainda funcionam. Desative a depuração USB de novo quando terminar.
+Depois de cada rodada, a IA confere se a tela inicial e o teclado ainda funcionam. Desative a depuração USB de novo quando terminar.
 
 ### Dá para tirar os anúncios da tela inicial da TV?
 
@@ -79,7 +79,16 @@ Cada passo pode ser desfeito. Os apps são desativados, não apagados, e o Orrer
 
 ### Qual IA posso usar?
 
-O Claude Code, o Codex, o Cursor ou qualquer outra IA compatível com o Model Context Protocol (MCP). Ela roda no seu PC, com a sua própria conta. O Orrery em si não contém nenhuma IA e não envia nada a nenhuma.
+Qualquer agente de IA que rode no seu PC e possa executar comandos nele, ou que seja compatível com o Model Context Protocol (MCP). Por exemplo:
+
+- **Claude Code**, da Anthropic.
+- **Codex**, da OpenAI, a empresa do ChatGPT. Você pode entrar com a sua conta do ChatGPT.
+- **Cursor**, um editor de código com um agente de IA embutido.
+- **DeepSeek** e outros modelos, por meio de um agente que funcione com eles. A documentação do DeepSeek explica como usá-lo no Claude Code.
+
+Um chat no navegador não basta, porque ele não alcança os programas do seu PC.
+
+O agente roda com a sua própria conta. O Orrery em si não contém nenhuma IA e não envia nada a nenhuma.
 
 ## Como escolher
 

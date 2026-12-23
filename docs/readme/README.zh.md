@@ -35,7 +35,7 @@ Studio PC 指的就是你家最好的那台 Windows 电脑。至于屏幕，手�
 | **出门只带轻薄本** | 显卡、软件、文件都在家里待命，包里的电脑越轻越好。 |
 | **和朋友一起玩** | 朋友坐在自己家的电视前就能玩。只给手柄，不给键盘，到了周日自动收回。 |
 | **电视为什么卡，问 AI** | 内存、存储、应用，它一样样看过，再告诉你问题出在哪儿。 |
-| **[给 Google TV 减减负](#用-claude-code-给-google-tv-做一次大扫除)** | 哪些自带应用你从没打开过，AI 替你找出来。你同意了它才关，占着的内存也就空出来了。 |
+| **[给 Google TV 减减负](#用-ai-给-google-tv-做个大扫除)** | 哪些自带应用你从没打开过，AI 替你找出来。你同意了它才关，占着的内存也就空出来了。 |
 
 <img src="../../docs/images/home-light.zh.webp" alt="Orrery 的设备列表">
 
@@ -101,9 +101,9 @@ Claude Code、Codex、Cursor 都可以，其他支持 MCP（Model Context Protoc
 
 Add-on 欢迎所有人参与，什么平台都行。你可以[自己写一个](../../sdk/PROTOCOL.md)，也可以[告诉我们你的屏幕还缺什么](https://github.com/connect-orrery/orrery/issues)。
 
-### 用 Claude Code 给 Google TV 做一次大扫除
+### 用 AI 给 Google TV 做个大扫除
 
-很多电视一开箱，就塞满了你没要过的应用：商店、演示、试用版。它们自己启动，把本就不多的内存占满。连上电视，跟 AI 说一声：
+很多电视一开箱，就塞满了你没要过的应用：商店、演示、试用版。它们自己启动，把本就不多的内存占满。连上电视，跟电脑上的 AI agent 说一声：
 
 > 用 Orrery 帮我清理一下电视。
 

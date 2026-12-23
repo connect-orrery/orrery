@@ -57,15 +57,15 @@ Many TVs don't have much memory, and the preinstalled apps start on their own an
 
 Orrery reads the TV's memory, storage and apps, and your AI explains which of them you can do without.
 
-### How do I clean up a Google TV with Claude Code?
+### How do I clean up a Google TV with AI?
 
 1. Turn on USB debugging on the TV. Orrery shows where to find it.
 2. Open the TV in Orrery, choose **Connect**, then choose Allow on the TV.
 3. Install the add-on **Clear out a TV** and choose **Hand it to your AI**.
-4. Tell Claude Code what you use the TV for. It explains every other app and asks Orrery to turn off the ones you can do without.
+4. Tell your AI what you use the TV for. It explains every other app and asks Orrery to turn off the ones you can do without.
 5. Approve the request in Orrery. It lists the exact names, at most 10 at a time.
 
-After each round, Claude Code checks that the home screen and the keyboard still work. Turn USB debugging off again when you are done.
+After each round, your AI checks that the home screen and the keyboard still work. Turn USB debugging off again when you are done.
 
 ### Can I get rid of the ads on the TV's home screen?
 
@@ -79,7 +79,16 @@ Every step can be undone. Apps are turned off, not deleted, and Orrery can turn 
 
 ### Which AI can I use?
 
-Claude Code, Codex, Cursor, or any other AI that supports the Model Context Protocol (MCP). It runs on your PC under your own account. Orrery doesn't include an AI, and it doesn't send anything to one.
+Any AI agent that runs on your PC and can run commands there, or that supports the Model Context Protocol (MCP). For example:
+
+- **Claude Code** from Anthropic.
+- **Codex** from OpenAI, the company behind ChatGPT. You can sign in with your ChatGPT account.
+- **Cursor**, a code editor with an AI agent built in.
+- **DeepSeek** and other models, through an agent that works with them. DeepSeek's own documentation shows how to use it in Claude Code.
+
+A chat in the browser is not enough, because it can't reach the programs on your PC.
+
+The agent runs under your own account. Orrery doesn't include an AI, and it doesn't send anything to one.
 
 ## Choosing
 

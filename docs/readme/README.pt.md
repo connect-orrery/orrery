@@ -35,7 +35,7 @@ O Studio PC é o seu melhor computador com Windows. Como tela, serve quase tudo 
 | **Na viagem, só o notebook leve** | A placa de vídeo, os programas e os arquivos ficam em casa, à sua espera. Quanto mais leve o notebook, melhor. |
 | **Divida com um amigo** | Ele joga da TV da casa dele. Dê só o controle, e no domingo o acesso acaba sozinho. |
 | **Pergunte por que a TV está lenta** | Sua IA olha a memória, o armazenamento e os apps, e diz o que está atrapalhando. |
-| **[Alivie sua Google TV](#faxina-na-sua-google-tv-com-o-claude-code)** | A IA encontra os apps de fábrica que você nunca abre. Se você concordar, ela os desativa e libera a memória que ocupavam. |
+| **[Alivie sua Google TV](#faxina-na-sua-google-tv-com-ia)** | A IA encontra os apps de fábrica que você nunca abre. Se você concordar, ela os desativa e libera a memória que ocupavam. |
 
 <img src="../../docs/images/home-light.pt.webp" alt="A lista de dispositivos do Orrery">
 
@@ -101,9 +101,9 @@ Os três primeiros são para Android TV e Google TV: um lê o hardware e o siste
 
 Os complementos são abertos a todos, para qualquer plataforma. [Escreva o seu](../../sdk/PROTOCOL.md) ou [conte o que falta na sua tela](https://github.com/connect-orrery/orrery/issues).
 
-### Faxina na sua Google TV com o Claude Code
+### Faxina na sua Google TV com IA
 
-Muitas TVs saem da caixa cheias de apps que você nunca pediu: lojas, demonstrações, versões de teste. Eles abrem sozinhos e enchem a pouca memória que existe. Conecte a TV e diga à sua IA:
+Muitas TVs saem da caixa cheias de apps que você nunca pediu: lojas, demonstrações, versões de teste. Eles abrem sozinhos e enchem a pouca memória que existe. Conecte a TV e diga ao agente de IA do seu PC:
 
 > Me ajude a limpar minha TV com o Orrery.
 

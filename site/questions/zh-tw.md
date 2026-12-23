@@ -57,15 +57,15 @@ Android TV、Google TV 和 Apple TV，從應用程式商店安裝 Moonlight 就�
 
 Orrery 會讀取電視的記憶體、儲存空間和應用程式，由你的 AI 告訴你哪些可以不要。
 
-### 怎麼用 Claude Code 清理 Google TV？
+### 怎麼用 AI 清理 Google TV？
 
 1. 在電視上開啟 USB 偵錯，Orrery 會告訴你在哪裡找。
 2. 在 Orrery 裡開啟這台電視，點**連線**，再在電視上選允許。
 3. 安裝 Add-on **清理電視**，點**交給你的 AI**。
-4. 告訴 Claude Code 你平時用電視做什麼。它會解釋其他每個應用程式是什麼，並向 Orrery 申請關掉用不到的。
+4. 告訴 AI 你平時用電視做什麼。它會解釋其他每個應用程式是什麼，並向 Orrery 申請關掉用不到的。
 5. 在 Orrery 裡批准。申請裡會列出準確的名稱，一次最多 10 個。
 
-每一輪之後，Claude Code 都會檢查主畫面和鍵盤是否正常。全部做完後，請把 USB 偵錯關掉。
+每一輪之後，AI 都會檢查主畫面和鍵盤是否正常。全部做完後，請把 USB 偵錯關掉。
 
 ### 能去掉電視桌面上的廣告嗎？
 
@@ -79,7 +79,16 @@ Orrery 會讀取電視的記憶體、儲存空間和應用程式，由你的 AI 
 
 ### 可以用哪些 AI？
 
-Claude Code、Codex、Cursor，或其他任何支援 MCP（Model Context Protocol）的 AI。它在你的電腦上執行，用你自己的帳號。Orrery 本身不帶 AI，也不會向任何 AI 傳送資料。
+只要是在你電腦上執行的 AI agent，能執行指令，或者支援 MCP（Model Context Protocol），就可以用。例如：
+
+- **Claude Code**：Anthropic 推出的 AI agent。
+- **Codex**：由 ChatGPT 的公司 OpenAI 推出，用 ChatGPT 帳號就能登入。
+- **Cursor**：內建 AI agent 的程式碼編輯器。
+- **DeepSeek** 等其他模型：透過支援它們的 agent 來用。怎麼接進 Claude Code，DeepSeek 的官方文件裡有說明。
+
+只在瀏覽器裡跟 AI 聊天是不夠的，因為它碰不到你電腦上的程式。
+
+AI agent 用的是你自己的帳號。Orrery 本身不帶 AI，也不會向任何 AI 傳送資料。
 
 ## 怎麼選
 

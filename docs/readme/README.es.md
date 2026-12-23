@@ -35,7 +35,7 @@ El Studio PC es tu mejor ordenador con Windows. Como pantalla sirve casi cualqui
 | **De viaje, con el portátil ligero** | La tarjeta gráfica, los programas y los archivos te esperan en casa. Cuanto más ligero el portátil, mejor. |
 | **Compártelo con un amigo** | Que juegue desde la tele de su casa. Dale solo el mando, y el domingo el acceso se acaba solo. |
 | **Pregunta por qué la tele va lenta** | Tu IA revisa la memoria, el almacenamiento y las apps, y te dice qué la frena. |
-| **[Quítale peso a tu Google TV](#limpieza-a-fondo-de-tu-google-tv-con-claude-code)** | La IA encuentra las apps de fábrica que nunca abres. Si dices que sí, las desactiva y libera la memoria que ocupaban. |
+| **[Quítale peso a tu Google TV](#limpieza-a-fondo-de-tu-google-tv-con-ia)** | La IA encuentra las apps de fábrica que nunca abres. Si dices que sí, las desactiva y libera la memoria que ocupaban. |
 
 <img src="../../docs/images/home-light.es.webp" alt="La lista de dispositivos de Orrery">
 
@@ -101,9 +101,9 @@ Los tres primeros son para Android TV y Google TV: uno lee el hardware y el sist
 
 Los complementos están abiertos a todo el mundo y a cualquier plataforma. [Escribe el tuyo](../../sdk/PROTOCOL.md) o [cuéntanos qué le falta a tu pantalla](https://github.com/connect-orrery/orrery/issues).
 
-### Limpieza a fondo de tu Google TV con Claude Code
+### Limpieza a fondo de tu Google TV con IA
 
-Muchas teles salen de la caja llenas de apps que nunca pediste: tiendas, demos, versiones de prueba. Se abren solas y llenan la poca memoria que hay. Conecta la tele y dile a tu IA:
+Muchas teles salen de la caja llenas de apps que nunca pediste: tiendas, demos, versiones de prueba. Se abren solas y llenan la poca memoria que hay. Conecta la tele y dile al agente de IA de tu PC:
 
 > Ayúdame a limpiar mi tele con Orrery.
 

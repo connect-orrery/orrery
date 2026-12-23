@@ -57,15 +57,15 @@ Muchas TV tienen poca memoria, y las apps que traen de fábrica se inician solas
 
 Orrery lee la memoria, el almacenamiento y las apps de la TV, y tu IA te explica de cuáles puedes prescindir.
 
-### ¿Cómo limpio un Google TV con Claude Code?
+### ¿Cómo limpio un Google TV con IA?
 
 1. Activa la depuración USB en la TV. Orrery te muestra dónde está.
 2. Abre la TV en Orrery, elige **Conectar** y acepta la pregunta en la TV.
 3. Instala el complemento **Limpiar una tele** y elige **Dárselo a tu IA**.
-4. Dile a Claude Code para qué usas la TV. Te explica todas las demás apps y pide a Orrery que desactive las prescindibles.
+4. Dile a tu IA para qué usas la TV. Te explica todas las demás apps y pide a Orrery que desactive las prescindibles.
 5. Aprueba la petición en Orrery. Muestra los nombres exactos, como máximo 10 a la vez.
 
-Después de cada ronda, Claude Code comprueba que la pantalla de inicio y el teclado siguen funcionando. Cuando termines, vuelve a desactivar la depuración USB.
+Después de cada ronda, tu IA comprueba que la pantalla de inicio y el teclado siguen funcionando. Cuando termines, vuelve a desactivar la depuración USB.
 
 ### ¿Puedo quitar los anuncios de la pantalla de inicio de la TV?
 
@@ -79,7 +79,16 @@ Cada paso se puede deshacer. Las apps se desactivan, no se borran, y Orrery pued
 
 ### ¿Qué IA puedo usar?
 
-Claude Code, Codex, Cursor o cualquier otra IA compatible con el Model Context Protocol (MCP). Se ejecuta en tu PC con tu propia cuenta. Orrery no contiene ninguna IA ni envía nada a ninguna.
+Cualquier agente de IA que funcione en tu PC y pueda ejecutar comandos en él, o que sea compatible con el Model Context Protocol (MCP). Por ejemplo:
+
+- **Claude Code**, de Anthropic.
+- **Codex**, de OpenAI, la empresa de ChatGPT. Puedes iniciar sesión con tu cuenta de ChatGPT.
+- **Cursor**, un editor de código con un agente de IA integrado.
+- **DeepSeek** y otros modelos, a través de un agente que funcione con ellos. La documentación de DeepSeek explica cómo usarlo en Claude Code.
+
+Un chat en el navegador no basta, porque no llega a los programas de tu PC.
+
+El agente se ejecuta con tu propia cuenta. Orrery no contiene ninguna IA ni envía nada a ninguna.
 
 ## Cómo elegir
 

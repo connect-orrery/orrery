@@ -57,15 +57,15 @@ Beaucoup de télés ont peu de mémoire, et les applications préinstallées dé
 
 Orrery lit la mémoire, le stockage et les applications de la télé, et votre IA explique desquelles vous pouvez vous passer.
 
-### Comment nettoyer une Google TV avec Claude Code ?
+### Comment nettoyer une Google TV avec l’IA ?
 
 1. Activez le débogage USB sur la télé. Orrery montre où le trouver.
 2. Ouvrez la télé dans Orrery, choisissez **Connecter** et acceptez la question sur la télé.
 3. Installez le module **Faire le ménage sur une télé** et choisissez **Confier à votre IA**.
-4. Dites à Claude Code à quoi vous sert la télé. Il explique chacune des autres applications et demande à Orrery de désactiver celles dont vous pouvez vous passer.
+4. Dites à votre IA à quoi vous sert la télé. Elle explique chacune des autres applications et demande à Orrery de désactiver celles dont vous pouvez vous passer.
 5. Approuvez la demande dans Orrery. Elle donne les noms exacts, 10 au plus à la fois.
 
-Après chaque étape, Claude Code vérifie que l’écran d’accueil et le clavier fonctionnent encore. Désactivez de nouveau le débogage USB quand vous avez fini.
+Après chaque étape, votre IA vérifie que l’écran d’accueil et le clavier fonctionnent encore. Désactivez de nouveau le débogage USB quand vous avez fini.
 
 ### Puis-je me débarrasser des publicités sur l’écran d’accueil de la télé ?
 
@@ -79,7 +79,16 @@ Chaque étape peut être annulée. Les applications sont désactivées, pas supp
 
 ### Quelle IA puis-je utiliser ?
 
-Claude Code, Codex, Cursor, ou toute autre IA compatible avec le Model Context Protocol (MCP). Elle tourne sur votre PC avec votre propre compte. Orrery lui-même ne contient aucune IA et n’envoie rien à aucune.
+Tout agent IA qui tourne sur votre PC et peut y exécuter des commandes, ou qui est compatible avec le Model Context Protocol (MCP). Par exemple :
+
+- **Claude Code**, d’Anthropic.
+- **Codex**, d’OpenAI, l’entreprise de ChatGPT. Vous pouvez vous connecter avec votre compte ChatGPT.
+- **Cursor**, un éditeur de code avec un agent IA intégré.
+- **DeepSeek** et d’autres modèles, au moyen d’un agent qui sait s’en servir. La documentation de DeepSeek explique comment l’utiliser dans Claude Code.
+
+Un chat dans le navigateur ne suffit pas, car il n’a pas accès aux programmes de votre PC.
+
+L’agent tourne avec votre propre compte. Orrery lui-même ne contient aucune IA et n’envoie rien à aucune.
 
 ## Bien choisir
 

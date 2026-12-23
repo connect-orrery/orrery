@@ -57,15 +57,15 @@ Android TV、Google TV 和 Apple TV，从应用商店安装 Moonlight 就行。�
 
 Orrery 会读取电视的内存、存储和应用，由你的 AI 告诉你哪些可以不要。
 
-### 怎么用 Claude Code 清理 Google TV？
+### 怎么用 AI 清理 Google TV？
 
 1. 在电视上打开 USB 调试，Orrery 会告诉你在哪里找。
 2. 在 Orrery 里打开这台电视，点**连接**，再在电视上选允许。
 3. 安装 Add-on **清理电视**，点**交给你的 AI**。
-4. 告诉 Claude Code 你平时用电视做什么。它会解释其他每个应用是什么，并向 Orrery 申请关掉用不到的。
+4. 告诉 AI 你平时用电视做什么。它会解释其他每个应用是什么，并向 Orrery 申请关掉用不到的。
 5. 在 Orrery 里批准。申请里会列出准确的名称，一次最多 10 个。
 
-每一轮之后，Claude Code 都会检查主屏幕和键盘是否正常。全部做完后，请把 USB 调试关掉。
+每一轮之后，AI 都会检查主屏幕和键盘是否正常。全部做完后，请把 USB 调试关掉。
 
 ### 能去掉电视桌面上的广告吗？
 
@@ -79,7 +79,16 @@ Orrery 会读取电视的内存、存储和应用，由你的 AI 告诉你哪些
 
 ### 可以用哪些 AI？
 
-Claude Code、Codex、Cursor，或者其他任何支持 MCP（Model Context Protocol）的 AI。它运行在你的电脑上，用你自己的账号。Orrery 本身不带 AI，也不会向任何 AI 发送数据。
+只要是在你电脑上运行的 AI agent，能执行命令，或者支持 MCP（Model Context Protocol），就可以用。比如：
+
+- **Claude Code**：Anthropic 出的 AI agent。
+- **Codex**：OpenAI 出的，也就是做 ChatGPT 的那家公司，用 ChatGPT 账号就能登录。
+- **Cursor**：自带 AI agent 的代码编辑器。
+- **DeepSeek** 等其他模型：通过支持它们的 agent 来用。怎么接进 Claude Code，DeepSeek 的官方文档里有说明。
+
+只在浏览器里跟 AI 聊天是不够的，因为它碰不到你电脑上的程序。
+
+AI agent 用的是你自己的账号。Orrery 本身不带 AI，也不会向任何 AI 发送数据。
 
 ## 怎么选
 
