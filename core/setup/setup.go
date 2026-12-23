@@ -705,7 +705,7 @@ func UninstallPlan(h Host, r *Run) []Step {
 						continue
 					}
 					if limit := passing[i].Limit; limit != nil {
-						admin.SetLimit(ctx, c.UUID, limit.Kbps, 0)
+						admin.SetFit(ctx, c.UUID, limit.Fit, engine.Fit{})
 					}
 					if passing[i].Until != nil {
 						err = errors.Join(err, admin.SetEnabled(ctx, c.UUID, false))

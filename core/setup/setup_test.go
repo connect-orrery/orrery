@@ -346,7 +346,7 @@ func TestSetupAndUninstall(t *testing.T) {
 	m.autostart = true
 	h, _ = observe(ctx)
 	sunday := time.Now().Add(24 * time.Hour)
-	h.State.Devices = []state.Device{{ID: "tv", Name: "TV", Limit: &state.Limit{Kbps: 10000}}, {ID: "guest", Name: "Guest", Until: &sunday}, {ID: "removed", Name: "Removed", Until: &sunday}}
+	h.State.Devices = []state.Device{{ID: "tv", Name: "TV", Limit: &state.Limit{Fit: engine.Fit{Kbps: 10000}}}, {ID: "guest", Name: "Guest", Until: &sunday}, {ID: "removed", Name: "Removed", Until: &sunday}}
 	if err := state.Save(h.StatePath, h.State); err != nil {
 		t.Fatal(err)
 	}

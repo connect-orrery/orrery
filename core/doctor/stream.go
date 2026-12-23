@@ -19,8 +19,9 @@ type StreamInput struct {
 	Link string
 	// Route is set if the stream went over the tailnet.
 	Route *tailnet.Route
-	// Limit is the most kbit/s the device gets from its next connection on, or 0.
-	Limit int
+	// Limited means that Orrery has fitted the picture to the network since then,
+	// which counts from the device's next connection on.
+	Limited bool
 }
 
 // Diagnosis says which part of a stream is slow. Checks are the PC, the
@@ -114,7 +115,7 @@ func diagnoseNetwork(in StreamInput) Check {
 	perMinute := float64(repairs) / max((last.Time-first.Time)/60, 0.5)
 	advice := "Move the device closer to the router, use its 5 GHz Wi-Fi, or choose a lower bitrate in Moonlight's settings."
 	switch {
-	case in.Limit > 0 && in.Limit < in.Stream.Asked:
+	case in.Limited:
 		advice = "Connect the device again. Orrery has lowered the quality to what the network can carry."
 	case in.Route != nil && !in.Route.Near:
 		advice = "Choose a lower bitrate in Moonlight's settings, or try another network."

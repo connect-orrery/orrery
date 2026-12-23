@@ -44,6 +44,8 @@
   "Streaming now": "正在串流",
   "The network is slow, so the quality is lower": "网络较慢，画质已自动调低",
   "The picture had stopped moving. This device now gets at most {n} Mbit/s when it connects. The full quality comes back by itself later.": "之前画面停住了，所以这台设备现在连接时最多用 {n} Mbit/s。以后会自动恢复原画质。",
+  "The network loses data, so the quality is lower": "网络会丢数据，画质已自动调低",
+  "The picture had stuttered. This device now gets extra data for repairs when it connects. The full quality comes back by itself later.": "之前画面卡顿，所以这台设备现在连接时会多收一些修复数据。以后会自动恢复原画质。",
   "Full quality now": "现在就恢复",
   "Stop streaming": "停止串流",
   "Blocked": "已停用",

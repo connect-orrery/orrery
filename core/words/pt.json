@@ -44,6 +44,8 @@
   "Streaming now": "Transmitindo agora",
   "The network is slow, so the quality is lower": "A rede está lenta, então a qualidade está menor",
   "The picture had stopped moving. This device now gets at most {n} Mbit/s when it connects. The full quality comes back by itself later.": "A imagem tinha parado. Agora este dispositivo recebe no máximo {n} Mbit/s ao se conectar. A qualidade total volta sozinha mais tarde.",
+  "The network loses data, so the quality is lower": "A rede perde dados, então a qualidade está menor",
+  "The picture had stuttered. This device now gets extra data for repairs when it connects. The full quality comes back by itself later.": "A imagem estava travando. Agora este dispositivo recebe dados extras de reparo ao se conectar. A qualidade total volta sozinha mais tarde.",
   "Full quality now": "Qualidade total já",
   "Stop streaming": "Parar a transmissão",
   "Blocked": "Bloqueado",

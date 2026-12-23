@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/connect-orrery/orrery/core/engine"
+	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/tailnet"
 )
 
@@ -58,16 +59,27 @@ func TestLimit(t *testing.T) {
 		return *route, true
 	}
 	n := 0
+	// again looks at the stream that runs.
+	again := func() {
+		t.Helper()
+		admin, _ := s.Admin()
+		if err := s.followStreams(t.Context(), admin); err != nil {
+			t.Fatal(err)
+		}
+	}
 	// stream has the phone stream anew and looks at it once.
 	stream := func(asked, uptime, restarts int) {
 		t.Helper()
 		n++
 		s.Sessions.leave("u-phone", now.Add(-2*resumeTime))
+		s.editState(func(st *state.State) error {
+			if d := findDevice(st, "u-phone"); d.Limit != nil {
+				d.Limit.Until = d.Limit.Until.Add(-time.Minute) // the stream began after that
+			}
+			return nil
+		})
 		e.stream, e.load = "Phone", map[string]any{"uuid": fmt.Sprint(n), "requested_bitrate_kbps": asked, "uptime_seconds": uptime, "idr_requests": restarts, "actual_bitrate_kbps": asked}
-		admin, _ := s.Admin()
-		if err := s.followStreams(t.Context(), admin); err != nil {
-			t.Fatal(err)
-		}
+		again()
 	}
 	want := func(what string, kbps int) {
 		t.Helper()
@@ -125,6 +137,49 @@ func TestLimit(t *testing.T) {
 	if got := fmt.Sprint(e.clients[1]["config_overrides"]); got != "map[max_bitrate:15000]" || findDevice(new(s.state()), "u-phone").Limit != nil {
 		t.Errorf("the owner's limit became %s", got)
 	}
+
+	// A lossy network gets more repair data, and even more if that was not enough.
+	e.clients[1]["config_overrides"] = map[string]any{}
+	// lose has the stream go on for twice as long and lose parts of n pictures.
+	lose := func(n int) {
+		t.Helper()
+		repairs := n
+		if had, ok := e.load["samples"].([]engine.StreamSample); ok {
+			repairs += int(had[0].Repairs)
+		}
+		e.load["samples"] = []engine.StreamSample{{Repairs: int64(repairs)}}
+		e.load["uptime_seconds"] = max(2*e.load["uptime_seconds"].(int), 2*lookSeconds)
+		again()
+	}
+	fit := func(what, want string) {
+		t.Helper()
+		if got := fmt.Sprint(e.clients[1]["config_overrides"]); got != want {
+			t.Fatalf("%s: the engine has %s, want %s", what, got, want)
+		}
+	}
+	route = nil
+	stream(20000, 5, 2)
+	fit("a good network", "map[]")
+	lose(5)
+	fit("a packet now and then", "map[]")
+	lose(40)
+	fit("a lossy network", "map[fec_percentage:50]")
+	route = away // which shows only now
+	lose(40)
+	fit("still the same stream", "map[fec_percentage:50]")
+	stream(20000, 5, 2)
+	fit("the next one", "map[fec_percentage:50]")
+	lose(40)
+	fit("it still loses too much", "map[fec_percentage:100]")
+	stream(20000, 5, 9)
+	fit("it is too narrow as well", "map[fec_percentage:100 max_bitrate:10000]")
+	route = &tailnet.Route{Near: true}
+	stream(10000, 10, 2)
+	fit("back home", "map[]")
+	e.clients[1]["config_overrides"] = map[string]any{"fec_percentage": "30"}
+	stream(20000, 5, 2)
+	lose(40)
+	fit("the owner has chosen", "map[fec_percentage:30]")
 
 	// The engine may have none of its own settings for a device.
 	e.clients[1]["config_overrides"] = nil

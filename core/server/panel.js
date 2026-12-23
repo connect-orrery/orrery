@@ -620,9 +620,11 @@ function device() {
   ];
 }
 
-// limitCard says that a device gets less because its network was too slow.
-const limitCard = d => el("div", "card notice", row(t("The network is slow, so the quality is lower"),
-  fill("The picture had stopped moving. This device now gets at most {n} Mbit/s when it connects. The full quality comes back by itself later.", { n: (d.limit.kbps / 1000).toLocaleString(locale, { maximumFractionDigits: 1 }) }),
+// limitCard says that a device gets less because its network was too slow or
+// lost data.
+const limitCard = d => el("div", "card notice", row(t(d.limit.kbps ? "The network is slow, so the quality is lower" : "The network loses data, so the quality is lower"),
+  d.limit.kbps ? fill("The picture had stopped moving. This device now gets at most {n} Mbit/s when it connects. The full quality comes back by itself later.", { n: (d.limit.kbps / 1000).toLocaleString(locale, { maximumFractionDigits: 1 }) })
+    : t("The picture had stuttered. This device now gets extra data for repairs when it connects. The full quality comes back by itself later."),
   button("Full quality now", "quiet", "lift", () => change(d, "lift"))));
 
 // stopButton ends the stream of one device, which may connect again.

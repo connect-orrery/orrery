@@ -44,6 +44,8 @@
   "Streaming now": "ストリーミング中",
   "The network is slow, so the quality is lower": "ネットワークが遅いため、画質を下げています",
   "The picture had stopped moving. This device now gets at most {n} Mbit/s when it connects. The full quality comes back by itself later.": "映像が止まっていたため、このデバイスは接続時に最大 {n} Mbit/s で受信します。あとで自動的に元の画質に戻ります。",
+  "The network loses data, so the quality is lower": "ネットワークでデータが失われるため、画質を下げています",
+  "The picture had stuttered. This device now gets extra data for repairs when it connects. The full quality comes back by itself later.": "映像がカクついていたため、このデバイスは接続時に修復用のデータを多めに受信します。あとで自動的に元の画質に戻ります。",
   "Full quality now": "元の画質に戻す",
   "Stop streaming": "ストリーミングを停止",
   "Blocked": "ブロック中",

@@ -81,6 +81,9 @@ func (e *fakeEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		json.NewEncoder(w).Encode(map[string]any{"sessions": list})
 		return
+	case fmt.Sprint("/api/history/sessions/", e.load["uuid"]):
+		json.NewEncoder(w).Encode(e.load)
+		return
 	case "/api/clients/disconnect":
 		if ok && e.clients[i]["name"] == e.stream && !e.refuse {
 			e.stream = ""

@@ -44,6 +44,8 @@
   "Streaming now": "스트리밍 중",
   "The network is slow, so the quality is lower": "네트워크가 느려서 화질을 낮췄습니다",
   "The picture had stopped moving. This device now gets at most {n} Mbit/s when it connects. The full quality comes back by itself later.": "화면이 멈췄기 때문에 이 기기는 이제 연결할 때 최대 {n} Mbit/s로 받습니다. 나중에 원래 화질로 자동으로 돌아갑니다.",
+  "The network loses data, so the quality is lower": "네트워크에서 데이터가 손실되어 화질을 낮췄습니다",
+  "The picture had stuttered. This device now gets extra data for repairs when it connects. The full quality comes back by itself later.": "화면이 끊겼기 때문에 이 기기는 이제 연결할 때 복구용 데이터를 더 받습니다. 나중에 원래 화질로 자동으로 돌아갑니다.",
   "Full quality now": "지금 원래대로",
   "Stop streaming": "스트리밍 중지",
   "Blocked": "차단됨",
