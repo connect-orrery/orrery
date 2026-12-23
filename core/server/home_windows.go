@@ -15,7 +15,7 @@ func networks() []network {
 	for range 4 {
 		size := uint32(len(buf))
 		first := (*windows.IpAdapterAddresses)(unsafe.Pointer(&buf[0]))
-		err := windows.GetAdaptersAddresses(windows.AF_UNSPEC, flags, 0, first, &size)
+		err := windows.GetAdaptersAddresses(windows.AF_INET, flags, 0, first, &size)
 		if err == windows.ERROR_BUFFER_OVERFLOW {
 			buf = make([]byte, size+4<<10)
 			continue
@@ -28,25 +28,12 @@ func networks() []network {
 			if a.OperStatus != windows.IfOperStatusUp {
 				continue
 			}
-			router := false
-			for g := a.FirstGatewayAddress; g != nil; g = g.Next {
-				router = router || g.Address.IP().To4() != nil
-			}
-			var v6 netip.Addr
 			for u := a.FirstUnicastAddress; u != nil; u = u.Next {
-				ip, _ := netip.AddrFromSlice(u.Address.IP())
-				// Windows makes further addresses for browsing, each for a day.
-				if ip.Is6() && !ip.Is4In6() && ip.IsGlobalUnicast() && !ip.IsPrivate() && u.SuffixOrigin != windows.IpSuffixOriginRandom && u.DadState == windows.IpDadStatePreferred {
-					v6 = ip
-				}
-			}
-			for u := a.FirstUnicastAddress; u != nil; u = u.Next {
-				if ip, ok := netip.AddrFromSlice(u.Address.IP()); ok && ip.Unmap().Is4() {
+				if ip, ok := netip.AddrFromSlice(u.Address.IP()); ok {
 					out = append(out, network{
 						Address: ip.Unmap(),
-						V6:      v6,
 						Tunnel:  a.IfType != windows.IF_TYPE_ETHERNET_CSMACD && a.IfType != windows.IF_TYPE_IEEE80211,
-						Router:  router,
+						Router:  a.FirstGatewayAddress != nil,
 						Metric:  a.Ipv4Metric,
 					})
 				}

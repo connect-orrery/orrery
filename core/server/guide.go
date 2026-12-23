@@ -18,33 +18,20 @@ import (
 var Links = map[string]string{
 	"moonlight": "https://moonlight-stream.org",
 	"tailscale": tailnet.DownloadURL,
-	// The apps' own pages in the stores of phones.
-	"moonlight-android": "https://play.google.com/store/apps/details?id=com.limelight",
-	"moonlight-iphone":  "https://apps.apple.com/app/id1000551566",
-	"tailscale-android": "https://play.google.com/store/apps/details?id=com.tailscale.ipn",
-	"tailscale-iphone":  "https://apps.apple.com/app/id1470499037",
 	// The makers' newest files for Android devices without Google Play.
-	"moonlight-apk": "https://github.com/moonlight-stream/moonlight-android/releases/latest/download/app-nonRoot-release.apk",
-	// The same Moonlight from F-Droid, for mainland China, where GitHub does not
-	// always answer. A workflow checks every week that it is still the right file.
-	"moonlight-mirror": "https://mirror.nju.edu.cn/fdroid/repo/com.limelight_315.apk",
-	"tailscale-apk":    "https://pkgs.tailscale.com/stable/tailscale-android-universal-latest.apk",
-	"amneziawg":        "https://apps.apple.com/app/id6478942365",
-	"apple-account":    "https://support.apple.com/108647",
-	"tailscale-dns":    tailnet.DNSSettingsURL,
-	"tailscale-share":  tailnet.MachinesURL,
-	"releases":         "https://github.com/connect-orrery/orrery/releases/latest",
-	"issues":           "https://github.com/connect-orrery/orrery/issues",
-	"report":           "https://github.com/connect-orrery/orrery/issues/new?template=bug.yml",
-	"repository":       "https://github.com/connect-orrery/orrery",
+	"moonlight-apk":   "https://github.com/moonlight-stream/moonlight-android/releases/latest/download/app-nonRoot-release.apk",
+	"tailscale-apk":   "https://pkgs.tailscale.com/stable/tailscale-android-universal-latest.apk",
+	"tailscale-dns":   tailnet.DNSSettingsURL,
+	"tailscale-share": tailnet.MachinesURL,
+	"releases":        "https://github.com/connect-orrery/orrery/releases/latest",
+	"issues":          "https://github.com/connect-orrery/orrery/issues",
+	"report":          "https://github.com/connect-orrery/orrery/issues/new?template=bug.yml",
+	"repository":      "https://github.com/connect-orrery/orrery",
 }
 
 // network is one that this PC is on.
 type network struct {
 	Address netip.Addr
-	// V6 is the address there that the whole internet knows and that lasts, if
-	// there is one.
-	V6 netip.Addr
 	// Tunnel means that it is neither a cable nor Wi-Fi, such as a VPN.
 	Tunnel bool
 	// Router means that it leads to other networks. Those between this PC and
@@ -79,18 +66,6 @@ func homeAddress(nets []network) string {
 	return ""
 }
 
-// homeAddresses are those that others can reach this PC at, without a VPN. The
-// first is missing if it is not connected.
-func homeAddresses(nets []network) (v4, v6 netip.Addr) {
-	home := network{Metric: math.MaxUint32}
-	for _, n := range nets {
-		if !n.Tunnel && n.Router && n.Metric < home.Metric {
-			home = n
-		}
-	}
-	return home.Address, home.V6
-}
-
 // phoneAddress is what a phone away from home enters in Moonlight, or empty if
 // the engine does not listen on IPv6. Mobile networks that only have IPv6 make
 // Moonlight on an iPhone send its stream to the wrong place when it is given an
@@ -120,8 +95,7 @@ func (s *Server) getGuide(*http.Request) (any, error) {
 		links["address"] = url + "/#address"
 	}
 	codes := map[string][]string{}
-	for _, k := range []string{"tailscale", "moonlight-android", "moonlight-iphone", "moonlight-apk", "moonlight-mirror",
-		"tailscale-android", "tailscale-iphone", "tailscale-apk", "amneziawg", "panel", "address"} {
+	for _, k := range []string{"moonlight", "tailscale", "moonlight-apk", "tailscale-apk", "panel", "address"} {
 		if code, err := qr.Encode(links[k]); err == nil && links[k] != "" {
 			codes[k] = code.Rows()
 		}

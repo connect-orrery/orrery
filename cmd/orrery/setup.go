@@ -30,10 +30,6 @@ func runTailscale(ctx context.Context, fs *flag.FlagSet, args []string, out outp
 	return runPlan(ctx, fs, args, out, setup.TailscalePlan, "Setup", nil)
 }
 
-func runLine(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	return runPlan(ctx, fs, args, out, setup.LinePlan, "Setup", nil)
-}
-
 // runSelfUpdate needs administrator rights. Orrery's settings ask for
 // them and run it.
 func runSelfUpdate(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {

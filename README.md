@@ -137,7 +137,7 @@ Orrery is all you open. It installs the rest, tells you when there's an update, 
 
 Requirements: Windows 10 or 11 on a 64-bit Intel or AMD processor, and a graphics card with a hardware video encoder. Only Windows is supported for now, and other systems may follow.
 
-1. Download `OrrerySetup.exe` from the [latest release](https://github.com/connect-orrery/orrery/releases/latest) and run it. If SmartScreen appears, choose **More info**, then **Run anyway**.
+1. Download `OrrerySetup.exe` (6 MB) from the [latest release](https://github.com/connect-orrery/orrery/releases/latest) and run it. If SmartScreen appears, choose **More info**, then **Run anyway**.
 2. Follow the setup. It installs the streaming engine, and Tailscale if you want remote access.
 3. Choose **Add a device** and follow the steps for your device.
 

@@ -5,7 +5,7 @@
   "Paste this into Claude Code, Codex, Cursor or any other AI that can run commands on your PC.": "Claude Code、Codex、Cursor など、あなたの PC でコマンドを実行できる AI に貼り付けてください。",
   "Help me install Orrery on this Windows PC. Read this guide first and follow it step by step. Tell me what each step does before you run it.": "この Windows PC に Orrery をインストールするのを手伝ってください。まず下のガイドを読み、順番どおりに進めてください。実行する前に、その手順で何をするのかを教えてください。",
   "The AI follows [this guide], and Windows asks you before anything is installed.": "AI は[このガイド]に沿って進めます。インストールの前には、Windows があなたに確認します。",
-  "Windows 10 or 11 · Free and open source": "Windows 10 / 11 · 無料のオープンソース",
+  "Windows 10 or 11 · 6 MB installer · Free and open source": "Windows 10 / 11 · インストーラー 6 MB · 無料のオープンソース",
   "Orrery's list of devices, with a TV that is streaming": "Orrery のデバイス一覧。テレビがストリーミング中",
   "Display mode": "表示モード",
   "Everything opens here, and the PC's own screens go dark.": "すべてこの画面で開き、PC 側の画面は消えます。",

@@ -27,9 +27,6 @@ export CGO_ENABLED=0 GOOS=windows GOARCH=amd64
 mkdir -p dist/bin
 go build -trimpath -ldflags "-s -w -X main.version=$version" -o dist/bin/orrery.exe ./cmd/orrery
 go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/bin/orrery-desktop.exe ./cmd/orrery-desktop
-# The way in for phones without Tailscale. Orrery only runs it for a phone that
-# has a key.
-go -C direct build -trimpath -ldflags "-s -w" -o ../dist/bin/orrery-direct.exe .
 
 # Tailscale for PCs that have none, from its source code. It is one program, the
 # service and the command, without what Orrery does not need. Above all it does
@@ -61,23 +58,14 @@ fetch https://www.wintun.net/builds/wintun-0.14.1.zip \
 "$SYSTEMROOT/System32/tar.exe" -xf $driver/wintun.zip -C $driver
 cp $driver/wintun/bin/amd64/wintun.dll dist/tailscale/
 
-# licenses prints those of a program's parts, which whoever passes it on has to
-# pass on, too.
-licenses() {
-  go -C "$1" list -deps -tags "$tags" -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}|{{.Dir}}{{end}}{{end}}' "$2" |
+# Whoever passes a program on has to pass on the licenses of its parts.
+{
+  echo "Tailscale ${tailscale#v}, built from https://github.com/tailscale/tailscale, with these parts:"
+  go -C installer/tailscale list -deps -tags "$tags" -f '{{with .Module}}{{.Path}} {{.Version}}|{{.Dir}}{{end}}' $program |
     sort -u | while IFS='|' read -r name dir; do
-      [[ -n $name ]] || continue
       printf '\n==== %s\n\n' "$name"
       find "$(cygpath "$dir")" -maxdepth 1 -type f \( -iname 'licen[sc]e*' -o -iname 'copying*' -o -iname 'notice*' \) -exec cat {} +
     done
-}
-{
-  echo "orrery-direct is part of Orrery and has these parts:"
-  licenses direct .
-} > dist/bin/orrery-direct.txt
-{
-  echo "Tailscale ${tailscale#v}, built from https://github.com/tailscale/tailscale, with these parts:"
-  licenses installer/tailscale $program
   printf '\n==== Wintun\n\n'
   cat $driver/wintun/LICENSE.txt
 } > dist/tailscale/LICENSES.txt

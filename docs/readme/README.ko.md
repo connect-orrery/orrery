@@ -137,7 +137,7 @@ Orrery만 열면 됩니다. 나머지는 알아서 설치하고, 업데이트가
 
 요구 사항: 64비트 Intel 또는 AMD 프로세서의 Windows 10 또는 11, 하드웨어 동영상 인코더가 있는 그래픽 카드. 지금은 Windows만 지원하며, 앞으로 다른 운영 체제가 추가될 수 있습니다.
 
-1. [최신 릴리스](https://github.com/connect-orrery/orrery/releases/latest)에서 `OrrerySetup.exe`를 내려받아 실행합니다. SmartScreen이 나타나면 **추가 정보**, **실행** 순서로 선택합니다.
+1. [최신 릴리스](https://github.com/connect-orrery/orrery/releases/latest)에서 `OrrerySetup.exe` (6 MB)를 내려받아 실행합니다. SmartScreen이 나타나면 **추가 정보**, **실행** 순서로 선택합니다.
 2. 안내에 따라 설정합니다. 스트리밍 엔진이 설치되고, 원격 연결을 원하면 Tailscale도 설치됩니다.
 3. **기기 추가** 버튼을 누르고 기기에 맞는 단계를 따릅니다.
 

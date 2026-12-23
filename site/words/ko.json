@@ -5,7 +5,7 @@
   "Paste this into Claude Code, Codex, Cursor or any other AI that can run commands on your PC.": "Claude Code, Codex, Cursor처럼 내 PC에서 명령을 실행할 수 있는 AI에 붙여넣으세요.",
   "Help me install Orrery on this Windows PC. Read this guide first and follow it step by step. Tell me what each step does before you run it.": "이 Windows PC에 Orrery를 설치하는 걸 도와줘. 먼저 아래 안내서를 읽고 차례대로 진행해 줘. 각 단계를 실행하기 전에 무엇을 하는지 알려 줘.",
   "The AI follows [this guide], and Windows asks you before anything is installed.": "AI는 [이 안내서]대로 진행하며, 설치하기 전에 Windows가 먼저 동의를 구합니다.",
-  "Windows 10 or 11 · Free and open source": "Windows 10 또는 11 · 무료 오픈 소스",
+  "Windows 10 or 11 · 6 MB installer · Free and open source": "Windows 10 또는 11 · 설치 파일 6 MB · 무료 오픈 소스",
   "Orrery's list of devices, with a TV that is streaming": "Orrery의 기기 목록, TV가 스트리밍 중",
   "Display mode": "표시 방식",
   "Everything opens here, and the PC's own screens go dark.": "모든 창이 여기에서 열리고, PC의 화면은 꺼집니다.",

@@ -5,7 +5,7 @@
   "Paste this into Claude Code, Codex, Cursor or any other AI that can run commands on your PC.": "把這段文字貼給 Claude Code、Codex、Cursor，或其他能在你電腦上執行指令的 AI。",
   "Help me install Orrery on this Windows PC. Read this guide first and follow it step by step. Tell me what each step does before you run it.": "幫我在這台 Windows 電腦上安裝 Orrery。先讀完下面這份指南，再一步步照著做。每一步動手之前，先告訴我它會做什麼。",
   "The AI follows [this guide], and Windows asks you before anything is installed.": "AI 會照著[這份指南]來做。真正安裝之前，Windows 會先徵求你的同意。",
-  "Windows 10 or 11 · Free and open source": "Windows 10 或 11 · 免費開源",
+  "Windows 10 or 11 · 6 MB installer · Free and open source": "Windows 10 或 11 · 安裝檔 6 MB · 免費開源",
   "Orrery's list of devices, with a TV that is streaming": "Orrery 的裝置清單，其中一台電視正在串流",
   "Display mode": "顯示方式",
   "Everything opens here, and the PC's own screens go dark.": "視窗都在這裡開啟，電腦自己的螢幕會熄滅。",

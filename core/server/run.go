@@ -3,14 +3,11 @@ package server
 import (
 	"context"
 	"log"
-	"net/netip"
 	"os"
 	"path/filepath"
 
 	"github.com/connect-orrery/orrery/core/addonhost"
 	"github.com/connect-orrery/orrery/core/doctor"
-	"github.com/connect-orrery/orrery/core/engine"
-	"github.com/connect-orrery/orrery/core/line"
 	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/tailnet"
 	"github.com/connect-orrery/orrery/core/update"
@@ -62,13 +59,6 @@ func RunHost(ctx context.Context, logger *log.Logger, version string, autostart 
 		Autostart:     autostart,
 		Version:       version,
 	}
-	if program, err := os.Executable(); err == nil {
-		program = filepath.Join(filepath.Dir(program), line.Program)
-		if _, err := os.Stat(program); err == nil {
-			remote.srv.Line = &Line{Runner: &line.Runner{Path: program}, Home: func() (v4, v6 netip.Addr) { return homeAddresses(networks()) },
-				EnginePort: func() int { c, _ := engine.FindConfig(); return c.Port() }}
-		}
-	}
 	if source, ok := update.Official(); ok {
 		remote.srv.Updates = &Updates{Source: source, Dir: filepath.Join(dataDir, "update"), Install: update.Install,
 			Phone: &PhoneUpdates{Allowed: update.UnattendedAllowed, Allow: update.AllowUnattended,
@@ -83,7 +73,6 @@ func RunHost(ctx context.Context, logger *log.Logger, version string, autostart 
 		defer close(stopped)
 		remote.run(ctx)
 	}()
-	go remote.srv.watchLine(ctx, logger)
 	go remote.srv.watchPaused(ctx, logger)
 	go remote.srv.watchGuests(ctx, logger)
 	go remote.srv.keepAwake(ctx)

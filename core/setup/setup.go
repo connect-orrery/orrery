@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"github.com/connect-orrery/orrery/core/engine"
-	"github.com/connect-orrery/orrery/core/line"
 	"github.com/connect-orrery/orrery/core/secret"
 	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/tailnet"
@@ -60,10 +59,6 @@ const (
 	internetIPv6 = "2000::/3"
 )
 
-// lineRule lets the program for phones without Tailscale take packets from
-// outside. Nothing else is let in by it.
-const lineRule = "Orrery: phones with a key, without Tailscale"
-
 // AdminUser is the engine admin account setup creates for Orrery.
 const AdminUser = "orrery"
 
@@ -99,8 +94,6 @@ type Host struct {
 	EngineLinkHidden bool
 	// FirewallRule reports whether firewallRule exists.
 	FirewallRule bool
-	// LineRule does the same for lineRule.
-	LineRule bool
 	// Unattended reports whether the owner's phone may start jobs that need
 	// administrator rights, and UnattendedComplete whether each has its task.
 	Unattended, UnattendedComplete bool
@@ -128,7 +121,7 @@ func Observe(ctx context.Context, sys System) (Host, error) {
 	if link := engineLink(); fileExists(link) {
 		h.EngineLink, h.EngineLinkHidden = link, isHidden(link)
 	}
-	h.FirewallRule, h.LineRule = hasRule(ctx, sys, firewallRule), hasRule(ctx, sys, lineRule)
+	h.FirewallRule = sys.Exec(ctx, "netsh", "advfirewall", "firewall", "show", "rule", "name="+firewallRule) == nil
 	h.Unattended = update.UnattendedAllowed()
 	h.UnattendedComplete = h.Unattended && update.UnattendedComplete()
 	if h.Exe, err = os.Executable(); err != nil {
@@ -606,33 +599,6 @@ func TailscalePlan(h Host, r *Run) []Step {
 	return tailscaleSteps(h, r)[:1]
 }
 
-// LinePlan lists only the step that lets phones without Tailscale through
-// Windows' firewall. It leaves Orrery's own state alone, like MobileDataPlan.
-func LinePlan(h Host, r *Run) []Step {
-	return []Step{{
-		ID: "line.firewall", Title: "Let phones with a key through Windows' firewall",
-		Done: h.LineRule, elevated: true,
-		apply: func(ctx context.Context) error {
-			// The rule is for this program, and only as long as it listens.
-			return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "add", "rule", "name="+lineRule,
-				"dir=in", "action=allow", "protocol=UDP", "program="+filepath.Join(filepath.Dir(h.Exe), line.Program))
-		},
-	}}
-}
-
-// AllowLine carries out LinePlan with administrator rights, unless that was done
-// before. Windows asks the owner for permission first.
-func AllowLine(ctx context.Context) error {
-	if hasRule(ctx, OS{}, lineRule) {
-		return nil
-	}
-	return runAsAdmin(ctx, "line --yes", errLine)
-}
-
-func hasRule(ctx context.Context, sys System, name string) bool {
-	return sys.Exec(ctx, "netsh", "advfirewall", "firewall", "show", "rule", "name="+name) == nil
-}
-
 // InstallTailscale carries out TailscalePlan with administrator rights. Windows
 // asks the owner for permission first.
 func InstallTailscale(ctx context.Context) error {
@@ -642,7 +608,6 @@ func InstallTailscale(ctx context.Context) error {
 var (
 	errTailscale  = errors.New("Tailscale could not be installed. Download it from tailscale.com instead")
 	errMobileData = errors.New("the streaming engine could not be changed. Restart this PC, then try again")
-	errLine       = errors.New("Windows' firewall could not be changed. Restart this PC, then try again")
 	errRepair     = errors.New("the repair did not work. Run OrrerySetup again")
 )
 
@@ -775,13 +740,6 @@ func UninstallPlan(h Host, r *Run) []Step {
 		Done: !h.FirewallRule, elevated: true,
 		apply: func(ctx context.Context) error {
 			return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+firewallRule)
-		},
-	})
-	steps = append(steps, Step{
-		ID: "line.firewall", Title: "Take back the firewall's permission for phones without Tailscale",
-		Done: !h.LineRule, elevated: true,
-		apply: func(ctx context.Context) error {
-			return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+lineRule)
 		},
 	})
 	steps = append(steps, Step{

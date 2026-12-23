@@ -114,7 +114,6 @@ const shapes = {
   tv: ["M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M8 21h8"],
   phone: ["M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M11 18h2"],
   house: ["M4 11l8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z", "M10 20v-6h4v6"],
-  pin: ["M12 21c4-4.5 6.5-7.7 6.5-11a6.5 6.5 0 1 0-13 0c0 3.3 2.5 6.5 6.5 11z", "M12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4z"],
   globe: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M3 12h18", "M12 3c5 5 5 13 0 18c-5-5-5-13 0-18z"],
   pc: ["M7 5h10a2 2 0 0 1 2 2v8H5V7a2 2 0 0 1 2-2z", "M3 19h18"],
 };
@@ -157,15 +156,11 @@ function link(key) {
 function qrCode(key) {
   const rows = codes[key];
   if (!rows || (!onHost && matchMedia("(max-width: 640px)").matches)) return null;
-  return drawCode(rows, "qr", t("QR code: ") + links[key]);
-}
-
-function drawCode(rows, cls, label) {
   let d = "";
   rows.forEach((row, y) => [...row].forEach((m, x) => { if (m === "1") d += "M" + (x + 4) + " " + (y + 4) + "h1v1h-1z"; }));
-  const s = drawing(rows.length + 8, cls, [d], { fill: "#000000" });
+  const s = drawing(rows.length + 8, "qr", [d], { fill: "#000000" });
   s.setAttribute("role", "img");
-  s.setAttribute("aria-label", label);
+  s.setAttribute("aria-label", t("QR code: ") + links[key]);
   s.setAttribute("shape-rendering", "crispEdges");
   return s;
 }
@@ -262,7 +257,7 @@ function drawSheet() {
   keepFocus(() => body.replaceChildren(...sheet.build().filter(Boolean)));
 }
 
-document.getElementById("sheet").addEventListener("close", () => { sheet = null; line = {}; });
+document.getElementById("sheet").addEventListener("close", () => { sheet = null; });
 document.getElementById("sheet").addEventListener("click", ev => { if (ev.target.id === "sheet") closeSheet(); });
 document.getElementById("sheet-close").textContent = t("Close");
 document.getElementById("sheet-close").addEventListener("click", closeSheet);
@@ -361,23 +356,22 @@ addEventListener("popstate", ev => { place = ev.state || { page: "home" }; arriv
 
 // arrive draws the page the owner went to. If what they pressed is gone, its
 // heading gets the focus, so that a screen reader says where they are.
-function arrive(within = "#main") {
+function arrive() {
   settingsError = "";
   draw();
-  const heading = document.querySelector(within + " h1");
+  const heading = document.querySelector("#main h1");
   if (!heading || document.activeElement !== document.body) return;
   heading.tabIndex = -1;
   heading.focus();
 }
 
 // keepFocus draws a part of the page again and leaves the owner where they were:
-// what they had opened or closed stays so, and what had the focus gets it back.
+// what they had opened stays open, and what had the focus gets it back.
 function keepFocus(change) {
   const id = document.activeElement.dataset.id;
-  const name = s => s.dataset.id || s.textContent;
-  const open = new Map([...document.querySelectorAll("summary")].map(s => [name(s), s.parentElement.open]));
+  const opened = new Set([...document.querySelectorAll("details[open] > summary")].map(s => s.textContent));
   change();
-  for (const s of document.querySelectorAll("summary")) if (open.has(name(s))) s.parentElement.open = open.get(name(s));
+  for (const s of document.querySelectorAll("summary")) if (opened.has(s.textContent)) s.parentElement.open = true;
   if (!id || document.activeElement !== document.body) return;
   const again = [...document.querySelectorAll("[data-id]")].find(e => e.dataset.id === id);
   if (again) again.focus();
@@ -444,8 +438,6 @@ function home() {
   }
   if (status.update && status.update.version) out.push(el("div", "card notice", updateRow()));
   if (status.paused) out.push(pausedCard(status.paused));
-  out.push(...(devices || []).filter(d => d.line && d.line.changed).map(d => el("div", "card notice", row(fill("{name} needs a new code", { name: d.name }),
-    t("Your home has a new internet address. AmneziaWG on the phone still looks for the old one."), awayButton("", d.type, d)))));
   out.push(controlRow());
   out.push(...(addons.waiting || []).map(approvalCard));
   // A stopped engine is explained above.
@@ -603,9 +595,8 @@ function device() {
     el("h2", "", t("Where it works")),
     el("div", "card",
       row(t("At home"), t("On the same network as this PC. Nothing to set up.")),
-      row(t("Away from home"), t(d.line ? leaveHome : d.type === "tv" ? say("Only needed when the TV is in another home than this PC.")
-        : say("Set it up once, before you leave home.")), awayButton("quiet", d.type, d)),
-      lineRow(d)),
+      row(t("Away from home"), t(d.type === "tv" ? say("Only needed when the TV is in another home than this PC.")
+        : say("Needs Tailscale on this device and one address in Moonlight. Set it up once, before you leave home.")), awayButton("quiet", d.type))),
     ...addonSection(d),
     el("h2", "", t("More")),
     el("div", "card",
@@ -789,18 +780,16 @@ let adding = { type: "tv", role: "monitor", away: false };
 
 function startAdding() {
   adding = { type: "tv", role: "monitor", away: false };
-  phone = appStore = "";
-  foreign = false;
   // This PC may have another address since the page was opened.
   hostAddress = "";
   load();
   go({ page: "add", step: 1 });
 }
 
-function wizard(step, title, lead, body, foot, all = 5) {
-  const progress = el("div", "progress", ...Array.from({ length: all }, (_, i) => el("i", i < step ? "on" : "")));
+function wizard(step, title, lead, body, foot) {
+  const progress = el("div", "progress", ...[1, 2, 3, 4, 5].map(n => el("i", n <= step ? "on" : "")));
   progress.setAttribute("role", "img");
-  progress.setAttribute("aria-label", fill("Step {n} of {all}", { n: step, all }));
+  progress.setAttribute("aria-label", fill("Step {n} of 5", { n: step }));
   return [el("div", "wizard", progress, el("h1", "", title), lead ? el("p", "lead", lead) : null, ...body, foot ? el("div", "foot", ...foot) : null)];
 }
 
@@ -808,8 +797,8 @@ function add() {
   const step = place.step, to = n => () => go({ page: "add", step: n });
   if (step === 2) return placeStep(to);
   if (!status) return [hero(t("Connecting…"), "")];
-  if (step === 3) return installStep();
-  if (step === pinPage) return pinStep(() => go({ page: "add", step: 3, part: installPages().at(-1) }));
+  if (step === 3) return adding.away ? awayInstallStep(to) : installStep(to);
+  if (step === pinPage) return pinStep(to(3));
   if (step === 5) {
     return wizard(5, t("Connected"), t("Go back to Moonlight and choose Desktop. You will see this PC."),
       [displayNote(), el("div", "card", row(t("How to leave the stream"), t(leaving[adding.type])), adding.type === "phone" ? touchHelp(false) : null),
@@ -821,163 +810,47 @@ function add() {
     [button("Cancel", "quiet", "wizard back", () => go({ page: "home" }))]);
 }
 
-const bigChoice = (id, act, shape, name, text) => pictured("choice place", id, act, shape, t(name), [t(text)]);
-
 // placeStep asks for the network of the device, which decides how it finds
 // this PC.
 function placeStep(to) {
-  const choice = (away, ...shown) => bigChoice("place " + away, () => { adding.away = away; go({ page: "add", step: 3, part: installPages()[0] }); }, ...shown);
+  const choice = (away, shape, name, text) => pictured("choice place", "place " + away, () => { adding.away = away; go({ page: "add", step: 3 }); }, shape, t(name), [t(text)]);
   return wizard(2, t("Is it on the same Wi-Fi as this PC?"), t("This decides how the two find each other."), [el("div", "stack",
     choice(false, "house", say("Yes, the same Wi-Fi"), say("The easiest way. This PC may also use a cable, as long as both are on the same router. The guest Wi-Fi does not count.")),
-    choice(true, "globe", say("No, it is somewhere else"), say("For example a TV in another home, or a phone while you are out.")))],
+    choice(true, "globe", say("No, it is somewhere else"), say("For example a TV in another home, or a phone while you are out. The two connect through Tailscale, a free app.")))],
     [button("Back", "quiet", "wizard back", to(1))]);
 }
 
-// installPages are the pages of the step that brings the apps to a new device.
-function installPages() {
-  const { type, away } = adding;
-  if (type === "tv") return [...herePage(type, place.part), away ? "both" : "moonlight"];
-  const ask = type === "phone" ? questions(away) : [];
-  if (away && type === "phone" && lineFits()) return [...ask, "wifi"];
-  return [...ask, ...(away ? herePage(type, place.part) : []), "moonlight", ...(away ? ["tailscale"] : [])];
+const installFoot = to => [button("Back", "quiet", "wizard back", to(2)), button("It's installed", "", "wizard next", to(pinPage))];
+
+function installStep(to) {
+  if (adding.type === "tv") {
+    return wizard(3, t("Install Moonlight on the TV"), t("On the TV, open Google Play, search for Moonlight and install Moonlight Game Streaming. On Apple TV, use the App Store. It turns the TV into a screen for this PC."), [noStore("tv", "moonlight")], installFoot(to));
+  }
+  const phone = adding.type === "phone";
+  return wizard(3, t("Install Moonlight"), t(phone ? "Scan this with the phone’s camera, or search for Moonlight in its app store. It turns the phone into a screen for this PC."
+    : "On the other computer, open this address and install Moonlight. It turns that computer into a screen for this one."),
+    [scan("moonlight", adding.type), noStore(adding.type, "moonlight")], installFoot(to));
 }
 
-function installStep() {
-  const { type } = adding, now = installPages(), at = now.includes(place.part) ? place.part : now[0];
-  const move = by => {
-    const names = installPages(), n = names.indexOf(at) + by;
-    if (at === "wifi" && by > 0) {
-      adding.away = false;
-      return go({ page: "add", step: 3, part: "moonlight" });
-    }
-    go(n < 0 ? { page: "add", step: 2 } : n < names.length ? { page: "add", step: 3, part: names[n] } : { page: "add", step: pinPage });
-  };
-  const useTailscale = () => { foreign = true; go({ page: "add", step: 3, part: firstOpen(installPages()) }); };
-  const [title, lead, body, next, ready = true] = guide[at](type, null, () => move(1), useTailscale);
-  return wizard(3, title, lead, [el("div", "stack gap", ...body, ...(at === "tailscale" || at === "both" ? elsewhereNotes() : []))],
-    [button("Back", "quiet", "wizard back", () => move(-1)), next ? unless(!ready, button(next, "", "wizard next", () => move(1))) : null]);
-}
-
-/* Bringing the apps to a device, one page for each thing */
-
-// There is no Google Play in mainland China, and its App Store lacks Tailscale.
-// The clock only tells what to show first.
-const inMainlandChina = ["Asia/Shanghai", "Asia/Urumqi"].includes(Intl.DateTimeFormat().resolvedOptions().timeZone);
-
-// phone is the kind of phone, and appStore the region of an iPhone's App Store,
-// once the owner said it.
-let phone = "", appStore = "";
-
-// googlePlay says that an Android phone gets the apps there.
-let googlePlay = !inMainlandChina;
-// mirror says that it gets Moonlight from F-Droid's mirror in mainland China.
-let mirror = false;
-
-// foreign says that an iPhone from mainland China gets Tailscale with an Apple
-// account from another region.
-let foreign = false;
-
-// questions are the pages that ask what to show after them. The App Store only
-// matters away from home.
-const questions = away => away && phone === "iphone" ? ["kind", "region"] : ["kind"];
-
-// firstOpen is the first page that the owner did not answer yet.
-const firstOpen = pages => pages.find(p => p === "kind" ? !phone : p === "region" ? !appStore : true);
-
-// lineFits is whether a phone does without Tailscale.
-const lineFits = () => status.line && phone === "iphone" && appStore === "mainland" && !foreign;
-
-// herePage is there if this PC needs something first. It stays while it is shown.
-const herePage = (type, shown) => shown === "here" || !tailnetAddress() || mobileDataStep(type).length ? ["here"] : [];
-
-// guide has the pages. Each returns its title, a line about it, the rest and what
-// the button that goes on says, unless a choice does that, and whether it may.
-const guide = {
-  kind(type, d, next) {
-    const choice = (kind, ...shown) => bigChoice("kind " + kind, () => { phone = kind; next(); }, "phone", ...shown);
-    return [t("Which phone is it?"), "", [el("div", "stack",
-      choice("android", say("Android"), say("The apps come from Google Play or straight from their makers.")),
-      choice("iphone", say("iPhone or iPad"), say("The apps come from the App Store.")))]];
-  },
-  region(type, d, next) {
-    const choice = (region, ...shown) => bigChoice("region " + region, () => { appStore = region; foreign = false; next(); }, ...shown);
-    const choices = [
-      choice("elsewhere", "globe", say("Outside mainland China"), say("It has Tailscale, a free app.")),
-      choice("mainland", "pin", say("Mainland China"), say("It has AmneziaWG instead of Tailscale. It is free, too."))];
-    return [t("Which region is the iPhone’s App Store from?"), "", [el("div", "stack", ...inMainlandChina ? choices.reverse() : choices)]];
-  },
-  wifi: (type, d, next, useTailscale) => [t("Connect the iPhone to this Wi-Fi first"),
-    t("Add it here once. Orrery then sets it up for away from home with AmneziaWG, a free app from the App Store in mainland China."),
-    [otherAccount(useTailscale)], say("Continue")],
-  moonlight: type => type === "tv"
-    ? [t("Install Moonlight on the TV"), t("On the TV, open Google Play, search for Moonlight and install Moonlight Game Streaming. On Apple TV, use the App Store. It turns the TV into a screen for this PC."),
-      [noStore("moonlight")], say("It's installed")]
-    : [t("Install Moonlight"), type === "phone" && phone === "android" && !googlePlay ? "" : t(type === "phone" ? "Scan this with the phone’s camera, or search for Moonlight in its app store. It turns the phone into a screen for this PC."
-      : "On the other computer, open this address and install Moonlight. It turns that computer into a screen for this one."), getApp(type, "moonlight"), say("It's installed")],
-  here: type => [t("Get this PC ready"), t("Tailscale is a free app that joins your own devices into one private network. You set it up once for each device."),
-    [steps([tailscaleStep(), ...mobileDataStep(type)])], say("Continue"), !!tailnetAddress()],
-  tailscale: type => [t("Install Tailscale"), signInDevice(), [...getApp(type, "tailscale"), onlineNow()], say("It's installed")],
-  both: () => [t("Install two free apps on it"), t("Moonlight shows this PC. Tailscale joins the two over the internet, encrypted, and only for your own devices."), [steps([
-    [t("On the TV, search its app store for Moonlight Game Streaming and for Tailscale, and install both."), [noStore("moonlight", "tailscale")]],
-    [signIn(say("Open Tailscale on the TV and sign in with the same account: {owner}. Allow the VPN when it asks.")), [onlineNow()]],
-  ])], say("It's installed")],
-  address: type => [t("Add this PC in Moonlight"), "", [steps(addressSteps(type))], say("Continue")],
-  done: type => [t("That’s it"), t("From then on there is nothing to switch. Away from home, Tailscale has to be on."), [
-    sleepNote(),
-    restartNote(),
-    phone === "iphone" && type === "phone" ? el("p", "sub", t("On an iPhone, turn on VPN On Demand in the Tailscale app's settings so it connects by itself.")) : null,
-    type === "phone" ? el("p", "sub", t(streamFails)) : null,
-  ], say("Done")],
-  amneziawg: (type, d, next, useTailscale) => [t("Install AmneziaWG"), t("It connects the phone straight to this PC, encrypted. It is free."),
-    [store("amneziawg", "App Store"), otherAccount(useTailscale)], say("It's installed")],
-  code: codePage,
-  enter: () => [t("Add this PC in Moonlight"), t("Open Moonlight on the device, choose + (Add PC) and enter this address:"),
-    [el("p", "exact big", forMoonlight((line.code || {}).address) || "")], say("Continue")],
-  attempt: (type, d, next, useTailscale) => d.line && d.line.seen
-    ? [t("That’s it"), t("The phone got through. It now works away from home, too."), [el("p", "", t(leaveHome)), lineLimits()], say("Done")]
-    : [t("Try it now"), t("Turn off Wi-Fi on the phone and turn on AmneziaWG. A tick appears here once the phone gets through."),
-      [lineLimits(), el("p", "sub", t("No tick after a minute? Then it does not work with your internet connection.")), button("Use Tailscale instead", "quiet", "use tailscale", useTailscale)], say("Done")],
-};
-
-const otherAccount = act => button("I have an Apple account from another region", "quiet", "foreign", act);
-
-// store leads to an app's own page in the app store of that name.
-const store = (key, name) => el("div", "scan", qrCode(key), outside(key, name));
-
-// getApp shows how a device gets an app.
-function getApp(type, app) {
-  if (type !== "phone") return [scan(app, type)];
-  if (phone === "iphone") return appStore === "mainland" && app === "tailscale" ? otherAppStore() : [store(app + "-iphone", "App Store")];
-  const other = button(googlePlay ? "Not in the phone’s app store?" : "Use Google Play instead", "quiet", "google play", () => { googlePlay = !googlePlay; draw(); });
-  if (googlePlay) return [store(app + "-android", "Google Play"), other];
-  if (app !== "moonlight" || !inMainlandChina) return [...androidFile(app), other];
-  return [...androidFile(app, mirror),
-    el("div", "actions", button(mirror ? "Use the makers’ own file" : "Download not starting?", "quiet", "mirror", () => { mirror = !mirror; draw(); }), other)];
-}
-
-const download = (app, from = "apk") => outside(app + "-" + from, app === "moonlight" ? say("Download Moonlight") : say("Download Tailscale"));
-
-const androidFile = (app, mirror) => [
-  el("p", "sub", mirror ? t("This is the same Moonlight, built from its public source code by F-Droid, the open app store. It comes from a server of Nanjing University. Open the file on the phone and allow the installation if Android asks.")
-    : fill("This is {app} for Android, straight from its makers. Open the file on the phone and allow the installation if Android asks.", { app: cap(app) })),
-  el("div", "scan", qrCode(app + (mirror ? "-mirror" : "-apk")), download(app, mirror ? "mirror" : "apk"))];
-
-const otherAppStore = () => [
-  el("p", "sub", t("The App Store in mainland China does not have Tailscale. An iPhone gets it with an Apple account from another region, which it needs only for the App Store. iCloud stays as it is.")),
-  steps([
-    [t("In the iPhone’s Settings, tap your name, then Media & Purchases, and sign out there."), []],
-    [t("Open the App Store, sign in with the account from the other region and install Tailscale."), [store("tailscale-iphone", "App Store"), outside("apple-account", say("Create an Apple account"))]],
-    [t("Then go back to your own account in the App Store. Tailscale stays, and only its updates need the other account again."), []],
-  ])];
-
-// noStore helps with a TV whose app store does not have the apps.
-function noStore(...apps) {
-  const help = el("details", "", el("summary", "", t("Not in the TV’s app store?")), el("div", "stack",
-    el("p", "sub", t("An Android TV without Google Play takes the app from a USB stick: download it here from its makers, copy it to the stick and open it on the TV. The TV may ask you to allow apps from unknown sources.")),
-    el("div", "scan", ...apps.map(app => download(app))),
-    apps.includes("moonlight") ? el("p", "sub", t("Samsung and LG TVs do not have Moonlight. Connect a player with Google TV or Apple TV to the TV, and install it on that.")) : null));
-  help.open = inMainlandChina;
-  return help;
+// noStore helps with devices whose app store does not have the apps. Android
+// also installs the files that the makers offer.
+function noStore(type, ...apps) {
+  if (type === "pc") return null;
+  const tv = type === "tv", has = app => apps.includes(app);
+  const name = { moonlight: "Moonlight", tailscale: "Tailscale" };
+  const texts = { moonlight: say("Download Moonlight"), tailscale: say("Download Tailscale") };
+  const download = app => outside(app + "-apk", texts[app]);
+  return el("details", "", el("summary", "", t(tv ? "Not in the TV’s app store?" : "Not in the phone’s app store?")), el("div", "stack",
+    ...(tv ? [
+      el("p", "sub", t("An Android TV without Google Play takes the app from a USB stick: download it here from its makers, copy it to the stick and open it on the TV. The TV may ask you to allow apps from unknown sources.")),
+      el("div", "scan", ...apps.map(download)),
+      has("moonlight") ? el("p", "sub", t("Samsung and LG TVs do not have Moonlight. Connect a player with Google TV or Apple TV to the TV, and install it on that.")) : null,
+    ] : [
+      ...apps.flatMap(app => [
+        el("p", "sub", fill("This is {app} for Android, straight from its makers. Open the file on the phone and allow the installation if Android asks.", { app: name[app] })),
+        el("div", "scan", qrCode(app + "-apk"), download(app))]),
+      has("tailscale") ? el("p", "sub", t("An iPhone gets apps only from the App Store. In mainland China the App Store does not have Tailscale, so the iPhone needs an Apple account from another region.")) : null,
+    ])));
 }
 
 const signIn = text => fill(text, { owner: (status.tailnet || {}).ownerLogin || t("the one on this PC") });
@@ -988,20 +861,33 @@ function onlineNow() {
   return names ? el("p", "sub", fill("Connected now: {names}", { names })) : null;
 }
 
-// elsewhereNotes come before the digits of a device on another network.
-const elsewhereNotes = () => [
-  el("details", "", el("summary", "", t("Does it belong to someone else?")), el("div", "stack", el("p", "sub", t("They use a Tailscale account of their own. Never sign in to yours on their device.")),
+function awayInstallStep(to) {
+  const tv = adding.type === "tv";
+  const foot = installFoot(to);
+  // The next step shows the address, which is missing until then.
+  foot[1].disabled = !tailnetAddress();
+  return wizard(3, t("Install two free apps on it"), t("Moonlight shows this PC. Tailscale joins the two over the internet, encrypted, and only for your own devices."), [
     steps([
-      [t("Open your list of machines in Tailscale. Find this PC, open its ⋯ menu and choose Share."), [outside("tailscale-share", "Open Tailscale")]],
-      [t("Send them the link. They open it, accept, and sign in to Tailscale on their device."), []],
-      [t("Then go on here. They tell you the 4 digits."), []],
+      tailscaleStep(),
+      tv ? [t("On the TV, search its app store for Moonlight Game Streaming and for Tailscale, and install both."), [noStore("tv", "moonlight", "tailscale")]]
+        : [t("Install Moonlight on the device."), [scan("moonlight", adding.type), noStore(adding.type, "moonlight")]],
+      tv ? [signIn(say("Open Tailscale on the TV and sign in with the same account: {owner}. Allow the VPN when it asks.")), [onlineNow()]]
+        : [signInDevice(), [scan("tailscale", adding.type), noStore(adding.type, "tailscale"), onlineNow()]],
+      ...mobileDataStep(adding.type),
     ]),
-    el("p", "sub", t("They only reach this PC, not your other devices. Set a time for them at the end, if you like.")))),
-  // The digits show up on the device, which may be far from this PC.
-  onHost ? el("div", "card notice", row(t("Will you be next to the device, not this PC?"),
-    t("The next step shows digits on the device and asks for them here. Open this page on your phone and continue there."),
-    button("Show me how", "quiet", "page steps", showPageSteps))) : null,
-];
+    el("details", "", el("summary", "", t("Does it belong to someone else?")), el("div", "stack", el("p", "sub", t("They use a Tailscale account of their own. Never sign in to yours on their device.")),
+      steps([
+        [t("Open your list of machines in Tailscale. Find this PC, open its ⋯ menu and choose Share."), [outside("tailscale-share", "Open Tailscale")]],
+        [t("Send them the link. They open it, accept, and sign in to Tailscale on their device."), []],
+        [t("Then go on here. They tell you the 4 digits."), []],
+      ]),
+      el("p", "sub", t("They only reach this PC, not your other devices. Set a time for them at the end, if you like.")))),
+    // The digits show up on the device, which may be far from this PC.
+    onHost ? el("div", "card notice", row(t("Will you be next to the device, not this PC?"),
+      t("The next step shows digits on the device and asks for them here. Open this page on your phone and continue there."),
+      button("Show me how", "quiet", "page steps", showPageSteps))) : null,
+  ], foot);
+}
 
 // guestCard offers to limit the time of a device that was just added. A TV is
 // hardly ever a guest's.
@@ -1013,13 +899,12 @@ function guestCard() {
 }
 
 function doneCard() {
-  const d = (devices || []).find(x => x.name === adding.name);
   if (adding.away) return el("div", "card", row(t("Keep Tailscale on"), t("The device reaches this PC through it. If it ever joins the same Wi-Fi as this PC, it also works without Tailscale.")),
     adding.type === "phone" ? el("p", "sub", t(streamFails)) : null);
   // A TV usually stays where it is. Its own page offers the rest.
   if (adding.type === "tv") return null;
   return el("div", "card", row(t("Also use it away from home?"),
-    t("It works at home now. Orrery can also set it up for when you are out. Do this once, before you leave home."), awayButton("quiet", adding.type, d)),
+    t("It works at home now. To use it when you are out, install Tailscale on it and add one address in Moonlight. Do this once, before you leave home."), awayButton("quiet", adding.type)),
     el("p", "sub", t("You can also do this later from the device’s own page.")));
 }
 
@@ -1865,104 +1750,7 @@ function tailnetAddress() {
 // forMoonlight adds the engine's port to an address if it is not the usual one.
 const forMoonlight = address => address && status.port ? address + ":" + status.port : address;
 
-const leaveHome = say("Turn AmneziaWG on when you leave home.");
-
-// awayPages are the pages that make a device able to stream from other networks.
-// d is the device if it was added before, which is when it can get a key. One that
-// had a key does not have to answer again.
-function awayPages(type, d, had) {
-  const ask = type === "phone" && !had ? questions(true) : [];
-  if (d && !foreign && (had || type === "phone" && lineFits())) return [...ask, "amneziawg", "code", "enter", "attempt"];
-  return [...ask, ...herePage(type, awayAt), "tailscale", "address", "done"];
-}
-
-// awayAt is the page that the dialog shows.
-let awayAt = "";
-
-const awayButton = (cls, type, d) => button("Show me how", cls, "away steps", () => {
-  const had = !!(d && d.line), now = () => d && (devices || []).find(x => x.id === d.id), pages = () => awayPages(type, now(), had);
-  // Whoever was just adding the phone has answered already. Only an iPhone from
-  // mainland China has a key.
-  if (place.page !== "add") phone = appStore = "";
-  if (had) [phone, appStore] = ["iphone", "mainland"];
-  foreign = false;
-  awayAt = "";
-  awayAt = had ? "code" : firstOpen(pages());
-  const move = by => {
-    const names = pages(), n = names.indexOf(awayAt) + by;
-    if (n >= names.length) return closeSheet();
-    awayAt = names[n];
-    turn();
-  };
-  const turn = () => {
-    arrive("#sheet");
-    document.getElementById("sheet-body").scrollTop = 0;
-  };
-  // The phone's key is of no use then, and nobody should get in with it.
-  const useTailscale = async () => {
-    const key = (now() || {}).line;
-    foreign = true;
-    awayAt = firstOpen(pages());
-    turn();
-    if (key) await change(d, "line/remove");
-  };
-  openSheet(t("Use it away from home"), () => {
-    const names = pages();
-    if (!names.includes(awayAt)) awayAt = names[0]; // the device was removed meanwhile
-    const at = names.indexOf(awayAt), [title, lead, body, next, ready = true] = guide[awayAt](type, now(), () => move(1), useTailscale);
-    return wizard(at + 1, title, lead, [el("div", "stack gap", ...body)], [at > 0 ? button("Back", "quiet", "guide back", () => move(-1)) : el("span"),
-      next ? unless(!ready, button(next, "", "guide next", () => move(1))) : null], names.length);
-  });
-});
-
-// line is what this page is doing about a phone's code: whether it is being made,
-// what went wrong, or the code itself.
-let line = {};
-
-// makeCode gives a phone a new key, which this page shows until it is closed.
-async function makeCode(d) {
-  const mine = line = { doing: true };
-  draw();
-  try {
-    await post("/v1/line/allow");
-    do {
-      await pause(700);
-      await load();
-    } while (status.line.working && !offline);
-    if (status.line.error) throw new Error(status.line.error);
-    mine.code = await post("/v1/devices/" + encodeURIComponent(d.id) + "/line");
-  } catch (e) {
-    mine.error = e.message;
-  }
-  mine.doing = false;
-  await load();
-  draw();
-}
-
-// codePage gives a phone its key.
-function codePage(type, d, next, useTailscale) {
-  const { doing, error, code } = line, seen = d.line && d.line.seen && !doing;
-  const title = t("Make a code for this phone");
-  if (!onHost) return [title, t("Open Orrery on the PC and choose this device there."), [], say("Continue"), false];
-  const make = el("div", "", unless(doing, button(d.line || code ? "Make a new code" : "Make a code", code ? "quiet" : "", "make code", () => makeCode(d))));
-  // The code has done its work once the phone got through, and nobody else needs
-  // to see it.
-  if (code && seen) return [title, t("The phone got through. It now works away from home, too."), [], say("Continue")];
-  if (code) return [title, t("In AmneziaWG, choose +, then “Create from QR code”, and scan this. Give it any name and allow the VPN."), [
-    drawCode(code.qr, "qr big", t("QR code: ") + "AmneziaWG"),
-    el("p", "sub", t("Whoever has this code gets in like this phone, so do not photograph or send it. It is shown only once.")), make], say("Continue")];
-  return [title, d.line && !doing && !error ? t("This phone already has a key. A new code replaces it.") : "", [make,
-    doing ? el("p", "sub", t("This can take half a minute. If Windows asks for permission, choose Yes."))
-      : error ? el("div", "stack", el("p", "fail", sentence(error)), button("Use Tailscale instead", "quiet", "use tailscale", useTailscale)) : null], say("Continue"), false];
-}
-
-const lineLimits = () => el("p", "sub", t("It works while somebody is signed in to Windows on this PC. If your home gets a new internet address, the phone needs a new code, and Orrery tells you."));
-
-// lineRow takes a phone's key back.
-const lineRow = d => !d.line ? null : row("AmneziaWG" + (d.line.seen ? " · " + fill("last connected {time}", { time: when(d.line.seen) }) : ""),
-  t("This phone has a key of its own."),
-  button("Take the key back", "danger", "line remove", () => ask(t("Take the key back?"), t("This phone then no longer gets in from outside. At home it still works."), say("Take the key back"),
-    () => change(d, "line/remove"))));
+const awayButton = (cls, type) => button("Show me how", cls, "away steps", () => openSheet(t("Use it away from home"), () => awaySteps(type)));
 
 const streamFails = say("If Moonlight says “RTSP handshake failed”, delete this PC in Moonlight and add it again with the address Orrery gives the phone.");
 
@@ -2154,6 +1942,24 @@ const addressPage = () => [
   el("p", "", t("If Moonlight then shows 4 digits, enter them in Orrery where you are adding the phone.")),
   el("p", "sub", t(streamFails)),
 ];
+
+// awaySteps makes one device able to stream from other networks.
+function awaySteps(type) {
+  return [
+    el("p", "sub", t("Tailscale is a free app that joins your own devices into one private network. You set it up once for each device.")),
+    steps([
+      tailscaleStep(),
+      [signInDevice(), [scan("tailscale", type), noStore(type, "tailscale"), onlineNow()]],
+      ...mobileDataStep(type),
+      ...addressSteps(type),
+    ]),
+    el("p", "", t("From then on there is nothing to switch. Away from home, Tailscale has to be on.")),
+    sleepNote(),
+    restartNote(),
+    type === "phone" ? el("p", "sub", t(streamFails)) : null,
+    type !== "phone" ? null : el("p", "sub", t("On an iPhone, turn on VPN On Demand in the Tailscale app's settings so it connects by itself.")),
+  ];
+}
 
 // allowPhones lets the owner's other devices open this page, or stops that. It
 // returns what went wrong.

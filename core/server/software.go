@@ -66,8 +66,6 @@ type Software struct {
 	AllowMobileData func(context.Context) error
 	// Repair sets the engine up again.
 	Repair func(context.Context) error
-	// AllowLine lets phones without Tailscale through Windows' firewall.
-	AllowLine func(context.Context) error
 
 	mu   sync.Mutex
 	jobs map[string]SoftwareStatus // only Working, Restart and Error
@@ -89,7 +87,6 @@ func NewSoftware() *Software {
 		StayConnected:    tailnet.SetUnattended,
 		AllowMobileData:  setup.AllowMobileData,
 		Repair:           setup.Repair,
-		AllowLine:        setup.AllowLine,
 	}
 	if source, ok := setup.OfficialEngines(); ok {
 		s.Engines = &source

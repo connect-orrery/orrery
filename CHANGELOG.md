@@ -4,11 +4,9 @@ The newest version comes first. Its part becomes the text of the release.
 
 ## Next version
 
-- An iPhone whose App Store has no Tailscale, as in mainland China, can now also connect from outside with AmneziaWG. Open the phone's page in Orrery and scan a code, and Orrery tells you at once whether it works with your internet connection. Your router has to keep one port open for this, so it is off until you turn it on, and Tailscale stays the better choice where you can get it. [How this is protected](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#phones-without-tailscale).
-- Adding a phone now shows one thing at a time. Orrery asks whether it is an Android phone or an iPhone and then only shows what that one needs: Google Play or the apps' own files, or the App Store. The codes open the app's own page there, no longer a website. For use away from home it also asks which region an iPhone's App Store is from, because the one in mainland China has no Tailscale. Setting up a device for use away from home works the same way.
 - Tailscale, which connects your devices away from home, now comes with Orrery. The PC needs no second program for it, and nothing appears beside the clock: turn it on in Orrery and sign in once. If you already have Tailscale on the PC, Orrery goes on using that.
 - OrrerySetup brings the streaming engine along. Setting up a new PC for your home network works without an internet connection, and no longer fails where GitHub is slow or blocked.
-- No Google Play on your phone or TV? When you add a device, Orrery now gives you the Android files of Moonlight and Tailscale, straight from their makers. A TV takes them from a USB stick. In mainland China, where GitHub does not always answer, a phone can also get Moonlight from F-Droid's copy at Nanjing University.
+- No Google Play on your phone or TV? When you add a device, Orrery now gives you the Android files of Moonlight and Tailscale, straight from their makers. A TV takes them from a USB stick.
 - A guest's access still ends on time after the streaming engine took more than a minute to start. Until now Orrery could take your devices for gone meanwhile, and forget that end and which add-ons your TV has.
 - On the PC you only see Orrery now, no longer Vibepollo, the streaming engine that it installs: neither beside the clock nor in the Start menu. Both led to a page that you could not sign in to.
 - When you uninstall Orrery, it asks whether the streaming engine goes too. If you keep it, its icon and its entry in the Start menu come back.
