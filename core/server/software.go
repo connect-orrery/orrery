@@ -77,7 +77,7 @@ type Software struct {
 func NewSoftware() *Software {
 	s := &Software{
 		Update: map[string]func(context.Context, setup.Release) error{
-			softwareEngine: setup.UpdateEngine,
+			softwareEngine: func(ctx context.Context, _ setup.Release) error { return update.UpdateEngineJob.StartHere(ctx) },
 			softwareTailscale: func(ctx context.Context, _ setup.Release) error {
 				return update.RunElevated(ctx, tailnet.Program(), "update --yes")
 			},

@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -89,6 +90,12 @@ func (c Config) WebUIOrigin() string {
 
 // IPv6 reports whether the engine also listens on IPv6.
 func (c Config) IPv6() bool { return c.Values["address_family"] == "both" }
+
+// TrayIcon reports whether the engine shows an icon of its own beside the clock.
+func (c Config) TrayIcon() bool {
+	v := strings.ToLower(c.Values["system_tray"])
+	return v == "" || slices.Contains([]string{"true", "yes", "enable", "enabled", "on"}, v) || strings.Contains(v, "1")
+}
 
 // Port returns the GameStream HTTP port.
 func (c Config) Port() int {

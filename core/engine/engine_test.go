@@ -67,6 +67,14 @@ func TestConfigDefaults(t *testing.T) {
 	}
 }
 
+func TestTrayIcon(t *testing.T) {
+	for value, want := range map[string]bool{"": true, "Enabled": true, "1": true, "disabled": false, "off": false} {
+		if got := (Config{Values: map[string]string{"system_tray": value}}).TrayIcon(); got != want {
+			t.Errorf("system_tray = %s: %t", value, got)
+		}
+	}
+}
+
 // TestFindConfigAfterUninstall passes over the settings of an engine that is gone.
 func TestFindConfigAfterUninstall(t *testing.T) {
 	dir := t.TempDir()

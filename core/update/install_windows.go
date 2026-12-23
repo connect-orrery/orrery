@@ -40,17 +40,6 @@ func Install(path string, r Release) error {
 // was checked is also what the installer reads.
 var running *os.File
 
-// RunChecked runs the installer at path with administrator rights, out of
-// sight, if it has the given hash, and waits for it.
-func RunChecked(ctx context.Context, path, sha256, args string) error {
-	f, err := Hold(path, sha256)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	return RunElevated(ctx, path, args)
-}
-
 // RunElevated runs a program with administrator rights, out of sight, and waits
 // for it. Only an administrator must be able to change the program.
 func RunElevated(ctx context.Context, path, args string) error {

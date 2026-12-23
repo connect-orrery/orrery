@@ -88,6 +88,10 @@ type Host struct {
 	Autostart  bool
 	// StartMenuLink is where the Start menu shortcut to the desktop app goes.
 	StartMenuLink string
+	// EngineLink is the engine's own Start menu shortcut, or empty when it has
+	// none, and EngineLinkHidden whether the Start menu leaves it out.
+	EngineLink       string
+	EngineLinkHidden bool
 	// FirewallRule reports whether firewallRule exists.
 	FirewallRule bool
 	// Unattended reports whether the owner's phone may start jobs that need
@@ -114,6 +118,9 @@ func Observe(ctx context.Context, sys System) (Host, error) {
 	}
 	h.AdminPort = h.Config.Port() + 1
 	h.Service = engineService(ctx, sys)
+	if link := engineLink(); fileExists(link) {
+		h.EngineLink, h.EngineLinkHidden = link, isHidden(link)
+	}
 	h.FirewallRule = sys.Exec(ctx, "netsh", "advfirewall", "firewall", "show", "rule", "name="+firewallRule) == nil
 	h.Unattended = update.UnattendedAllowed()
 	h.UnattendedComplete = h.Unattended && update.UnattendedComplete()
@@ -190,7 +197,10 @@ type Run struct {
 	windowsRestart bool
 	// guestsBlocked means uninstall has blocked the guests.
 	guestsBlocked bool
-	observe       func(context.Context) (Host, error)
+	// EngineGoes means the engine is uninstalled right after this. It is not
+	// restarted, or its icon would come back for that moment.
+	EngineGoes bool
+	observe    func(context.Context) (Host, error)
 }
 
 // Options controls Execute.
@@ -209,7 +219,8 @@ type Options struct {
 // steps are left for the user and returned.
 func Execute(ctx context.Context, r *Run, observe func(context.Context) (Host, error), plan Planner, opts Options) ([]Step, error) {
 	r.observe = observe
-	for range 16 {
+	// Each step takes one round, and some need a second one.
+	for range 30 {
 		h, err := observe(ctx)
 		if err != nil {
 			return nil, err
@@ -405,6 +416,26 @@ func SetupPlan(h Host, r *Run) []Step {
 			}
 			return r.writeConfig(h, confSet(h.Config.Text, "origin_web_ui_allowed", "pc"))
 		},
+	}, Step{
+		ID: "engine.tray", Title: "Hide the engine's own icon beside the clock",
+		Done:     !h.Config.TrayIcon(),
+		Detail:   "Its menu and messages open the engine's admin page, which only Orrery can sign in to.",
+		elevated: true,
+		apply: func(context.Context) error {
+			if h.State.PreviousTray == nil {
+				prev := h.Config.Values["system_tray"]
+				if err := h.save(func(st *state.State) { st.PreviousTray = &prev }); err != nil {
+					return err
+				}
+			}
+			return r.writeConfig(h, confSet(h.Config.Text, "system_tray", "disabled"))
+		},
+	}, Step{
+		ID: "engine.menu", Title: "Leave the engine out of the Start menu",
+		Done:     h.EngineLink == "" || h.EngineLinkHidden,
+		Detail:   "Its entry opens the same page. The engine runs by itself, and Orrery restarts it.",
+		elevated: true,
+		apply:    func(context.Context) error { return r.Sys.SetHidden(h.EngineLink, true) },
 	})
 	if usage == state.UsageAnywhere {
 		steps = append(steps, mobileDataStep(h, r))
@@ -634,12 +665,12 @@ func UninstallPlan(h Host, r *Run) []Step {
 	if h.Config.Path != "" {
 		conf := h.Config.Text
 		hooked := hasHook(conf, "")
-		restore := h.State.PreviousWebUIOrigin
+		origin, tray := h.State.PreviousWebUIOrigin, h.State.PreviousTray
 		// Setup turned IPv6 on only if its firewall rule is there.
 		ipv6 := h.FirewallRule && h.Config.IPv6()
 		steps = append(steps, Step{
-			ID: "engine.config", Title: "Remove Orrery's hook and restore the admin page setting",
-			Done: !hooked && restore == nil && !ipv6, elevated: true,
+			ID: "engine.config", Title: "Remove Orrery's hook and restore the engine's settings",
+			Done: !hooked && origin == nil && tray == nil && !ipv6, elevated: true,
 			apply: func(context.Context) error {
 				if hooked {
 					var err error
@@ -647,9 +678,14 @@ func UninstallPlan(h Host, r *Run) []Step {
 						return err
 					}
 				}
-				if restore != nil {
-					conf = confSet(conf, "origin_web_ui_allowed", *restore)
-					if err := h.save(func(st *state.State) { st.PreviousWebUIOrigin = nil }); err != nil {
+				if origin != nil {
+					conf = confSet(conf, "origin_web_ui_allowed", *origin)
+				}
+				if tray != nil {
+					conf = confSet(conf, "system_tray", *tray)
+				}
+				if origin != nil || tray != nil {
+					if err := h.save(func(st *state.State) { st.PreviousWebUIOrigin, st.PreviousTray = nil, nil }); err != nil {
 						return err
 					}
 				}
@@ -660,7 +696,7 @@ func UninstallPlan(h Host, r *Run) []Step {
 			},
 		}, Step{
 			ID: "engine.restart", Title: "Restart the engine service if its settings changed",
-			Done: !r.restartPending, elevated: true,
+			Done: !r.restartPending || r.EngineGoes, elevated: true,
 			apply: func(ctx context.Context) error {
 				r.restartPending = false
 				// The rest has to go even if the engine is gone or does not start.
@@ -676,6 +712,11 @@ func UninstallPlan(h Host, r *Run) []Step {
 			apply: func(context.Context) error { return os.Remove(h.Config.Path + backupSuffix) },
 		})
 	}
+	steps = append(steps, Step{
+		ID: "engine.menu", Title: "Show the engine in the Start menu again",
+		Done: !h.EngineLinkHidden, elevated: true,
+		apply: func(context.Context) error { return r.Sys.SetHidden(h.EngineLink, false) },
+	})
 	// The rule goes last, after the engine has stopped listening on IPv6.
 	steps = append(steps, Step{
 		ID: "engine.firewall", Title: "Remove Orrery's firewall rule",

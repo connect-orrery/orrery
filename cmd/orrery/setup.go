@@ -41,7 +41,11 @@ func runSelfUpdate(ctx context.Context, fs *flag.FlagSet, args []string, out out
 }
 
 func runUninstall(ctx context.Context, fs *flag.FlagSet, args []string, out output) int {
-	return runPlan(ctx, fs, args, out, setup.UninstallPlan, "Uninstall", nil)
+	goes := fs.Bool("engine-goes", false, "do not restart the engine, which is uninstalled next")
+	return runPlan(ctx, fs, args, out, func(h setup.Host, r *setup.Run) []setup.Step {
+		r.EngineGoes = *goes
+		return setup.UninstallPlan(h, r)
+	}, "Uninstall", nil)
 }
 
 // choices are what the owner decides about a setup.

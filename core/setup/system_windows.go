@@ -1,6 +1,7 @@
 package setup
 
 import (
+	"path/filepath"
 	"unicode/utf8"
 
 	"golang.org/x/sys/windows"
@@ -29,6 +30,40 @@ func (OS) LeavePath(dirs ...string) error {
 	default:
 		return key.SetStringValue("Path", rest)
 	}
+}
+
+// SetHidden hides a file or shows it again.
+func (OS) SetHidden(path string, on bool) error {
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	attributes, err := windows.GetFileAttributes(name)
+	if err != nil {
+		return err
+	}
+	if attributes &^= windows.FILE_ATTRIBUTE_HIDDEN; on {
+		attributes |= windows.FILE_ATTRIBUTE_HIDDEN
+	}
+	return windows.SetFileAttributes(name, attributes)
+}
+
+func isHidden(path string) bool {
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return false
+	}
+	attributes, err := windows.GetFileAttributes(name)
+	return err == nil && attributes&windows.FILE_ATTRIBUTE_HIDDEN != 0
+}
+
+// engineLink is where the engine's installer puts its Start menu shortcut.
+func engineLink() string {
+	programs, err := windows.KnownFolderPath(windows.FOLDERID_CommonPrograms, 0)
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(programs, EngineName, EngineName+".lnk")
 }
 
 // consoleText reads what a program of Windows prints, which is in the old

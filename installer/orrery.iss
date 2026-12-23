@@ -54,25 +54,71 @@ Name: "zh_tw"; MessagesFile: "ChineseTraditional.isl"
 
 ; What stays has to be said before it is too late.
 [Messages]
-en.ConfirmUninstall=Remove Orrery from this PC?%n%nVibepollo, which does the streaming, stays on the PC, and so does Tailscale. Devices you added can still connect. If you don't want that, remove Vibepollo under Settings > Apps too.%n%nApps that an add-on turned off on a TV stay off. To bring them back, choose No and turn them on in Orrery first.
-de.ConfirmUninstall=Orrery von diesem PC entfernen?%n%nVibepollo, das für das Streaming sorgt, bleibt auf dem PC, ebenso Tailscale. Hinzugefügte Geräte können sich weiterhin verbinden. Wenn du das nicht willst, entferne auch Vibepollo unter Einstellungen > Apps.%n%nApps, die ein Add-on auf einem Fernseher abgeschaltet hat, bleiben aus. Wenn du sie zurückhaben willst, wähle Nein und schalte sie vorher in Orrery wieder ein.
-es.ConfirmUninstall=¿Quitar Orrery de este PC?%n%nVibepollo, que se encarga de la transmisión, se queda en el PC, igual que Tailscale. Los dispositivos que añadiste podrán seguir conectándose. Si no quieres eso, quita también Vibepollo en Configuración > Aplicaciones.%n%nLas aplicaciones que un complemento desactivó en una tele seguirán así. Si quieres recuperarlas, elige No y actívalas antes en Orrery.
-fr.ConfirmUninstall=Supprimer Orrery de ce PC ?%n%nVibepollo, qui assure le streaming, reste sur le PC, tout comme Tailscale. Les appareils ajoutés peuvent encore se connecter. Si vous ne le voulez pas, supprimez aussi Vibepollo dans Paramètres > Applications.%n%nLes applications qu’un module a désactivées sur une télé le restent. Pour les récupérer, choisissez Non et réactivez-les d’abord dans Orrery.
-ja.ConfirmUninstall=この PC から Orrery を削除しますか？%n%nストリーミングを担当する Vibepollo と Tailscale は PC に残り、追加したデバイスは引き続き接続できます。接続させたくない場合は、「設定 > アプリ」で Vibepollo も削除してください。%n%nアドオンがテレビでオフにしたアプリはオフのままです。使いたいアプリがあれば「いいえ」を選び、先に Orrery でオンに戻してください。
-ko.ConfirmUninstall=이 PC에서 Orrery를 제거할까요?%n%n스트리밍을 맡는 Vibepollo와 Tailscale은 PC에 남고, 추가한 기기는 계속 연결할 수 있습니다. 원하지 않으면 설정 > 앱에서 Vibepollo도 제거하세요.%n%n애드온이 TV에서 끈 앱은 꺼진 채로 남습니다. 다시 쓰고 싶으면 '아니요'를 선택하고 먼저 Orrery에서 켜 주세요.
-pt.ConfirmUninstall=Remover o Orrery deste PC?%n%nO Vibepollo, que faz a transmissão, continua no PC, assim como o Tailscale. Os dispositivos adicionados ainda podem se conectar. Se não quiser isso, remova também o Vibepollo em Configurações > Aplicativos.%n%nOs apps que um complemento desativou em uma TV continuam desativados. Para reativá-los, escolha Não e faça isso antes no Orrery.
-zh.ConfirmUninstall=要从这台电脑上卸载 Orrery 吗？%n%n负责串流的 Vibepollo 和 Tailscale 会留在电脑上，已添加的设备仍然可以连接。不想这样的话，请在「设置 > 应用」里把 Vibepollo 也卸载。%n%nAdd-on 在电视上停用的应用会保持停用。想恢复的话，请选「否」，先在 Orrery 里恢复它们。
-zh_tw.ConfirmUninstall=要從這台電腦解除安裝 Orrery 嗎？%n%n負責串流的 Vibepollo 和 Tailscale 會留在電腦上，已加入的裝置仍然可以連線。不想這樣的話，請在「設定 > 應用程式」裡把 Vibepollo 也解除安裝。%n%nAdd-on 在電視上停用的應用程式會維持停用。要恢復的話，請選「否」，先在 Orrery 裡恢復它們。
+en.ConfirmUninstall=Remove Orrery from this PC?%n%nTailscale stays on the PC.%n%nApps that an add-on turned off on a TV stay off. To bring them back, choose No and turn them on in Orrery first.
+de.ConfirmUninstall=Orrery von diesem PC entfernen?%n%nTailscale bleibt auf dem PC.%n%nApps, die ein Add-on auf einem Fernseher abgeschaltet hat, bleiben aus. Wenn du sie zurückhaben willst, wähle Nein und schalte sie vorher in Orrery wieder ein.
+es.ConfirmUninstall=¿Quitar Orrery de este PC?%n%nTailscale se queda en el PC.%n%nLas aplicaciones que un complemento desactivó en una tele seguirán así. Si quieres recuperarlas, elige No y actívalas antes en Orrery.
+fr.ConfirmUninstall=Supprimer Orrery de ce PC ?%n%nTailscale reste sur le PC.%n%nLes applications qu’un module a désactivées sur une télé le restent. Pour les récupérer, choisissez Non et réactivez-les d’abord dans Orrery.
+ja.ConfirmUninstall=この PC から Orrery を削除しますか？%n%nTailscale は PC に残ります。%n%nアドオンがテレビでオフにしたアプリはオフのままです。使いたいアプリがあれば「いいえ」を選び、先に Orrery でオンに戻してください。
+ko.ConfirmUninstall=이 PC에서 Orrery를 제거할까요?%n%nTailscale은 PC에 남습니다.%n%n애드온이 TV에서 끈 앱은 꺼진 채로 남습니다. 다시 쓰고 싶으면 '아니요'를 선택하고 먼저 Orrery에서 켜 주세요.
+pt.ConfirmUninstall=Remover o Orrery deste PC?%n%nO Tailscale continua no PC.%n%nOs apps que um complemento desativou em uma TV continuam desativados. Para reativá-los, escolha Não e faça isso antes no Orrery.
+zh.ConfirmUninstall=要从这台电脑上卸载 Orrery 吗？%n%nTailscale 会留在电脑上。%n%nAdd-on 在电视上停用的应用会保持停用。想恢复的话，请选「否」，先在 Orrery 里恢复它们。
+zh_tw.ConfirmUninstall=要從這台電腦解除安裝 Orrery 嗎？%n%nTailscale 會留在電腦上。%n%nAdd-on 在電視上停用的應用程式會維持停用。要恢復的話，請選「否」，先在 Orrery 裡恢復它們。
+
+; The question about the streaming engine. The second line of an answer says what
+; it means.
+[CustomMessages]
+en.EngineToo=Remove the streaming engine too?
+en.EngineAbout=Vibepollo sends this PC's picture to your devices for Orrery.
+en.EngineRemove=Remove it too%nNo device can connect to this PC any more.
+en.EngineKeep=Keep it%nDevices you added can still connect. You can remove Vibepollo later under Settings > Apps.
+en.EngineStays=Vibepollo is still on this PC, so devices you added can still connect. Remove it under Settings > Apps.
+de.EngineToo=Auch das Streamingprogramm entfernen?
+de.EngineAbout=Vibepollo schickt für Orrery das Bild dieses PCs an deine Geräte.
+de.EngineRemove=Auch entfernen%nDann kann sich kein Gerät mehr mit diesem PC verbinden.
+de.EngineKeep=Behalten%nHinzugefügte Geräte können sich weiterhin verbinden. Du kannst Vibepollo später unter Einstellungen > Apps entfernen.
+de.EngineStays=Vibepollo ist noch auf diesem PC, hinzugefügte Geräte können sich also weiterhin verbinden. Entferne es unter Einstellungen > Apps.
+es.EngineToo=¿Quitar también el programa de transmisión?
+es.EngineAbout=Vibepollo envía la imagen de este PC a tus dispositivos para Orrery.
+es.EngineRemove=Quitarlo también%nNingún dispositivo podrá conectarse ya a este PC.
+es.EngineKeep=Conservarlo%nLos dispositivos que añadiste podrán seguir conectándose. Puedes quitar Vibepollo más tarde en Configuración > Aplicaciones.
+es.EngineStays=Vibepollo sigue en este PC, así que los dispositivos que añadiste aún pueden conectarse. Quítalo en Configuración > Aplicaciones.
+fr.EngineToo=Supprimer aussi le programme de streaming ?
+fr.EngineAbout=Vibepollo envoie l’image de ce PC à vos appareils pour Orrery.
+fr.EngineRemove=Le supprimer aussi%nPlus aucun appareil ne pourra se connecter à ce PC.
+fr.EngineKeep=Le garder%nLes appareils ajoutés peuvent encore se connecter. Vous pourrez supprimer Vibepollo plus tard dans Paramètres > Applications.
+fr.EngineStays=Vibepollo est toujours sur ce PC, les appareils ajoutés peuvent donc encore se connecter. Supprimez-le dans Paramètres > Applications.
+ja.EngineToo=ストリーミング用のプログラムも削除しますか？
+ja.EngineAbout=Vibepollo は、Orrery のためにこの PC の画面をデバイスへ送っています。
+ja.EngineRemove=一緒に削除する%nどのデバイスもこの PC に接続できなくなります。
+ja.EngineKeep=残しておく%n追加したデバイスは引き続き接続できます。Vibepollo はあとから「設定 > アプリ」で削除できます。
+ja.EngineStays=Vibepollo がまだこの PC にあるため、追加したデバイスは引き続き接続できます。「設定 > アプリ」で削除してください。
+ko.EngineToo=스트리밍 프로그램도 제거할까요?
+ko.EngineAbout=Vibepollo는 Orrery를 위해 이 PC의 화면을 기기로 보냅니다.
+ko.EngineRemove=함께 제거%n더 이상 어떤 기기도 이 PC에 연결할 수 없습니다.
+ko.EngineKeep=그대로 두기%n추가한 기기는 계속 연결할 수 있습니다. Vibepollo는 나중에 설정 > 앱에서 제거할 수 있습니다.
+ko.EngineStays=Vibepollo가 아직 이 PC에 있어서 추가한 기기가 계속 연결할 수 있습니다. 설정 > 앱에서 제거하세요.
+pt.EngineToo=Remover também o programa de transmissão?
+pt.EngineAbout=O Vibepollo envia a imagem deste PC aos seus dispositivos para o Orrery.
+pt.EngineRemove=Remover também%nNenhum dispositivo poderá mais se conectar a este PC.
+pt.EngineKeep=Manter%nOs dispositivos adicionados ainda podem se conectar. Você pode remover o Vibepollo depois em Configurações > Aplicativos.
+pt.EngineStays=O Vibepollo ainda está neste PC, então os dispositivos adicionados ainda podem se conectar. Remova-o em Configurações > Aplicativos.
+zh.EngineToo=把串流引擎也一起卸载吗？
+zh.EngineAbout=Orrery 靠 Vibepollo 把这台电脑的画面传到你的设备上。
+zh.EngineRemove=一起卸载%n之后任何设备都连不上这台电脑。
+zh.EngineKeep=留着%n已添加的设备仍然可以连接。以后可以在「设置 > 应用」里卸载 Vibepollo。
+zh.EngineStays=Vibepollo 还在这台电脑上，已添加的设备仍然可以连接。请在「设置 > 应用」里卸载它。
+zh_tw.EngineToo=要一起解除安裝串流引擎嗎？
+zh_tw.EngineAbout=Orrery 靠 Vibepollo 把這台電腦的畫面傳到你的裝置上。
+zh_tw.EngineRemove=一起解除安裝%n之後任何裝置都連不上這台電腦。
+zh_tw.EngineKeep=保留%n已加入的裝置仍然可以連線。之後可以在「設定 > 應用程式」裡解除安裝 Vibepollo。
+zh_tw.EngineStays=Vibepollo 還在這台電腦上，已加入的裝置仍然可以連線。請在「設定 > 應用程式」裡解除安裝它。
 
 [Files]
 Source: "{#Bin}\orrery.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Bin}\orrery-desktop.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
-[UninstallRun]
-Filename: "{app}\orrery.exe"; Parameters: "uninstall --yes"; Flags: runhidden; RunOnceId: "engine"
-
-; What the owner saved goes with "uninstall". The folder "addons" stays if it says
+; What the owner saved goes with "orrery uninstall". The folder "addons" stays if it says
 ; how to undo what add-ons changed on a TV, for an Orrery that is installed again.
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Orrery\webview"
@@ -109,6 +155,9 @@ var
   Stopped: Boolean;
   // Before means that Orrery was on this PC already.
   Before: Boolean;
+  // EngineRemover is the program that removes the streaming engine, if it goes
+  // with Orrery.
+  EngineRemover: String;
 
 function SetForegroundWindow(Window: HWND): BOOL;
 external 'SetForegroundWindow@user32.dll stdcall';
@@ -245,8 +294,63 @@ begin
     Reopen('background');
 end;
 
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+// Answer is a button of a question. What it means goes on the line right below.
+function Answer(Name: String): String;
 begin
-  if CurUninstallStep = usUninstall then
-    StopOrrery;
+  Result := CustomMessage(Name);
+  StringChangeEx(Result, #13#10, #10, True);
+end;
+
+// AskAboutEngine asks whether the streaming engine goes too. An uninstallation
+// that shows nothing keeps it, unless /engine=remove says otherwise.
+procedure AskAboutEngine;
+var
+  Remove: Boolean;
+begin
+  if not RegQueryStringValue(HKLM64, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Vibepollo', 'UninstallString', EngineRemover) then
+    Exit;
+  EngineRemover := RemoveQuotes(EngineRemover);
+  if not FileExists(EngineRemover) then
+    Remove := False
+  else if UninstallSilent then
+    Remove := ExpandConstant('{param:engine|keep}') = 'remove'
+  else
+    Remove := TaskDialogMsgBox(CustomMessage('EngineToo'), CustomMessage('EngineAbout'),
+      mbConfirmation, MB_YESNO, [Answer('EngineRemove'), Answer('EngineKeep')], 0) = IDYES;
+  if not Remove then
+    EngineRemover := '';
+end;
+
+// RemoveEngine runs the engine's own uninstaller. Windows may still have to
+// restart afterwards to delete the last files, which can wait.
+procedure RemoveEngine;
+var
+  Code: Integer;
+begin
+  if not Exec(EngineRemover, '/quiet', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Code := 1;
+  Log(Format('The streaming engine was removed with code %d.', [Code]));
+  if (Code <> 0) and (Code <> 3010) and not UninstallSilent then
+    MsgBox(CustomMessage('EngineStays'), mbError, MB_OK);
+end;
+
+// The work is done while the window with the progress is there.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Args: String;
+  Code: Integer;
+begin
+  if CurUninstallStep <> usUninstall then
+    Exit;
+  AskAboutEngine;
+  Args := 'uninstall --yes';
+  if EngineRemover <> '' then
+    Args := Args + ' --engine-goes';
+  UninstallProgressForm.ProgressBar.Style := npbstMarquee;
+  StopOrrery;
+  // It shuts the guests out, also in case the engine is installed again.
+  Exec(ExpandConstant('{app}\orrery.exe'), Args, '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if EngineRemover <> '' then
+    RemoveEngine;
+  UninstallProgressForm.ProgressBar.Style := npbstNormal;
 end;
