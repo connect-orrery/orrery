@@ -55,11 +55,16 @@ type Server struct {
 	// nothing can show that it does.
 	Control *Control
 
+	// Line lets phones without Tailscale in. It is nil without its program.
+	Line *Line
+
 	// Sessions is the history of sessions.
 	Sessions *Sessions
 	paused   paused
 	// stateMu serializes changes to the state file.
 	stateMu sync.Mutex
+	// lineMu keeps an older wish for the line from replacing a newer one.
+	lineMu sync.Mutex
 }
 
 // Event is something the engine reports, such as a session starting.
@@ -94,6 +99,10 @@ func (s *Server) LocalHandler() http.Handler {
 		mux.HandleFunc("POST /v1/engine/mobile-data", answer(s.postMobileData))
 		mux.HandleFunc("POST /v1/tailscale/install", answer(s.postTailscaleInstall))
 		mux.HandleFunc("POST /v1/tailscale/connect", answer(s.postTailscaleConnect))
+		if s.Line != nil {
+			mux.HandleFunc("POST /v1/line/allow", answer(s.postLineAllow))
+			mux.HandleFunc("POST /v1/devices/{id}/line", answer(s.postLine))
+		}
 	}
 	return finish(mux)
 }
@@ -206,6 +215,9 @@ func (s *Server) getStatus(r *http.Request) (any, error) {
 	if s.Control != nil {
 		v["control"] = st.PhoneControl
 	}
+	if s.Line != nil && s.Software != nil {
+		v["line"] = s.lineStatus()
+	}
 	if s.Addons != nil {
 		v["waiting"] = len(s.Addons.waiting())
 	}
@@ -258,6 +270,7 @@ func (s *Server) postLock(change func(context.Context, *engine.Admin, string) (L
 		defer s.stateMu.Unlock()
 		res, err := change(r.Context(), admin, path)
 		s.Control.stop()
+		s.setLine()
 		return res, fail(http.StatusBadGateway, err)
 	})
 }

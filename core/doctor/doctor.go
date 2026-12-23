@@ -4,6 +4,7 @@ package doctor
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -75,6 +76,8 @@ type Input struct {
 	SleepAfter time.Duration
 	// KeepAwake says that Orrery keeps the host from doing so.
 	KeepAwake bool
+	// Line says that a phone has a key to get in from outside without Tailscale.
+	Line bool
 }
 
 // MobileDataOff reports whether the engine listens only on IPv4, so that a phone
@@ -118,6 +121,8 @@ func tailnetChecks(in Input) []Check {
 	switch {
 	case in.Usage == state.UsageHome:
 		return []Check{newCheck("usage.home", OK, "Set up for home use, which does not need Tailscale.", "")}
+	case in.Line && (!s.Installed || s.BackendState == "NeedsLogin"):
+		return []Check{newCheck("line", OK, "Phones with a key of their own reach this PC from outside without Tailscale.", "")}
 	case !s.Installed:
 		return []Check{newCheck("tailscale.installed", Fail, "Tailscale is turned off.",
 			"Run: orrery tailscale")}
@@ -232,5 +237,6 @@ func Gather(ctx context.Context) Input {
 	in.SleepAfter, _ = sleepAfter()
 	st, _ := state.Open() // one that cannot be read counts as empty
 	in.Usage, in.KeepAwake = st.Usage, st.Settings.KeepAwake
+	in.Line = slices.ContainsFunc(st.Devices, func(d state.Device) bool { return d.Line != nil })
 	return in
 }

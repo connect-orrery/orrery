@@ -42,6 +42,7 @@ type fakeMachine struct {
 	autostart          bool
 	adminCert          []byte
 	firewallRule       bool
+	lineRule           bool
 	hidden             bool // the engine's entry in the Start menu
 	// installs counts the engine installations. The engine's settings appear
 	// only after the host was looked at slow more times.
@@ -103,6 +104,8 @@ func (m *fakeMachine) Exec(_ context.Context, name string, args ...string) error
 		}
 		m.installs++
 		return fmt.Errorf("installer: %w", exitCode(3010))
+	case name == "netsh" && args[4] == "name="+lineRule:
+		m.lineRule = args[2] == "add"
 	case name == "netsh":
 		if args[2] == "add" {
 			conf, _ := os.ReadFile(filepath.Join(m.dir, "Vibepollo", "config", "sunshine.conf"))
@@ -152,6 +155,7 @@ func (m *fakeMachine) observe(adminPort int) func(context.Context) (Host, error)
 			Autostart:     m.autostart,
 			StartMenuLink: filepath.Join(m.dir, "Orrery.lnk"),
 			FirewallRule:  m.firewallRule,
+			LineRule:      m.lineRule,
 		}
 		if m.installs > 0 {
 			h.Service = "VibepolloService"
@@ -529,7 +533,7 @@ func TestMobileDataPlan(t *testing.T) {
 // TestUninstallWithoutEngine removes everything of Orrery's from a PC whose
 // engine was uninstalled first, which leaves its settings behind.
 func TestUninstallWithoutEngine(t *testing.T) {
-	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, firewallRule: true, autostart: true}
+	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, firewallRule: true, lineRule: true, autostart: true}
 	m.installEngine()
 	// The engine is gone, and its settings are still there.
 	found := m.observe(0)
@@ -559,8 +563,21 @@ func TestUninstallWithoutEngine(t *testing.T) {
 	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "address_family") || !strings.Contains(string(conf), "origin_web_ui_allowed = lan") || !strings.Contains(string(conf), "system_tray = enabled") {
 		t.Errorf("config after uninstall:\n%s", conf)
 	}
-	if m.firewallRule || m.autostart || fileExists(h.StatePath) || fileExists(h.Config.Path+backupSuffix) {
-		t.Errorf("left: firewall rule %v, autostart %v, state %v, backup %v", m.firewallRule, m.autostart, fileExists(h.StatePath), fileExists(h.Config.Path+backupSuffix))
+	if m.firewallRule || m.lineRule || m.autostart || fileExists(h.StatePath) || fileExists(h.Config.Path+backupSuffix) {
+		t.Errorf("left: firewall rules %v %v, autostart %v, state %v, backup %v", m.firewallRule, m.lineRule, m.autostart, fileExists(h.StatePath), fileExists(h.Config.Path+backupSuffix))
+	}
+}
+
+// TestLinePlan opens Windows' firewall for one program, and only on request.
+func TestLinePlan(t *testing.T) {
+	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true}
+	for range 2 {
+		if _, err := Execute(t.Context(), &Run{Sys: m}, m.observe(0), LinePlan, Options{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want := []string{`netsh advfirewall firewall add rule name=` + lineRule + ` dir=in action=allow protocol=UDP program=C:\Program Files\Orrery\orrery-direct.exe`}; !slices.Equal(m.calls, want) {
+		t.Errorf("got %q", m.calls)
 	}
 }
 

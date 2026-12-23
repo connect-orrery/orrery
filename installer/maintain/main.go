@@ -41,11 +41,13 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	more, ids, err := fix("installer/tailscale", "tailscale.com/cmd/tailscaled")
-	if err != nil {
-		return err
+	for dir, packages := range map[string]string{"installer/tailscale": "tailscale.com/cmd/tailscaled", "direct": "."} {
+		more, ids, err := fix(dir, packages)
+		if err != nil {
+			return err
+		}
+		updates, fixed = append(updates, more...), append(fixed, ids...)
 	}
-	updates, fixed = append(updates, more...), append(fixed, ids...)
 	if len(updates) == 0 {
 		return nil
 	}

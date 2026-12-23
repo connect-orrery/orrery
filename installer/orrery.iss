@@ -120,6 +120,8 @@ zh_tw.EngineStays=Vibepollo 還在這台電腦上，已加入的裝置仍然可�
 [Files]
 Source: "{#Bin}\orrery.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Bin}\orrery-desktop.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Bin}\orrery-direct.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Bin}\orrery-direct.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 ; Tailscale's service may be running, and an update may come through it. So it only
 ; ends for a program that is really different.
@@ -240,10 +242,22 @@ end;
 
 procedure StopOrrery;
 var
-  Code: Integer;
+  Code, Tries: Integer;
+  Direct: String;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im orrery.exe /im orrery-desktop.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Sleep(1000); // until Windows lets go of its file
+  // This one ends with Orrery, after it has closed the router again. Until then
+  // its file cannot be written to.
+  Direct := ExpandConstant('{app}\orrery-direct.exe');
+  Tries := 0;
+  while FileExists(Direct) and not SaveStringToFile(Direct, '', True) and (Tries < 28) do
+  begin
+    Sleep(250);
+    Tries := Tries + 1;
+  end;
+  if Tries = 28 then
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im orrery-direct.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 function InitializeSetup: Boolean;

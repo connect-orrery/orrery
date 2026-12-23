@@ -4,6 +4,7 @@ The newest version comes first. Its part becomes the text of the release.
 
 ## Next version
 
+- An iPhone whose App Store has no Tailscale, as in mainland China, can now also connect from outside with AmneziaWG. Open the phone's page in Orrery and scan a code, and Orrery tells you at once whether it works with your internet connection. Your router has to keep one port open for this, so it is off until you turn it on, and Tailscale stays the better choice where you can get it. [How this is protected](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#phones-without-tailscale).
 - In mainland China, the page for adding a phone now asks whether it is an Android phone or an iPhone and shows only what that one needs: the apps' own files for Android, and the steps to get Tailscale on an iPhone. Elsewhere this stays behind "Not in the phone's app store?".
 - Tailscale, which connects your devices away from home, now comes with Orrery. The PC needs no second program for it, and nothing appears beside the clock: turn it on in Orrery and sign in once. If you already have Tailscale on the PC, Orrery goes on using that.
 - OrrerySetup brings the streaming engine along. Setting up a new PC for your home network works without an internet connection, and no longer fails where GitHub is slow or blocked.

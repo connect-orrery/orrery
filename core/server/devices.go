@@ -30,6 +30,8 @@ type Device struct {
 	// Active is the session it is in, and Last the one before.
 	Active *Session `json:"active,omitempty"`
 	Last   *Session `json:"last,omitempty"`
+	// Line stands for the key in state.Device, which stays on this PC.
+	Line *DeviceLine `json:"line,omitempty"`
 }
 
 // deviceTypes are the types a device can have, and the role a new one gets.
@@ -125,7 +127,7 @@ func (s *Server) loadDevices(ctx context.Context) ([]Device, error) {
 	devices := []Device{}
 	for i, d := range st.Devices {
 		active, last := s.Sessions.of(d.ID)
-		view := Device{Device: d, Role: engine.RoleOf(clients[i].Perm), Enabled: clients[i].Enabled, Active: active, Last: last}
+		view := Device{Device: d, Role: engine.RoleOf(clients[i].Perm), Enabled: clients[i].Enabled, Active: active, Last: last, Line: s.deviceLine(d)}
 		if screen, ok := clients[i].Screen(); ok {
 			view.Screen = &screen
 		}
@@ -159,6 +161,7 @@ func (s *Server) deviceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/devices/{id}/disconnect", answer(s.postDisconnect))
 	mux.HandleFunc("POST /v1/devices/{id}/remove", answer(s.postRemove))
 	mux.HandleFunc("POST /v1/devices/{id}/until", answerTo(s.postUntil))
+	mux.HandleFunc("POST /v1/devices/{id}/line/remove", answer(s.postLineRemove))
 	mux.HandleFunc("GET /v1/devices/{id}/diagnosis", answer(s.getDiagnosis))
 	mux.HandleFunc("GET /v1/sessions", answer(s.getSessions))
 	if s.Addons != nil {
@@ -388,6 +391,7 @@ func (s *Server) postRemove(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer s.setLine()
 	return s.changeState(func(st *state.State) error {
 		st.Devices = slices.DeleteFunc(st.Devices, func(d state.Device) bool { return d.ID == id })
 		st.Locked = slices.DeleteFunc(st.Locked, func(locked string) bool { return locked == id })

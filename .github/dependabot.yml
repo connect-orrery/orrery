@@ -8,7 +8,7 @@ updates:
       all:
         patterns: ["*"]
   - package-ecosystem: gomod
-    directories: [/, /installer/tailscale]
+    directories: [/, /installer/tailscale, /direct]
     schedule:
       interval: monthly
     groups:

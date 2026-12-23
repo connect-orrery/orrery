@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"time"
@@ -105,6 +106,26 @@ type State struct {
 	// Devices are the paired devices, with what the engine does not know
 	// about them.
 	Devices []Device `json:"devices,omitempty"`
+	// Line is this PC's end of the way in for phones without Tailscale. It is nil
+	// until the first of them got a key.
+	Line *Line `json:"line,omitempty"`
+}
+
+// Line is what the program for phones without Tailscale is told about this PC.
+type Line struct {
+	Port uint16 `json:"port"`
+	// PrivateKey is encrypted with the secret package.
+	PrivateKey []byte `json:"privateKey"`
+}
+
+// LineKey is what this PC knows a device by that comes in this way.
+type LineKey struct {
+	PublicKey string `json:"publicKey"`
+	// SharedKey is encrypted with the secret package.
+	SharedKey []byte     `json:"sharedKey"`
+	Address   netip.Addr `json:"address"`
+	// Outside is where the device looks for this PC.
+	Outside netip.AddrPort `json:"outside,omitzero"`
 }
 
 // Device is one of the owner's screens.
@@ -125,6 +146,8 @@ type Device struct {
 	Addons []string `json:"addons,omitempty"`
 	// Until is when its access ends. Nil is never.
 	Until *time.Time `json:"until,omitempty"`
+	// Line is set if it also gets in from outside without Tailscale.
+	Line *LineKey `json:"line,omitempty"`
 }
 
 // Ended reports whether the device's time is up.

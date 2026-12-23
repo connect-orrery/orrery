@@ -18,9 +18,37 @@ version.
 | Orrery's page on a phone | The owner's tailnet, over HTTPS, when it is turned on. Orrery verifies the caller's identity with Tailscale and never relies on request headers. |
 | The streaming engine | The home network and the tailnet, for paired devices. A firewall rule blocks IPv6 addresses from the internet. |
 | The engine's settings page | The PC itself. |
+| The way in for phones without Tailscale | The internet, for phones with a key, and only while there is one. It is closed until the owner gives a phone its key. |
 
-Orrery does not need port forwarding. Away from home, devices connect through
-Tailscale.
+Away from home, devices connect through Tailscale, which needs no open port on
+the router.
+
+## Phones without Tailscale
+
+The App Store in mainland China does not have Tailscale. For an iPhone from there
+the owner can choose AmneziaWG, which speaks WireGuard. This is the only part of
+Orrery that opens a port on the router, and it is off until the owner gives a
+phone its key at the PC.
+
+- A separate program, `orrery-direct`, listens on one UDP port. It runs without
+  administrator rights and only as long as a phone has a key. Whoever does not
+  have one gets no answer, so the port looks closed.
+- Every phone has its own key pair and a second secret. The phone's private key is
+  only in the code on the screen and never saved on the PC. The PC's secrets are
+  encrypted for the Windows user.
+- A phone reaches the six ports that Moonlight needs and nothing else: not the
+  engine's settings page, the rest of the PC, the home network or another phone.
+  To stream, it also has to be paired like every other device.
+- Somebody who gets hold of a phone's code or key can reach those six ports until
+  the owner takes the key back. They still cannot stream without pairing.
+- The key ends with the device: when it is removed, when its time is up, and when
+  the PC is locked. A new code makes the old key worthless.
+- Orrery asks the router to open the port for an hour at a time, and closes it
+  when the last key is gone or Orrery ends. A router that knows no end keeps it
+  open if the PC loses power. Nothing listens there then.
+- Windows asks once before the program may receive packets from outside. Removing
+  Orrery takes that permission back.
+- AmneziaWG itself comes from its makers. Orrery's authors have not reviewed it.
 
 ## Permissions
 
@@ -125,8 +153,8 @@ addresses and paths are left out: only values from a fixed list are filled in.
   signed with the release key or its spare. The public halves of both are built
   into Orrery.
 - Every day GitHub Actions looks for known vulnerabilities in Go, in the
-  dependencies and in Tailscale that the latest release can reach. A version without them is
-  tested and released without waiting for a person.
+  dependencies, in Tailscale and in `orrery-direct` that the latest release can
+  reach. A version without them is tested and released without waiting for a person.
 
 ### Verify a download
 
