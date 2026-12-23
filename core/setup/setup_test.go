@@ -388,6 +388,9 @@ func serveInstaller(t *testing.T) {
 // TestEngineFromOrrerySetup installs the engine without a network, and does not
 // trust a file that is not the engine.
 func TestEngineFromOrrerySetup(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("the engine's installer only runs on Windows")
+	}
 	serveInstaller(t)
 	file := filepath.Join(t.TempDir(), "engine-brought.exe")
 	defer func(was func() string) { brought = was }(brought)
