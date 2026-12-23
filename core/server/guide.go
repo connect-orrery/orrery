@@ -18,6 +18,11 @@ import (
 var Links = map[string]string{
 	"moonlight": "https://moonlight-stream.org",
 	"tailscale": tailnet.DownloadURL,
+	// The apps' own pages in the stores of phones.
+	"moonlight-android": "https://play.google.com/store/apps/details?id=com.limelight",
+	"moonlight-iphone":  "https://apps.apple.com/app/id1000551566",
+	"tailscale-android": "https://play.google.com/store/apps/details?id=com.tailscale.ipn",
+	"tailscale-iphone":  "https://apps.apple.com/app/id1470499037",
 	// The makers' newest files for Android devices without Google Play.
 	"moonlight-apk":   "https://github.com/moonlight-stream/moonlight-android/releases/latest/download/app-nonRoot-release.apk",
 	"tailscale-apk":   "https://pkgs.tailscale.com/stable/tailscale-android-universal-latest.apk",
@@ -112,7 +117,8 @@ func (s *Server) getGuide(*http.Request) (any, error) {
 		links["address"] = url + "/#address"
 	}
 	codes := map[string][]string{}
-	for _, k := range []string{"moonlight", "tailscale", "moonlight-apk", "tailscale-apk", "amneziawg", "panel", "address"} {
+	for _, k := range []string{"tailscale", "moonlight-android", "moonlight-iphone", "moonlight-apk",
+		"tailscale-android", "tailscale-iphone", "tailscale-apk", "amneziawg", "panel", "address"} {
 		if code, err := qr.Encode(links[k]); err == nil && links[k] != "" {
 			codes[k] = code.Rows()
 		}

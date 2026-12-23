@@ -927,7 +927,7 @@ const guide = {
     type === "phone" ? el("p", "sub", t(streamFails)) : null,
   ], say("Done")],
   amneziawg: (type, d, next, useTailscale) => [t("Install AmneziaWG"), t("It connects the phone straight to this PC, encrypted. It is free."),
-    [scan("amneziawg", "phone"), otherAccount(useTailscale)], say("It's installed")],
+    [store("amneziawg", "App Store"), otherAccount(useTailscale)], say("It's installed")],
   code: codePage,
   enter: () => [t("Add this PC in Moonlight"), t("Open Moonlight on the device, choose + (Add PC) and enter this address:"),
     [el("p", "exact big", forMoonlight((line.code || {}).address) || "")], say("Continue")],
@@ -939,12 +939,15 @@ const guide = {
 
 const otherAccount = act => button("I have an Apple account from another region", "quiet", "foreign", act);
 
+// store leads to an app's own page in the app store of that name.
+const store = (key, name) => el("div", "scan", qrCode(key), outside(key, name));
+
 // getApp shows how a device gets an app.
 function getApp(type, app) {
   if (type !== "phone") return [scan(app, type)];
-  if (phone === "iphone") return [scan(app, type), ...(appStore === "mainland" && app === "tailscale" ? otherAppStore() : [])];
+  if (phone === "iphone") return appStore === "mainland" && app === "tailscale" ? otherAppStore() : [store(app + "-iphone", "App Store")];
   const other = button(googlePlay ? "Not in the phone’s app store?" : "Use Google Play instead", "quiet", "google play", () => { googlePlay = !googlePlay; draw(); });
-  return googlePlay ? [scan(app, type), other] : [...androidFile(app), other];
+  return googlePlay ? [store(app + "-android", "Google Play"), other] : [...androidFile(app), other];
 }
 
 const download = app => outside(app + "-apk", app === "moonlight" ? say("Download Moonlight") : say("Download Tailscale"));
@@ -957,7 +960,7 @@ const otherAppStore = () => [
   el("p", "sub", t("The App Store in mainland China does not have Tailscale. An iPhone gets it with an Apple account from another region, which it needs only for the App Store. iCloud stays as it is.")),
   steps([
     [t("In the iPhone’s Settings, tap your name, then Media & Purchases, and sign out there."), []],
-    [t("Open the App Store, sign in with the account from the other region and install Tailscale."), [outside("apple-account", say("Create an Apple account"))]],
+    [t("Open the App Store, sign in with the account from the other region and install Tailscale."), [store("tailscale-iphone", "App Store"), outside("apple-account", say("Create an Apple account"))]],
     [t("Then go back to your own account in the App Store. Tailscale stays, and only its updates need the other account again."), []],
   ])];
 
