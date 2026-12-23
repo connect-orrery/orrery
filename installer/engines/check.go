@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -110,41 +111,55 @@ func within(limit time.Duration, do func() error) error {
 	}
 }
 
+var serviceProcess = regexp.MustCompile(`RUNNING[\s\S]*PID\s*:\s*(\d+)`)
+
 // keepRunning runs the engine while its service is on. The service starts it on
 // the screen of whoever is signed in, and a test machine may have no one.
 func keepRunning(ctx context.Context) {
-	service := func() bool {
+	// The service can restart so fast that only its process tells.
+	service := func() string {
 		for _, name := range engine.ServiceNames {
-			if out, _ := exec.CommandContext(ctx, "sc.exe", "query", name).Output(); strings.Contains(string(out), "RUNNING") {
-				return true
+			out, _ := exec.CommandContext(ctx, "sc.exe", "queryex", name).Output()
+			if m := serviceProcess.FindSubmatch(out); m != nil {
+				return string(m[1])
 			}
 		}
-		return false
+		return ""
 	}
 	var own *exec.Cmd
-	var since time.Time // when the service began without an engine
+	var ended chan struct{} // closed when own has ended
+	var was string
+	var since time.Time // when the service began
 	for ; ctx.Err() == nil; time.Sleep(time.Second) {
-		on := service()
-		switch {
-		case own != nil && !on:
+		id := service()
+		if id != was && own != nil {
 			own.Process.Kill()
-			own.Wait()
-			own, since = nil, time.Time{}
-		case own == nil && on && since.IsZero():
-			since = time.Now()
-		case own == nil && !on:
-			since = time.Time{}
-		case own == nil && time.Since(since) > 5*time.Second:
-			out, _ := exec.CommandContext(ctx, "tasklist.exe", "/fi", "imagename eq sunshine.exe", "/nh").Output()
-			config, err := engine.FindConfig()
-			if strings.Contains(string(out), "sunshine.exe") || err != nil {
+			<-ended
+		}
+		if id != was {
+			was, since = id, time.Now()
+		}
+		if own != nil {
+			select {
+			case <-ended:
+				own = nil
+			default:
 				continue
 			}
-			c := exec.Command(config.Program())
-			c.Dir = config.Dir()
-			if c.Start() == nil {
-				own = c
-			}
+		}
+		if id == "" || time.Since(since) < 5*time.Second {
+			continue
+		}
+		out, _ := exec.CommandContext(ctx, "tasklist.exe", "/fi", "imagename eq sunshine.exe", "/nh").Output()
+		config, err := engine.FindConfig()
+		if strings.Contains(string(out), "sunshine.exe") || err != nil {
+			continue
+		}
+		c := exec.Command(config.Program())
+		c.Dir = config.Dir()
+		if c.Start() == nil {
+			own, ended = c, make(chan struct{})
+			go func(ended chan struct{}) { c.Wait(); close(ended) }(ended)
 		}
 	}
 }
