@@ -20,7 +20,7 @@ import (
 // Status is how the line is doing.
 type Status struct {
 	Way
-	// Seen is when each phone, by its public key, last connected.
+	// Seen is when each phone, by its public key, last connected from outside.
 	Seen  map[string]time.Time `json:"seen,omitempty"`
 	Error string               `json:"error,omitempty"`
 }
@@ -177,7 +177,7 @@ func run(orders <-chan order, find func(context.Context) *Router, tell func(any)
 			continue // the next order is there
 		}
 		if line != nil {
-			status.Seen, _ = line.Seen()
+			status.Seen, _ = line.Seen(status.Outside.Addr())
 		}
 		if told == nil || !reflect.DeepEqual(status, *told) {
 			if tell(status) != nil {

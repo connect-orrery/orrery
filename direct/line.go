@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/netip"
 	"slices"
@@ -53,6 +54,15 @@ func (c Config) withoutPeers() Config {
 	return c
 }
 
+// home reports whether a phone at address is at home. Then it gets in without the
+// router, which says nothing about the way from outside.
+func (c Config) home(address netip.Addr) bool {
+	// A provider gives a home up to this many addresses.
+	const share = 56
+	near, err := address.Prefix(share)
+	return address.IsPrivate() || address.IsLinkLocalUnicast() || err == nil && address.Is6() && near.Contains(c.V6)
+}
+
 // Peer is a phone. It has to know its private key and the preshared one.
 type Peer struct {
 	PublicKey    string     `json:"publicKey"`
@@ -68,6 +78,9 @@ type Line struct {
 	done  chan struct{}
 	wg    sync.WaitGroup
 	peers []Peer
+	// home reports whether an address is one of the home network.
+	home func(netip.Addr) bool
+	seen map[string]time.Time
 
 	mu    sync.Mutex
 	conns map[io.Closer]bool
@@ -82,6 +95,7 @@ func Open(c Config, bind conn.Bind) (*Line, error) {
 	l := &Line{
 		dev: device.NewDevice(tun, bind, device.NewLogger(device.LogLevelSilent, "")),
 		net: inside, done: make(chan struct{}), conns: map[io.Closer]bool{},
+		home: c.home, seen: map[string]time.Time{},
 	}
 	if err := errors.Join(l.setKey(c), l.SetPeers(c.Peers), l.serve(c), l.dev.Up()); err != nil {
 		l.Close()
@@ -256,27 +270,36 @@ func (l *Line) serveUDP(phones net.PacketConn, engine netip.AddrPort) {
 	}
 }
 
-// Seen returns when each phone last proved that it has its keys.
-func (l *Line) Seen() (map[string]time.Time, error) {
+// Seen returns when each phone last proved that it has its keys, from outside of
+// the home. The router's own address, outside, counts as home.
+func (l *Line) Seen(outside netip.Addr) (map[string]time.Time, error) {
 	text, err := l.dev.IpcGet()
 	if err != nil {
 		return nil, err
 	}
-	seen, key := map[string]time.Time{}, ""
+	seen, key, home := map[string]time.Time{}, "", false
 	for _, line := range strings.Split(text, "\n") {
 		name, value, _ := strings.Cut(line, "=")
 		switch name {
 		case "public_key":
 			raw, _ := hex.DecodeString(value)
 			key = base64.StdEncoding.EncodeToString(raw)
+			if was, ok := l.seen[key]; ok {
+				seen[key] = was
+			}
+		case "endpoint":
+			from, _ := netip.ParseAddrPort(value)
+			address := from.Addr().Unmap()
+			home = l.home(address) || address == outside
 		case "last_handshake_time_sec":
 			var sec int64
-			if fmt.Sscan(value, &sec); sec > 0 {
+			if fmt.Sscan(value, &sec); sec > 0 && !home {
 				seen[key] = time.Unix(sec, 0)
 			}
 		}
 	}
-	return seen, nil
+	l.seen = seen
+	return maps.Clone(seen), nil
 }
 
 // Close ends the line and everything on it.

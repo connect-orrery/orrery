@@ -152,9 +152,15 @@ func TestLine(t *testing.T) {
 		if !answers(p, "tcp", host, tcp) || !answers(p, "udp", host, udp) {
 			t.Fatal("the engine does not answer")
 		}
-		seen, err := l.Seen()
-		if err != nil || time.Since(seen[owner.public]) > time.Minute || len(seen) != 1 {
-			t.Errorf("seen: %v, %v", seen, err)
+		if seen, err := l.Seen(local); err != nil || len(seen) != 0 {
+			t.Errorf("seen from outside through the home's own address: %v, %v", seen, err)
+		}
+		// It stays seen after it comes home.
+		for _, outside := range []netip.Addr{{}, local} {
+			seen, err := l.Seen(outside)
+			if err != nil || time.Since(seen[owner.public]) > time.Minute || len(seen) != 1 {
+				t.Errorf("seen: %v, %v", seen, err)
+			}
 		}
 		for name, reached := range map[string]bool{
 			"another TCP port": answers(p, "tcp", host, admin),
@@ -207,6 +213,25 @@ func TestLine(t *testing.T) {
 				t.Error("the engine answers")
 			}
 		})
+	}
+}
+
+func TestHome(t *testing.T) {
+	c := Config{V4: netip.MustParseAddr("192.168.1.10"), V6: netip.MustParseAddr("2001:db8:1:200::10")}
+	for address, home := range map[string]bool{
+		"192.168.1.20":       true,
+		"fe80::1":            true,
+		"2001:db8:1:200::20": true,
+		"2001:db8:1:2ff::20": true, // the network for guests
+		"2001:db8:1:300::20": false,
+		"203.0.113.5":        false,
+	} {
+		if got := c.home(netip.MustParseAddr(address)); got != home {
+			t.Errorf("%s is at home: %t", address, got)
+		}
+	}
+	if (Config{V4: c.V4}).home(netip.MustParseAddr("2001:db8::1")) {
+		t.Error("without IPv6 at home, a phone with it is outside")
 	}
 }
 

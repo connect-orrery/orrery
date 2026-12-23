@@ -67,7 +67,7 @@ type Status struct {
 	// Open means that the router said that it lets them through. Otherwise it may
 	// still do so.
 	Open bool `json:"open"`
-	// Seen is when each phone, by its public key, last connected.
+	// Seen is when each phone, by its public key, last connected from outside.
 	Seen  map[string]time.Time `json:"seen,omitempty"`
 	Error string               `json:"error,omitempty"`
 }

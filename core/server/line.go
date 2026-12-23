@@ -27,7 +27,8 @@ type Line struct {
 
 // DeviceLine is what the panel sees of a device's key.
 type DeviceLine struct {
-	// Seen is when the device last connected, if it did since Orrery started.
+	// Seen is when the device last connected from outside, if it did since Orrery
+	// started.
 	Seen *time.Time `json:"seen,omitempty"`
 	// Changed means that this PC has another address now than when the device
 	// got its key, so that it needs a new one.
