@@ -388,7 +388,7 @@ func (p *installation) uninstall(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if strings.Contains(strings.ToLower(string(config.Text)), "orrery") || config.IPv6() || config.Values["origin_web_ui_allowed"] != "" {
+	if strings.Contains(strings.ToLower(string(config.Text)), "orrery") || config.IPv6() || config.Values["origin_web_ui_allowed"] != "" || !config.TrayIcon() {
 		return fmt.Errorf("the engine keeps settings of Orrery:\n%s", config.Text)
 	}
 	guest := p.devices["guest pc"]

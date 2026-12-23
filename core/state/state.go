@@ -93,6 +93,8 @@ type State struct {
 	// setup changed it, so uninstall can restore it. An empty string means
 	// the key was unset.
 	PreviousWebUIOrigin *string `json:"previousWebUIOrigin,omitempty"`
+	// PreviousTray is the same for its system_tray.
+	PreviousTray *string `json:"previousTray,omitempty"`
 	// ReplacingEngine means that setup has begun to put another engine in the
 	// place of the one that was there, and has not finished.
 	ReplacingEngine bool `json:"replacingEngine,omitempty"`

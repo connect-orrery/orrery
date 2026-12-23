@@ -405,6 +405,20 @@ func SetupPlan(h Host, r *Run) []Step {
 			}
 			return r.writeConfig(h, confSet(h.Config.Text, "origin_web_ui_allowed", "pc"))
 		},
+	}, Step{
+		ID: "engine.tray", Title: "Hide the engine's own icon beside the clock",
+		Done:     !h.Config.TrayIcon(),
+		Detail:   "Its menu and messages open the engine's admin page, which only Orrery can sign in to.",
+		elevated: true,
+		apply: func(context.Context) error {
+			if h.State.PreviousTray == nil {
+				prev := h.Config.Values["system_tray"]
+				if err := h.save(func(st *state.State) { st.PreviousTray = &prev }); err != nil {
+					return err
+				}
+			}
+			return r.writeConfig(h, confSet(h.Config.Text, "system_tray", "disabled"))
+		},
 	})
 	if usage == state.UsageAnywhere {
 		steps = append(steps, mobileDataStep(h, r))
@@ -634,12 +648,12 @@ func UninstallPlan(h Host, r *Run) []Step {
 	if h.Config.Path != "" {
 		conf := h.Config.Text
 		hooked := hasHook(conf, "")
-		restore := h.State.PreviousWebUIOrigin
+		origin, tray := h.State.PreviousWebUIOrigin, h.State.PreviousTray
 		// Setup turned IPv6 on only if its firewall rule is there.
 		ipv6 := h.FirewallRule && h.Config.IPv6()
 		steps = append(steps, Step{
-			ID: "engine.config", Title: "Remove Orrery's hook and restore the admin page setting",
-			Done: !hooked && restore == nil && !ipv6, elevated: true,
+			ID: "engine.config", Title: "Remove Orrery's hook and restore the engine's settings",
+			Done: !hooked && origin == nil && tray == nil && !ipv6, elevated: true,
 			apply: func(context.Context) error {
 				if hooked {
 					var err error
@@ -647,9 +661,14 @@ func UninstallPlan(h Host, r *Run) []Step {
 						return err
 					}
 				}
-				if restore != nil {
-					conf = confSet(conf, "origin_web_ui_allowed", *restore)
-					if err := h.save(func(st *state.State) { st.PreviousWebUIOrigin = nil }); err != nil {
+				if origin != nil {
+					conf = confSet(conf, "origin_web_ui_allowed", *origin)
+				}
+				if tray != nil {
+					conf = confSet(conf, "system_tray", *tray)
+				}
+				if origin != nil || tray != nil {
+					if err := h.save(func(st *state.State) { st.PreviousWebUIOrigin, st.PreviousTray = nil, nil }); err != nil {
 						return err
 					}
 				}

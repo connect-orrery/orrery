@@ -5,6 +5,7 @@ The newest version comes first. Its part becomes the text of the release.
 ## Next version
 
 - A guest's access still ends on time after the streaming engine took more than a minute to start. Until now Orrery could take your devices for gone meanwhile, and forget that end and which add-ons your TV has.
+- Beside the clock there is only Orrery's icon now, no longer a second one of Vibepollo, the streaming engine. Its menu and messages led to a page that you could not sign in to. Uninstalling Orrery brings it back.
 
 ## 0.7.3
 

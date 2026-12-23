@@ -256,7 +256,7 @@ func TestSetupAndUninstall(t *testing.T) {
 
 	h, _ := observe(ctx)
 	conf, _ := os.ReadFile(h.Config.Path)
-	if h.Config.WebUIOrigin() != "pc" || !h.Config.IPv6() || !m.firewallRule || !hasHook(conf, h.Exe) {
+	if h.Config.WebUIOrigin() != "pc" || h.Config.TrayIcon() || !h.Config.IPv6() || !m.firewallRule || !hasHook(conf, h.Exe) {
 		t.Fatalf("config after setup:\n%s", conf)
 	}
 	if _, err := os.Stat(h.Config.Path + ".orrery-backup"); err != nil {
@@ -334,7 +334,7 @@ func TestSetupAndUninstall(t *testing.T) {
 	}
 	h, _ = observe(ctx)
 	conf, _ = os.ReadFile(h.Config.Path)
-	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "origin_web_ui_allowed") || strings.Contains(string(conf), "address_family") {
+	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "origin_web_ui_allowed") || strings.Contains(string(conf), "system_tray") || strings.Contains(string(conf), "address_family") {
 		t.Fatalf("config after uninstall:\n%s", conf)
 	}
 	if m.firewallRule {
@@ -497,22 +497,23 @@ func TestUninstallWithoutEngine(t *testing.T) {
 	}
 	ctx := context.Background()
 	h, _ := found(ctx)
-	conf, err := setHook(confSet(confSet(mustRead(t, h.Config.Path), "address_family", "both"), "origin_web_ui_allowed", "pc"), h.Exe)
+	conf := confSet(confSet(mustRead(t, h.Config.Path), "address_family", "both"), "origin_web_ui_allowed", "pc")
+	conf, err := setHook(confSet(conf, "system_tray", "disabled"), h.Exe)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := new(Run).writeConfig(h, conf); err != nil {
 		t.Fatal(err)
 	}
-	lan := "lan"
-	if err := state.Save(h.StatePath, state.State{PreviousWebUIOrigin: &lan}); err != nil {
+	lan, on := "lan", "enabled"
+	if err := state.Save(h.StatePath, state.State{PreviousWebUIOrigin: &lan, PreviousTray: &on}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Execute(ctx, &Run{Sys: m}, observe, UninstallPlan, Options{}); err != nil {
 		t.Fatalf("%v (calls %q)", err, m.calls)
 	}
 	conf = mustRead(t, h.Config.Path)
-	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "address_family") || !strings.Contains(string(conf), "origin_web_ui_allowed = lan") {
+	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "address_family") || !strings.Contains(string(conf), "origin_web_ui_allowed = lan") || !strings.Contains(string(conf), "system_tray = enabled") {
 		t.Errorf("config after uninstall:\n%s", conf)
 	}
 	if m.firewallRule || m.autostart || fileExists(h.StatePath) || fileExists(h.Config.Path+backupSuffix) {
