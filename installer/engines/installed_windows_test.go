@@ -302,12 +302,17 @@ func (p *installation) mobileData(ctx context.Context) error {
 	return nil
 }
 
-func (p *installation) repair(ctx context.Context) error {
+// dropSetting takes one setting out of the engine's.
+func dropSetting(name string) error {
 	config, err := engine.FindConfig()
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(config.Path, regexp.MustCompile(`(?m)^global_prep_cmd.*$`).ReplaceAll(config.Text, nil), 0o600); err != nil {
+	return os.WriteFile(config.Path, regexp.MustCompile(`(?m)^`+name+`\b.*$`).ReplaceAll(config.Text, nil), 0o600)
+}
+
+func (p *installation) repair(ctx context.Context) error {
+	if err := dropSetting("global_prep_cmd"); err != nil {
 		return err
 	}
 	if nothingLeft(ctx, p.program) == nil {
@@ -340,6 +345,11 @@ func (p *installation) updateItself(ctx context.Context) error {
 
 // updateLatest installs over the latest release as an update from a phone does.
 func (p *installation) updateLatest(ctx context.Context) error {
+	// The release may not know this setting. Then it was never changed on a PC
+	// that comes from there, and the release has forgotten what it was here.
+	if err := dropSetting("system_tray"); err != nil {
+		return err
+	}
 	if err := p.runInstaller(ctx, "/unattended=1"); err != nil {
 		return err
 	}
