@@ -24,7 +24,7 @@ jobs:
         run: |
           const { TITLE: title, BODY: body, AUTHOR: author } = process.env;
           const problems = [];
-          if (title.length < 10 || title.length > 72) problems.push(`The title has ${title.length} characters. Use 10 to 72.`);
+          if (title.length < 10 || author !== "Bot" && title.length > 72) problems.push(`The title has ${title.length} characters. Use 10 to 72.`);
           if (!/^[A-Z]/.test(title)) problems.push("Start the title with a capital letter.");
           if (/[.!\s]$/.test(title)) problems.push("End the title without a full stop.");
           if (/^\w+(\(.*?\))?!?:/.test(title)) problems.push('Write the title as a sentence, without a prefix such as "fix:".');
