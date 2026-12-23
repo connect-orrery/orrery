@@ -137,7 +137,7 @@ Add-on 欢迎所有人参与，什么平台都行。你可以[自己写一个](.
 
 系统要求：使用 64 位 Intel 或 AMD 处理器的 Windows 10 或 11，以及支持硬件视频编码的显卡。目前只支持 Windows，以后可能会加上其他系统。
 
-1. 从[最新版本](https://github.com/connect-orrery/orrery/releases/latest)下载 `OrrerySetup.exe`（6 MB）并运行。如果出现 SmartScreen 提示，选择**更多信息**，再选择**仍要运行**。
+1. 从[最新版本](https://github.com/connect-orrery/orrery/releases/latest)下载 `OrrerySetup.exe` 并运行。如果出现 SmartScreen 提示，选择**更多信息**，再选择**仍要运行**。
 2. 按照向导完成设置。它会安装串流引擎；需要远程连接时，还会安装 Tailscale。
 3. 点击**添加设备**，按照对应设备的步骤操作。
 

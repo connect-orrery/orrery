@@ -870,6 +870,8 @@ let phone = "", appStore = "";
 
 // googlePlay says that an Android phone gets the apps there.
 let googlePlay = !inMainlandChina;
+// mirror says that it gets Moonlight from F-Droid's mirror in mainland China.
+let mirror = false;
 
 // foreign says that an iPhone from mainland China gets Tailscale with an Apple
 // account from another region.
@@ -947,14 +949,18 @@ function getApp(type, app) {
   if (type !== "phone") return [scan(app, type)];
   if (phone === "iphone") return appStore === "mainland" && app === "tailscale" ? otherAppStore() : [store(app + "-iphone", "App Store")];
   const other = button(googlePlay ? "Not in the phone’s app store?" : "Use Google Play instead", "quiet", "google play", () => { googlePlay = !googlePlay; draw(); });
-  return googlePlay ? [store(app + "-android", "Google Play"), other] : [...androidFile(app), other];
+  if (googlePlay) return [store(app + "-android", "Google Play"), other];
+  if (app !== "moonlight" || !inMainlandChina) return [...androidFile(app), other];
+  return [...androidFile(app, mirror),
+    el("div", "actions", button(mirror ? "Use the makers’ own file" : "Download not starting?", "quiet", "mirror", () => { mirror = !mirror; draw(); }), other)];
 }
 
-const download = app => outside(app + "-apk", app === "moonlight" ? say("Download Moonlight") : say("Download Tailscale"));
+const download = (app, from = "apk") => outside(app + "-" + from, app === "moonlight" ? say("Download Moonlight") : say("Download Tailscale"));
 
-const androidFile = app => [
-  el("p", "sub", fill("This is {app} for Android, straight from its makers. Open the file on the phone and allow the installation if Android asks.", { app: cap(app) })),
-  el("div", "scan", qrCode(app + "-apk"), download(app))];
+const androidFile = (app, mirror) => [
+  el("p", "sub", mirror ? t("This is the same Moonlight, built from its public source code by F-Droid, the open app store. It comes from a server of Nanjing University. Open the file on the phone and allow the installation if Android asks.")
+    : fill("This is {app} for Android, straight from its makers. Open the file on the phone and allow the installation if Android asks.", { app: cap(app) })),
+  el("div", "scan", qrCode(app + (mirror ? "-mirror" : "-apk")), download(app, mirror ? "mirror" : "apk"))];
 
 const otherAppStore = () => [
   el("p", "sub", t("The App Store in mainland China does not have Tailscale. An iPhone gets it with an Apple account from another region, which it needs only for the App Store. iCloud stays as it is.")),
@@ -968,7 +974,7 @@ const otherAppStore = () => [
 function noStore(...apps) {
   const help = el("details", "", el("summary", "", t("Not in the TV’s app store?")), el("div", "stack",
     el("p", "sub", t("An Android TV without Google Play takes the app from a USB stick: download it here from its makers, copy it to the stick and open it on the TV. The TV may ask you to allow apps from unknown sources.")),
-    el("div", "scan", ...apps.map(download)),
+    el("div", "scan", ...apps.map(app => download(app))),
     apps.includes("moonlight") ? el("p", "sub", t("Samsung and LG TVs do not have Moonlight. Connect a player with Google TV or Apple TV to the TV, and install it on that.")) : null));
   help.open = inMainlandChina;
   return help;

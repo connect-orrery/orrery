@@ -24,16 +24,19 @@ var Links = map[string]string{
 	"tailscale-android": "https://play.google.com/store/apps/details?id=com.tailscale.ipn",
 	"tailscale-iphone":  "https://apps.apple.com/app/id1470499037",
 	// The makers' newest files for Android devices without Google Play.
-	"moonlight-apk":   "https://github.com/moonlight-stream/moonlight-android/releases/latest/download/app-nonRoot-release.apk",
-	"tailscale-apk":   "https://pkgs.tailscale.com/stable/tailscale-android-universal-latest.apk",
-	"amneziawg":       "https://apps.apple.com/app/id6478942365",
-	"apple-account":   "https://support.apple.com/108647",
-	"tailscale-dns":   tailnet.DNSSettingsURL,
-	"tailscale-share": tailnet.MachinesURL,
-	"releases":        "https://github.com/connect-orrery/orrery/releases/latest",
-	"issues":          "https://github.com/connect-orrery/orrery/issues",
-	"report":          "https://github.com/connect-orrery/orrery/issues/new?template=bug.yml",
-	"repository":      "https://github.com/connect-orrery/orrery",
+	"moonlight-apk": "https://github.com/moonlight-stream/moonlight-android/releases/latest/download/app-nonRoot-release.apk",
+	// The same Moonlight from F-Droid, for mainland China, where GitHub does not
+	// always answer. A workflow checks every week that it is still the right file.
+	"moonlight-mirror": "https://mirror.nju.edu.cn/fdroid/repo/com.limelight_315.apk",
+	"tailscale-apk":    "https://pkgs.tailscale.com/stable/tailscale-android-universal-latest.apk",
+	"amneziawg":        "https://apps.apple.com/app/id6478942365",
+	"apple-account":    "https://support.apple.com/108647",
+	"tailscale-dns":    tailnet.DNSSettingsURL,
+	"tailscale-share":  tailnet.MachinesURL,
+	"releases":         "https://github.com/connect-orrery/orrery/releases/latest",
+	"issues":           "https://github.com/connect-orrery/orrery/issues",
+	"report":           "https://github.com/connect-orrery/orrery/issues/new?template=bug.yml",
+	"repository":       "https://github.com/connect-orrery/orrery",
 }
 
 // network is one that this PC is on.
@@ -117,7 +120,7 @@ func (s *Server) getGuide(*http.Request) (any, error) {
 		links["address"] = url + "/#address"
 	}
 	codes := map[string][]string{}
-	for _, k := range []string{"tailscale", "moonlight-android", "moonlight-iphone", "moonlight-apk",
+	for _, k := range []string{"tailscale", "moonlight-android", "moonlight-iphone", "moonlight-apk", "moonlight-mirror",
 		"tailscale-android", "tailscale-iphone", "tailscale-apk", "amneziawg", "panel", "address"} {
 		if code, err := qr.Encode(links[k]); err == nil && links[k] != "" {
 			codes[k] = code.Rows()

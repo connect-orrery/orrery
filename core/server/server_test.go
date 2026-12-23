@@ -268,7 +268,7 @@ func TestGuideHasPanelCode(t *testing.T) {
 	if got.Links["panel"] != "https://host.example.ts.net:47900" {
 		t.Errorf("unexpected links: %v", got.Links)
 	}
-	for _, k := range []string{"panel", "tailscale", "moonlight-android", "moonlight-iphone", "moonlight-apk", "tailscale-android", "tailscale-iphone", "tailscale-apk"} {
+	for _, k := range []string{"panel", "tailscale", "moonlight-android", "moonlight-iphone", "moonlight-apk", "moonlight-mirror", "tailscale-android", "tailscale-iphone", "tailscale-apk"} {
 		if len(got.QR[k]) == 0 {
 			t.Errorf("no code for %s", k)
 		}
