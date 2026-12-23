@@ -27,11 +27,8 @@ func check(ctx context.Context, program string, r setup.Release) error {
 	if err != nil {
 		return err
 	}
-	if _, err := engine.FindConfig(); !errors.Is(err, engine.ErrNoConfig) {
-		return errors.New("this PC has a streaming engine. Run this on an empty one")
-	}
-	if _, err := os.Stat(statePath); err == nil {
-		return errors.New("this PC has Orrery. Run this on an empty one")
+	if err := emptyPC(statePath); err != nil {
+		return err
 	}
 	if err := checkPermissions(ctx, r.Version); err != nil {
 		return err
@@ -79,6 +76,16 @@ func check(ctx context.Context, program string, r setup.Release) error {
 			return fmt.Errorf("%s: %w", look.name, err)
 		}
 		step(look.name)
+	}
+	return nil
+}
+
+func emptyPC(statePath string) error {
+	if _, err := engine.FindConfig(); !errors.Is(err, engine.ErrNoConfig) {
+		return errors.New("this PC has a streaming engine. Run this on an empty one")
+	}
+	if _, err := os.Stat(statePath); err == nil {
+		return errors.New("this PC has Orrery. Run this on an empty one")
 	}
 	return nil
 }
@@ -169,6 +176,14 @@ func (c *checker) pair(ctx context.Context, name, role string) error {
 	if err != nil {
 		return err
 	}
+	return c.letIn(name, func(pin string) error {
+		_, err := engine.Pair(ctx, a, engine.PairRequest{PIN: pin, Name: name, Role: role})
+		return err
+	})
+}
+
+// letIn has a new device ask to be paired, and calls enter with its PIN.
+func (c *checker) letIn(name string, enter func(pin string) error) error {
 	m, err := newMoonlight()
 	if err != nil {
 		return err
@@ -177,14 +192,11 @@ func (c *checker) pair(ctx context.Context, name, role string) error {
 	paired := make(chan error, 1)
 	go func() { paired <- m.pair(pin) }()
 	// The device has to ask before its PIN can be entered.
-	if err := within(30*time.Second, func() error {
-		_, err := engine.Pair(ctx, a, engine.PairRequest{PIN: pin, Name: name, Role: role})
-		return err
-	}); err != nil {
-		return fmt.Errorf("pairing as %s: %w", role, err)
+	if err := within(30*time.Second, func() error { return enter(pin) }); err != nil {
+		return fmt.Errorf("pairing %s: %w", name, err)
 	}
 	if err := <-paired; err != nil {
-		return fmt.Errorf("pairing as %s: %w", role, err)
+		return fmt.Errorf("pairing %s: %w", name, err)
 	}
 	c.devices[name] = m
 	return nil
