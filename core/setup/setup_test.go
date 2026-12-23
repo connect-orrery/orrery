@@ -380,6 +380,29 @@ func serveInstaller(t *testing.T) {
 	downloadClient = files.Client()
 }
 
+// TestEngineFromOrrerySetup installs the engine without a network, and does not
+// trust a file that is not the engine.
+func TestEngineFromOrrerySetup(t *testing.T) {
+	serveInstaller(t)
+	file := filepath.Join(t.TempDir(), "engine-brought.exe")
+	defer func(was func() string) { brought = was }(brought)
+	brought = func() string { return file }
+	for content, want := range map[string]error{"fake installer": update.ErrRestart, "something else": update.ErrOffline} {
+		if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		offline := EngineRelease
+		offline.URL = "https://127.0.0.1:1/setup.exe"
+		m := &fakeMachine{t: t, dir: t.TempDir()}
+		if err := installEngine(t.Context(), m, offline, "", func() bool { return false }); err != want {
+			t.Errorf("%s: got %v, want %v", content, err, want)
+		}
+		if used := fileExists(file); used != (want == update.ErrOffline) {
+			t.Errorf("%s: the file is there: %t", content, used)
+		}
+	}
+}
+
 // TestReplaceEngine puts Vibepollo into the folder of an engine that Orrery
 // cannot work with, which is where the paired devices are.
 func TestReplaceEngine(t *testing.T) {

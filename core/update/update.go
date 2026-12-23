@@ -28,6 +28,9 @@ import (
 // The files of a release.
 const (
 	InstallerName = "OrrerySetup.exe"
+	// SmallName is the installer without the streaming engine, which only a new
+	// PC needs.
+	SmallName     = "OrreryUpdate.exe"
 	ReleaseName   = "release.json"
 	SignatureName = "release.sig"
 )
@@ -84,6 +87,8 @@ type Release struct {
 	Version string `json:"version"`
 	// SHA256 is the hash of its installer.
 	SHA256 string `json:"sha256"`
+	// Small is the hash of the one without the streaming engine, or empty.
+	Small string `json:"small,omitempty"`
 }
 
 // Source is where releases come from, and the keys that may sign them.
@@ -142,6 +147,9 @@ func (s Source) Newer(ctx context.Context, current string) (*Release, error) {
 	if !Later(r.Version, current) {
 		return nil, nil
 	}
+	if r.Small != "" {
+		r.SHA256 = r.Small // of what Download fetches
+	}
 	return &r, nil
 }
 
@@ -158,7 +166,11 @@ func (s Source) Download(ctx context.Context, r Release, dir string) (string, er
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	res, err := Get(ctx, s.Client, s.URL+"/download/v"+r.Version+"/"+InstallerName)
+	name := InstallerName
+	if r.Small != "" {
+		name = SmallName
+	}
+	res, err := Get(ctx, s.Client, s.URL+"/download/v"+r.Version+"/"+name)
 	if err != nil {
 		return "", err
 	}
@@ -166,7 +178,7 @@ func (s Source) Download(ctx context.Context, r Release, dir string) (string, er
 	if res.StatusCode != http.StatusOK {
 		return "", ErrOffline
 	}
-	path := filepath.Join(dir, InstallerName)
+	path := filepath.Join(dir, name)
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o700)
 	if err != nil {
 		return "", err

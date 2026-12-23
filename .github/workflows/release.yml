@@ -42,11 +42,13 @@ jobs:
         with:
           subject-path: |
             dist/OrrerySetup.exe
+            dist/OrreryUpdate.exe
             dist/bin/*.exe
       # The part after the # is what the page shows. The files keep their names.
       - run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Orrery ${GITHUB_REF_NAME#v}" --notes-file notes.md \
             "dist/OrrerySetup.exe#OrrerySetup.exe (for Windows 10 and 11)" \
+            "dist/OrreryUpdate.exe#Update file for Orrery (program)" \
             "dist/release.json#Update file for Orrery (version)" \
             "dist/release.sig#Update file for Orrery (signature)"
         env:

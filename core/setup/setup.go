@@ -777,7 +777,7 @@ func engineInstallTitle(h Host) string {
 }
 
 func engineInstallDetail(h Host) string {
-	detail := fmt.Sprintf("Downloads %s and checks its SHA-256 before running it silently.", EngineRelease.URL)
+	detail := fmt.Sprintf("Takes the file that came with OrrerySetup or downloads %s, and checks its SHA-256 before running it silently.", EngineRelease.URL)
 	if h.Replace != "" {
 		detail += fmt.Sprintf(" It uninstalls %s, whose settings and paired devices stay.", h.Replace)
 	}

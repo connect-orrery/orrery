@@ -104,9 +104,9 @@ addresses and paths are left out: only values from a fixed list are filled in.
 
 ## Supply chain
 
-- Vibepollo is downloaded from its GitHub releases and installed only if its
-  SHA-256 matches the one built into Orrery or the one in a signed list of newer
-  versions.
+- OrrerySetup brings the installer of Vibepollo from its GitHub releases, or
+  Orrery downloads it from there. It is installed only if its SHA-256 matches the
+  one built into Orrery or the one in a signed list of newer versions.
 - GitHub Actions tests new versions of Vibepollo with Orrery and adds those that
   pass to that list. The test fails if a permission has changed its meaning. A
   version reaches everyone a week after its release. The list has a key of its

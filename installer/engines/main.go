@@ -9,6 +9,9 @@
 //	                                           list and signs it with
 //	                                           $ORRERY_ENGINES_KEY
 //
+//	go run ./installer/engines pinned          prints the address and the hash of
+//	                                           the one that OrrerySetup brings
+//
 // An <engine> is described in JSON, as next prints it.
 package main
 
@@ -58,8 +61,11 @@ func run(ctx context.Context, args []string) error {
 		return check(ctx, program, r)
 	case len(args) == 1 && args[0] == "publish":
 		return publish(ctx)
+	case len(args) == 1 && args[0] == "pinned":
+		fmt.Println(setup.EngineRelease.URL, setup.EngineRelease.SHA256)
+		return nil
 	}
-	return errors.New("usage: engines next <x.y.z> | check <engine> | publish")
+	return errors.New("usage: engines next <x.y.z> | check <engine> | publish | pinned")
 }
 
 // published returns the list as it is now.

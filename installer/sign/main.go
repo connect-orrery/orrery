@@ -5,7 +5,7 @@
 //	                                            first is lost
 //	go run ./installer/sign key engines <file>  makes the key for the list of
 //	                                            tested engines
-//	go run ./installer/sign release <x.y.z>     signs dist/OrrerySetup.exe with
+//	go run ./installer/sign release <x.y.z>     signs the installers in dist with
 //	                                            $ORRERY_RELEASE_KEY
 //
 // Keep the files with the keys secret.
@@ -96,12 +96,16 @@ func signRelease(version string) error {
 	if !ok || !slices.ContainsFunc(official.Keys, func(k ed25519.PublicKey) bool { return k.Equal(key.Public()) }) {
 		return errors.New("ORRERY_RELEASE_KEY is not a key this version of Orrery trusts")
 	}
-	setup, err := os.ReadFile(filepath.Join("dist", update.InstallerName))
-	if err != nil {
-		return err
+	r := update.Release{Version: version}
+	for name, hash := range map[string]*string{update.InstallerName: &r.SHA256, update.SmallName: &r.Small} {
+		installer, err := os.ReadFile(filepath.Join("dist", name))
+		if err != nil {
+			return err
+		}
+		sum := sha256.Sum256(installer)
+		*hash = hex.EncodeToString(sum[:])
 	}
-	sum := sha256.Sum256(setup)
-	descriptor, signature, err := update.Sign(update.Release{Version: version, SHA256: hex.EncodeToString(sum[:])}, key)
+	descriptor, signature, err := update.Sign(r, key)
 	if err != nil {
 		return err
 	}

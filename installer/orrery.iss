@@ -36,7 +36,11 @@ Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
 OutputDir=..\dist
+#ifdef Small
+OutputBaseFilename=OrreryUpdate
+#else
 OutputBaseFilename=OrrerySetup
+#endif
 SetupLogging=yes
 
 ; One for each language in core\words. They are for the uninstaller; the
@@ -117,6 +121,10 @@ zh_tw.EngineStays=Vibepollo 還在這台電腦上，已加入的裝置仍然可�
 Source: "{#Bin}\orrery.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Bin}\orrery-desktop.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+#ifndef Small
+; Setup takes this out again once the engine is installed.
+Source: "..\dist\engine\VibepolloSetup.exe"; DestDir: "{app}"; Flags: ignoreversion nocompression solidbreak; Check: not HasEngine
+#endif
 
 ; What the owner saved goes with "orrery uninstall". The folder "addons" stays if it says
 ; how to undo what add-ons changed on a TV, for an Orrery that is installed again.
@@ -161,6 +169,17 @@ var
 
 function SetForegroundWindow(Window: HWND): BOOL;
 external 'SetForegroundWindow@user32.dll stdcall';
+
+// HasEngine looks for the streaming engine and sets EngineRemover.
+function HasEngine: Boolean;
+begin
+  EngineRemover := '';
+  if RegQueryStringValue(HKLM64, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Vibepollo', 'UninstallString', EngineRemover) then
+    EngineRemover := RemoveQuotes(EngineRemover);
+  Result := FileExists(EngineRemover);
+  if not Result then
+    EngineRemover := '';
+end;
 
 // Unattended means that the owner started this update from a phone. It runs with
 // the rights that Orrery has from Windows for that.
@@ -307,12 +326,9 @@ procedure AskAboutEngine;
 var
   Remove: Boolean;
 begin
-  if not RegQueryStringValue(HKLM64, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Vibepollo', 'UninstallString', EngineRemover) then
+  if not HasEngine then
     Exit;
-  EngineRemover := RemoveQuotes(EngineRemover);
-  if not FileExists(EngineRemover) then
-    Remove := False
-  else if UninstallSilent then
+  if UninstallSilent then
     Remove := ExpandConstant('{param:engine|keep}') = 'remove'
   else
     Remove := TaskDialogMsgBox(CustomMessage('EngineToo'), CustomMessage('EngineAbout'),

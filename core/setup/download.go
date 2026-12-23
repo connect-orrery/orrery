@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -59,22 +60,27 @@ func UpdateEngine(ctx context.Context, r Release) error {
 	return err
 }
 
-// installEngine downloads r and installs it into dir, for which the process needs
-// administrator rights. Without dir the engine goes where it is, or where its
+// installEngine installs r into dir, for which the process needs administrator
+// rights. It takes the file that OrrerySetup brought, or downloads r. Without dir the engine goes where it is, or where its
 // installer puts it. It returns update.ErrRestart if Windows has to restart
 // afterwards. While Windows is busy with another installation it waits, and it
 // stops when already says that the engine is there.
 func installEngine(ctx context.Context, sys System, r Release, dir string, already func() bool) error {
-	installer, err := download(ctx, r, os.TempDir())
-	if err != nil {
-		return err
-	}
-	defer os.Remove(installer)
+	installer := brought()
 	held, err := update.Hold(installer, r.SHA256)
 	if err != nil {
-		return err
+		if installer, err = download(ctx, r, os.TempDir()); err != nil {
+			return err
+		}
+		if held, err = update.Hold(installer, r.SHA256); err != nil {
+			return errors.Join(err, os.Remove(installer))
+		}
 	}
-	defer held.Close()
+	defer func() {
+		held.Close()
+		// Nobody needs it a second time, and a failed one is tried again online.
+		os.Remove(installer)
+	}()
 	args := []string{"/qn", "/norestart"}
 	if dir != "" {
 		args = append(args, "INSTALL_ROOT="+dir)
@@ -95,6 +101,13 @@ func installEngine(ctx context.Context, sys System, r Release, dir string, alrea
 			return nil
 		}
 	}
+}
+
+// brought is where OrrerySetup puts the installer of EngineRelease on a PC that
+// has no engine yet.
+var brought = func() string {
+	exe, _ := os.Executable()
+	return filepath.Join(filepath.Dir(exe), "VibepolloSetup.exe")
 }
 
 // UpdateEngineNow is the work of update.UpdateEngineJob: it updates the engine to

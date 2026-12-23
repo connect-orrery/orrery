@@ -110,6 +110,35 @@ func TestDownload(t *testing.T) {
 }
 
 // TestInstallChecksFirst never gets as far as starting anything.
+// TestDownloadSmall leaves the streaming engine out of an update, once releases
+// say that they have a file for that.
+func TestDownloadSmall(t *testing.T) {
+	public, private, _ := ed25519.GenerateKey(nil)
+	sum := sha256.Sum256([]byte("small"))
+	descriptor, sig, err := Sign(Release{Version: "1.2.3", SHA256: "ab", Small: hex.EncodeToString(sum[:])}, private)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := serve(t, []ed25519.PublicKey{public}, map[string][]byte{"/latest/download/" + ReleaseName: descriptor,
+		"/latest/download/" + SignatureName: sig, "/download/v1.2.3/" + SmallName: []byte("small")})
+	r, err := s.Newer(t.Context(), "1.2.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path, err := s.Download(t.Context(), *r, filepath.Join(t.TempDir(), "update"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := genuine(f, r.SHA256); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestInstallChecksFirst(t *testing.T) {
 	path := filepath.Join(t.TempDir(), InstallerName)
 	os.WriteFile(path, []byte("not the installer"), 0o700)

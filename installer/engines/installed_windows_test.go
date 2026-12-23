@@ -81,6 +81,9 @@ func (p *installation) install(ctx context.Context) error {
 	if err := p.runInstaller(ctx); err != nil {
 		return err
 	}
+	if _, err := os.Stat(filepath.Join(p.folder, "VibepolloSetup.exe")); err == nil {
+		return errors.New("the engine that the installer brought was not used, or left behind")
+	}
 	out, err := exec.CommandContext(ctx, p.program, "version").Output()
 	p.version = strings.TrimSpace(strings.TrimPrefix(string(out), "orrery "))
 	if err != nil {
