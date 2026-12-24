@@ -2,10 +2,13 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
-## Next version
+## 0.8.1
 
-- Orrery now helps when a device away from home did not connect directly, which makes the picture slower. It checks whether IPv6 is on in Windows and whether the PC and the device have public IPv6 addresses, shows what it found, and leads you through what is missing one step at a time. If you get stuck, it has a text for the AI you like to use, which then guides you through your own router. Orrery notices by itself when it is done. As long as everything connects directly, you never see any of this.
-- iPhones that use AmneziaWG get the same help when the home network does not let them in. Until now, Orrery only said that it does not work.
+- When a device away from home does not connect directly, its picture goes through one of Tailscale's relay servers, which makes it slower. Orrery now tells you when that happened and shows what it checked: whether IPv6 is on in Windows, and whether the PC and the device have public IPv6 addresses. It then leads you through what is missing, one step at a time, and notices by itself when it is done. As long as everything connects directly, you never see any of this.
+- If you can't find the setting in your router, Orrery has a text for the AI you like to use. The AI then asks which router you have and guides you through it.
+- iPhones that use AmneziaWG get the same help when they can't reach the PC. Until now, Orrery only said that it does not work.
+
+Every router and every internet provider is a little different. If a step does not fit yours, please [tell us](https://github.com/connect-orrery/orrery/issues).
 
 ## 0.8.0
 
