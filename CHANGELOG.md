@@ -2,6 +2,10 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## Next version
+
+- If one of your devices is ever hacked or stolen, it can now try less on your PC. Through Tailscale, your devices could reach every program on the PC that waits for connections, such as Windows file sharing. With the Tailscale that comes with Orrery, they now only reach streaming and Orrery's own page. A Tailscale that you installed yourself is not limited, because you may use it for more than Orrery.
+
 ## 0.8.1
 
 - When a device away from home does not connect directly, its picture goes through one of Tailscale's relay servers, which makes it slower. Orrery now tells you when that happened and shows what it checked: whether IPv6 is on in Windows, and whether the PC and the device have public IPv6 addresses. It then leads you through what is missing, one step at a time, and notices by itself when it is done. As long as everything connects directly, you never see any of this.

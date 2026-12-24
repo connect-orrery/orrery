@@ -18,6 +18,9 @@ import (
 // Service is the name of Tailscale's service, whoever installed it.
 const Service = "Tailscale"
 
+// AdapterGUID is that of Tailscale's network adapter, the same on every PC.
+const AdapterGUID = "{37217669-42DA-4657-A55B-0D995D328250}"
+
 // BuiltIn is the program of the Tailscale that OrrerySetup brings.
 func BuiltIn() string {
 	exe, _ := os.Executable()

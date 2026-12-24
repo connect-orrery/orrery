@@ -43,6 +43,9 @@ type fakeMachine struct {
 	adminCert          []byte
 	firewallRule       bool
 	lineRule           bool
+	tailnetRule        bool
+	noFirewall         bool
+	ownTailscale       bool
 	hidden             bool // the engine's entry in the Start menu
 	// installs counts the engine installations. The engine's settings appear
 	// only after the host was looked at slow more times.
@@ -104,6 +107,15 @@ func (m *fakeMachine) Exec(_ context.Context, name string, args ...string) error
 		}
 		m.installs++
 		return fmt.Errorf("installer: %w", exitCode(3010))
+	case name == "netsh" && m.noFirewall:
+		return errors.New("netsh: exit status 1")
+	case name == "netsh" && args[4] == "name="+tailnetRule:
+		m.tailnetRule = false
+	case name == "powershell" && strings.Contains(args[3], tailnetRule):
+		if m.noFirewall {
+			return errors.New("powershell: exit status 1")
+		}
+		m.tailnetRule = true
 	case name == "netsh" && args[4] == "name="+lineRule:
 		m.lineRule = args[2] == "add"
 	case name == "netsh":
@@ -147,7 +159,7 @@ func (m *fakeMachine) observe(adminPort int) func(context.Context) (Host, error)
 			}
 		}
 		h := Host{
-			Tailnet:       tailnet.Status{Installed: m.tailscaleInstalled, BuiltIn: m.tailscaleInstalled},
+			Tailnet:       tailnet.Status{Installed: m.tailscaleInstalled, BuiltIn: m.tailscaleInstalled && !m.ownTailscale},
 			AdminPort:     adminPort,
 			Exe:           `C:\Program Files\Orrery\orrery.exe`,
 			StatePath:     filepath.Join(m.dir, "state.json"),
@@ -156,6 +168,7 @@ func (m *fakeMachine) observe(adminPort int) func(context.Context) (Host, error)
 			StartMenuLink: filepath.Join(m.dir, "Orrery.lnk"),
 			FirewallRule:  m.firewallRule,
 			LineRule:      m.lineRule,
+			TailnetRule:   m.tailnetRule,
 		}
 		if m.installs > 0 {
 			h.Service = "VibepolloService"
@@ -540,7 +553,7 @@ func TestMobileDataPlan(t *testing.T) {
 // TestUninstallWithoutEngine removes everything of Orrery's from a PC whose
 // engine was uninstalled first, which leaves its settings behind.
 func TestUninstallWithoutEngine(t *testing.T) {
-	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, firewallRule: true, lineRule: true, autostart: true}
+	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, firewallRule: true, lineRule: true, tailnetRule: true, autostart: true}
 	m.installEngine()
 	// The engine is gone, and its settings are still there.
 	found := m.observe(0)
@@ -570,8 +583,8 @@ func TestUninstallWithoutEngine(t *testing.T) {
 	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "address_family") || !strings.Contains(string(conf), "origin_web_ui_allowed = lan") || !strings.Contains(string(conf), "system_tray = enabled") {
 		t.Errorf("config after uninstall:\n%s", conf)
 	}
-	if m.firewallRule || m.lineRule || m.autostart || fileExists(h.StatePath) || fileExists(h.Config.Path+backupSuffix) {
-		t.Errorf("left: firewall rules %v %v, autostart %v, state %v, backup %v", m.firewallRule, m.lineRule, m.autostart, fileExists(h.StatePath), fileExists(h.Config.Path+backupSuffix))
+	if m.firewallRule || m.lineRule || m.tailnetRule || m.autostart || fileExists(h.StatePath) || fileExists(h.Config.Path+backupSuffix) {
+		t.Errorf("left: firewall rules %v %v %v, autostart %v, state %v, backup %v", m.firewallRule, m.lineRule, m.tailnetRule, m.autostart, fileExists(h.StatePath), fileExists(h.Config.Path+backupSuffix))
 	}
 }
 
@@ -590,6 +603,49 @@ func TestLinePlan(t *testing.T) {
 	program := filepath.Join(filepath.Dir(h.Exe), "orrery-direct.exe")
 	if want := []string{"netsh advfirewall firewall add rule name=" + lineRule + " dir=in action=allow protocol=UDP program=" + program}; !slices.Equal(m.calls, want) {
 		t.Errorf("got %q", m.calls)
+	}
+}
+
+// TestTailnetRule limits the built-in Tailscale and no other.
+func TestTailnetRule(t *testing.T) {
+	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, gamestreamPort: 50000}
+	m.installEngine()
+	run := func() {
+		t.Helper()
+		if _, err := Execute(t.Context(), &Run{Sys: m}, m.observe(0), TailscalePlan, Options{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run()
+	run()
+	want := []string{
+		"tailscaled.exe install-system-daemon", "net start Tailscale",
+		"powershell -NoProfile -NonInteractive -Command " + tailnetScript("1-79,81-442,444-47899,47901-49994,49996-49999,50001-50020,50022-65535", "1-50008,50012-65535"),
+	}
+	if !slices.Equal(m.calls, want) {
+		t.Errorf("got %q", m.calls)
+	}
+	// The owner puts a Tailscale of their own in its place.
+	m.ownTailscale = true
+	run()
+	if m.tailnetRule {
+		t.Error("it limits a Tailscale that the owner installed")
+	}
+	m.calls = nil
+	run()
+	if len(m.calls) != 0 {
+		t.Errorf("an owner's Tailscale is changed: %q", m.calls)
+	}
+}
+
+// TestNoFirewall sets everything else up on a PC whose firewall is turned off.
+func TestNoFirewall(t *testing.T) {
+	for _, own := range []bool{false, true} {
+		m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, noFirewall: true, tailscaleInstalled: true, ownTailscale: own, tailnetRule: own}
+		left, err := Execute(t.Context(), &Run{Sys: m}, m.observe(0), TailscalePlan, Options{})
+		if err != nil || len(left) != 1 || left[0].ID != "tailnet.ports" {
+			t.Errorf("own %t: left %+v, %v", own, left, err)
+		}
 	}
 }
 

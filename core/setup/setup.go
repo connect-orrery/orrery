@@ -64,6 +64,12 @@ const (
 // outside. Nothing else is let in by it.
 const lineRule = "Orrery: phones with a key, without Tailscale"
 
+// tailnetRule keeps devices on the tailnet out of everything on this PC that is
+// not for them. Tailscale tells Windows' firewall to let them reach every program,
+// and a rule that blocks comes before one that allows. Setup makes it only once, so
+// a version of Orrery that opens another port has to replace it.
+const tailnetRule = "Orrery: only streaming and Orrery through Tailscale"
+
 // AdminUser is the engine admin account setup creates for Orrery.
 const AdminUser = "orrery"
 
@@ -99,8 +105,8 @@ type Host struct {
 	EngineLinkHidden bool
 	// FirewallRule reports whether firewallRule exists.
 	FirewallRule bool
-	// LineRule does the same for lineRule.
-	LineRule bool
+	// LineRule does the same for lineRule, and TailnetRule for tailnetRule.
+	LineRule, TailnetRule bool
 	// Unattended reports whether the owner's phone may start jobs that need
 	// administrator rights, and UnattendedComplete whether each has its task.
 	Unattended, UnattendedComplete bool
@@ -129,6 +135,7 @@ func Observe(ctx context.Context, sys System) (Host, error) {
 		h.EngineLink, h.EngineLinkHidden = link, isHidden(link)
 	}
 	h.FirewallRule, h.LineRule = hasRule(ctx, sys, firewallRule), hasRule(ctx, sys, lineRule)
+	h.TailnetRule = hasRule(ctx, sys, tailnetRule)
 	h.Unattended = update.UnattendedAllowed()
 	h.UnattendedComplete = h.Unattended && update.UnattendedComplete()
 	if h.Exe, err = os.Executable(); err != nil {
@@ -200,6 +207,8 @@ type Run struct {
 	newAccount bool
 	// noTailscale means Tailscale could not be installed.
 	noTailscale bool
+	// tailnetRuleFailed means that Windows' firewall did not take tailnetRule.
+	tailnetRuleFailed bool
 	// tailscaleRemoved means that this run took the built-in one away.
 	tailscaleRemoved bool
 	// windowsRestart means the engine's drivers need Windows to restart.
@@ -450,7 +459,7 @@ func SetupPlan(h Host, r *Run) []Step {
 	if usage == state.UsageAnywhere {
 		steps = append(steps, mobileDataStep(h, r))
 	}
-	steps = append(steps, Step{
+	steps = append(steps, tailnetStep(h, r), Step{
 		ID: "engine.hook", Title: "Report streaming sessions to Orrery",
 		Done:     hasHook(h.Config.Text, h.Exe),
 		Detail:   fmt.Sprintf("Adds %s hook to the engine's global_prep_cmd; other entries are kept.", h.Exe),
@@ -574,6 +583,52 @@ func mobileDataStep(h Host, r *Run) Step {
 	}
 }
 
+// tailnetStep closes tailnet.ClosedPorts to the tailnet. A Tailscale that the
+// owner installed may be there for more than Orrery, so it is not limited, not even
+// if it took the place of the built-in one.
+func tailnetStep(h Host, r *Run) Step {
+	step := Step{
+		ID: "tailnet.ports", Title: "Let devices away from home reach only streaming and Orrery",
+		Done:     !h.Tailnet.Installed || h.TailnetRule == h.Tailnet.BuiltIn,
+		Manual:   r.tailnetRuleFailed, // the rest works without it
+		Detail:   "A firewall rule keeps devices that come through Tailscale out of the other programs on this PC, such as file sharing.",
+		elevated: true,
+		apply: func(ctx context.Context) error {
+			remove := func() error {
+				return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+tailnetRule)
+			}
+			if !h.Tailnet.BuiltIn {
+				r.tailnetRuleFailed = remove() != nil
+				return nil
+			}
+			tcp, udp := tailnet.ClosedPorts(line.EnginePorts(h.Config.Port()))
+			if err := r.Sys.Exec(ctx, "powershell", "-NoProfile", "-NonInteractive", "-Command", tailnetScript(tcp, udp)); err != nil {
+				remove() // it may have come half way
+				r.tailnetRuleFailed = true
+			}
+			return nil
+		},
+	}
+	if r.tailnetRuleFailed {
+		step.Detail = "Windows' firewall did not take the rule. Run OrrerySetup again."
+	} else if !h.Tailnet.BuiltIn {
+		step.Title, step.Detail = "Stop limiting what devices away from home can reach", "The Tailscale on this PC is now one that you installed yourself."
+	}
+	return step
+}
+
+// tailnetScript makes tailnetRule. It is for Tailscale's network adapter and not
+// for its addresses, because internet providers and other VPNs use the same range.
+// The adapter appears a moment after Tailscale has started. Without it, the rule
+// would be for every network. netsh knows no rules for one adapter.
+func tailnetScript(tcp, udp string) string {
+	script := "$ErrorActionPreference = 'Stop'; for ($i = 0; $i -lt 10; $i++) { $card = Get-NetAdapter | Where-Object InterfaceGuid -eq '" + tailnet.AdapterGUID + "'; if ($card) { break }; Start-Sleep 1 }; if (!$card) { throw 'no adapter' }"
+	for _, closed := range [][2]string{{"TCP", tcp}, {"UDP", udp}} {
+		script += fmt.Sprintf("; New-NetFirewallRule -DisplayName '%s' -Direction Inbound -Action Block -InterfaceAlias $card.Name -Protocol %s -LocalPort ('%s' -split ',') | Out-Null", tailnetRule, closed[0], closed[1])
+	}
+	return script
+}
+
 // restartStep makes the engine read its settings again.
 func restartStep(h Host, r *Run) Step {
 	return Step{
@@ -599,11 +654,11 @@ func MobileDataPlan(h Host, r *Run) []Step {
 	return []Step{mobileDataStep(h, r), restartStep(h, r)}
 }
 
-// TailscalePlan lists only the step that turns the built-in Tailscale on. It
-// leaves Orrery's own state alone, like MobileDataPlan.
+// TailscalePlan lists only the steps that turn the built-in Tailscale on. They
+// leave Orrery's own state alone, like MobileDataPlan.
 func TailscalePlan(h Host, r *Run) []Step {
 	r.Usage = state.UsageAnywhere
-	return tailscaleSteps(h, r)[:1]
+	return []Step{tailscaleSteps(h, r)[0], tailnetStep(h, r)}
 }
 
 // LinePlan lists only the step that lets phones without Tailscale through
@@ -804,6 +859,12 @@ func UninstallPlan(h Host, r *Run) []Step {
 			r.tailscaleRemoved = true
 			r.Sys.RemoveTailscale(ctx)
 			return nil
+		},
+	}, Step{
+		ID: "tailnet.ports", Title: "Remove the firewall rule for devices away from home",
+		Done: !h.TailnetRule, elevated: true,
+		apply: func(ctx context.Context) error {
+			return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+tailnetRule)
 		},
 	})
 	if h.StartMenuLink != "" && fileExists(h.StartMenuLink) {

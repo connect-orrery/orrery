@@ -361,7 +361,10 @@ func (p *installation) updateLatest(ctx context.Context) error {
 
 const updateTask = "Orrery Update"
 
-var firewallRule = []string{"advfirewall", "firewall", "show", "rule", "name=Orrery: no internet IPv6 to the streaming engine"}
+var (
+	firewallRule = []string{"advfirewall", "firewall", "show", "rule", "name=Orrery: no internet IPv6 to the streaming engine"}
+	tailnetRule  = []string{"advfirewall", "firewall", "show", "rule", "name=Orrery: only streaming and Orrery through Tailscale"}
+)
 
 func exists(program string, query ...string) bool {
 	return exec.Command(program, query...).Run() == nil
@@ -398,8 +401,8 @@ func (p *installation) uninstall(ctx context.Context, args ...string) error {
 		return errors.New("Windows still starts Orrery")
 	case exists("schtasks", "/query", "/tn", updateTask):
 		return errors.New("a phone could still start updates")
-	case exists("netsh", firewallRule...):
-		return errors.New("the firewall rule is still there")
+	case exists("netsh", firewallRule...), exists("netsh", tailnetRule...):
+		return errors.New("a firewall rule is still there")
 	}
 	link := filepath.Join(os.Getenv("ProgramData"), "Microsoft", "Windows", "Start Menu", "Programs", "Vibepollo", "Vibepollo.lnk")
 	if slices.Contains(args, removeEngine) {
@@ -455,6 +458,9 @@ func (p *installation) again(ctx context.Context) error {
 		return nil
 	}); err != nil {
 		return err
+	}
+	if !exists("netsh", tailnetRule...) {
+		return errors.New("Tailscale reaches every program on this PC")
 	}
 	if err := p.uninstall(ctx, removeEngine); err != nil {
 		return err

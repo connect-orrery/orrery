@@ -21,7 +21,13 @@ version.
 | The way in for phones without Tailscale | The internet, for phones with a key, and only while there is one. It is closed until the owner gives a phone its key. |
 
 Away from home, devices connect through Tailscale, which needs no open port on
-the router.
+the router. Tailscale tells Windows' firewall to let its devices reach every
+program on the PC. With the Tailscale that comes with Orrery, a firewall rule
+leaves only the ports for streaming and for Orrery's page, so that a device that
+somebody else got hold of cannot try file sharing or other programs. A Tailscale
+that the owner installed may be there for just that, so Orrery does not limit it.
+The [access controls](https://tailscale.com/docs/features/access-control) of
+Tailscale can.
 
 ## Phones without Tailscale
 
