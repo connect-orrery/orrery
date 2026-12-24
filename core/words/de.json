@@ -328,7 +328,7 @@
   "HDR": "HDR",
   "unlock this PC before adding a device": "entsperre diesen PC, bevor du ein Gerät hinzufügst",
   "{h} h": "{h} Std.",
-  "the device did not finish connecting. Check the digits it shows now, and try again": "das Gerät hat die Verbindung nicht abgeschlossen. Sieh nach, welche Ziffern es jetzt zeigt, und versuche es erneut",
+  "the device did not finish connecting. If it was connected before, it may already work again. Otherwise check the digits it shows now, and try again": "das Gerät hat die Verbindung nicht abgeschlossen. War es schon einmal verbunden, funktioniert es vielleicht schon wieder. Sieh sonst nach, welche Ziffern es jetzt zeigt, und versuche es erneut",
   "Also use it away from home?": "Auch unterwegs nutzen?",
   "Where it works": "Wo es funktioniert",
   "At home": "Zu Hause",

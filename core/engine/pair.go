@@ -14,8 +14,9 @@ import (
 var ErrNameTaken = errors.New("another device already has this name")
 
 // ErrPairUnfinished means the device did not come back after its PIN was
-// entered, which is what happens when the PIN was wrong.
-var ErrPairUnfinished = errors.New("the device did not finish connecting. Check the digits it shows now, and try again")
+// entered. The PIN was wrong, or the engine knew the device already and kept it as
+// it was.
+var ErrPairUnfinished = errors.New("the device did not finish connecting. If it was connected before, it may already work again. Otherwise check the digits it shows now, and try again")
 
 var pinPattern = regexp.MustCompile(`^[0-9]{4}$`)
 

@@ -328,7 +328,7 @@
   "HDR": "HDR",
   "unlock this PC before adding a device": "기기를 추가하기 전에 이 PC의 잠금을 푸세요",
   "{h} h": "{h}시간",
-  "the device did not finish connecting. Check the digits it shows now, and try again": "기기가 연결을 마치지 못했습니다. 지금 표시된 숫자를 확인하고 다시 시도하세요",
+  "the device did not finish connecting. If it was connected before, it may already work again. Otherwise check the digits it shows now, and try again": "기기가 연결을 마치지 못했습니다. 전에 연결한 적이 있는 기기라면 이미 다시 작동할 수 있습니다. 그렇지 않으면 지금 표시된 숫자를 확인하고 다시 시도하세요",
   "Also use it away from home?": "밖에서도 사용할까요?",
   "Where it works": "사용할 수 있는 곳",
   "At home": "집에서",

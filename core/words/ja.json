@@ -328,7 +328,7 @@
   "HDR": "HDR",
   "unlock this PC before adding a device": "デバイスを追加する前に、この PC のロックを解除してください",
   "{h} h": "{h} 時間",
-  "the device did not finish connecting. Check the digits it shows now, and try again": "デバイスの接続が完了しませんでした。今表示されている数字を確認して、もう一度試してください",
+  "the device did not finish connecting. If it was connected before, it may already work again. Otherwise check the digits it shows now, and try again": "デバイスの接続が完了しませんでした。以前に接続したことがあるデバイスなら、もう使えるかもしれません。使えない場合は、今表示されている数字を確認して、もう一度試してください",
   "Also use it away from home?": "外出先でも使いますか？",
   "Where it works": "使える場所",
   "At home": "自宅",

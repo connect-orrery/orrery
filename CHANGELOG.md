@@ -12,6 +12,7 @@ The newest version comes first. Its part becomes the text of the release.
 - OrrerySetup brings the streaming engine along. Setting up a new PC for your home network works without an internet connection, and no longer fails where GitHub is slow or blocked.
 - No Google Play on your phone or TV? When you add a device, Orrery now gives you the Android files of Moonlight and Tailscale, straight from their makers. A TV takes them from a USB stick. In mainland China, where GitHub does not always answer, a phone can also get Moonlight from F-Droid's copy at Nanjing University.
 - A guest's access still ends on time after the streaming engine took more than a minute to start. Until now Orrery could take your devices for gone meanwhile, and forget that end and which add-ons your TV has.
+- If you add a device again that was connected before, Orrery now says that it may already work. Until now it only said that the device did not finish connecting.
 - On the PC you only see Orrery now, no longer Vibepollo, the streaming engine that it installs: neither beside the clock nor in the Start menu. Both led to a page that you could not sign in to.
 - When you uninstall Orrery, it asks whether the streaming engine goes too. If you keep it, its icon and its entry in the Start menu come back.
 - When you add a device, Orrery now tells you to raise the resolution in Moonlight, which starts low on phones and TVs. If a device at home still streams in 720p, its page says so until the picture is sharper.

@@ -328,7 +328,7 @@
   "HDR": "HDR",
   "unlock this PC before adding a device": "請先解鎖這台電腦，再新增裝置",
   "{h} h": "{h} 小時",
-  "the device did not finish connecting. Check the digits it shows now, and try again": "裝置沒有連線成功。請看它現在顯示的數字，再試一次",
+  "the device did not finish connecting. If it was connected before, it may already work again. Otherwise check the digits it shows now, and try again": "裝置沒有連線成功。如果它以前連過這台電腦，可能已經可以直接使用；否則請看它現在顯示的數字，再試一次",
   "Also use it away from home?": "出門在外也要用嗎？",
   "Where it works": "在哪裡能用",
   "At home": "在家",
