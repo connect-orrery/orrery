@@ -75,6 +75,39 @@ func TestRouterChanges(t *testing.T) {
 	}
 }
 
+// TestNewPhone is about a router that started again and forgot the port before a
+// phone gets its code.
+func TestNewPhone(t *testing.T) {
+	tcp, udp, _ := engine(t)
+	pc, owner, guest := newKeys(t), newKeys(t), newKeys(t)
+	c := Config{PrivateKey: pc.private, Port: freePort(t), V4: local, Address: host, Engine: local, TCP: []uint16{tcp}, UDP: []uint16{udp},
+		Peers: []Peer{{PublicKey: owner.public, PresharedKey: owner.shared, Address: first}}}
+	g := &gateway{outside: "198.51.7.1", open: map[string]uint32{}}
+	orders, said, ended := make(chan order), make(chan Status, 100), make(chan bool)
+	go func() {
+		defer close(ended)
+		run(orders, func(context.Context) *Router { return &Router{mappers: []mapper{g}} }, func(v any) error { said <- v.(Status); return nil })
+	}()
+	defer func() { close(orders); <-ended }()
+	orders <- order{c, t.Context()}
+	if s := <-said; !s.Open {
+		t.Fatal("the port is closed:", s)
+	}
+	g.set(func() { clear(g.open) })
+	c.Peers = append(c.Peers, Peer{PublicKey: guest.public, PresharedKey: guest.shared, Address: netip.MustParseAddr("10.9.8.3")})
+	orders <- order{c, t.Context()}
+	for limit := time.Now().Add(10 * time.Second); ; time.Sleep(100 * time.Millisecond) {
+		opened := 0
+		g.set(func() { opened = len(g.open) })
+		if opened == 1 {
+			return
+		}
+		if time.Now().After(limit) {
+			t.Fatal("the port stays closed")
+		}
+	}
+}
+
 // TestSlowRouter must end at once although the router takes its time.
 func TestSlowRouter(t *testing.T) {
 	from, to := io.Pipe()

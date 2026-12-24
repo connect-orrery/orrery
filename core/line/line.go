@@ -150,7 +150,7 @@ func (r *Runner) Set(c *Config) error {
 	}
 	now, before := *c, r.sent
 	now.Peers, before.Peers = nil, nil
-	if !reflect.DeepEqual(now, before) {
+	if !reflect.DeepEqual(now, before) || r.status != nil && r.status.Error != "" {
 		r.tell(nil) // it starts anew
 	}
 	if err := json.NewEncoder(r.in).Encode(c); err != nil {

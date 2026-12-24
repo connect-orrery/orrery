@@ -19,8 +19,9 @@ const (
 	name  = "Orrery"
 )
 
-// renewal is how often it is asked.
-var renewal = 20 * time.Minute
+// renewal is how often it is asked. A router that starts again forgets the port,
+// and nobody gets in until then.
+var renewal = 5 * time.Minute
 
 // errNoWay is one that Orrery knows.
 var errNoWay = errors.New("no way")

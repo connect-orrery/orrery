@@ -162,6 +162,8 @@ func run(orders <-chan order, find func(context.Context) *Router, tell func(any)
 			if err := line.SetPeers(now.Peers); err != nil {
 				status.Error = err.Error()
 			}
+			renewed = time.Time{} // a new phone is about to try the port
+			told = nil            // Orrery waits for an answer
 		case <-look.C:
 			switch {
 			case now.ctx == nil:
