@@ -231,6 +231,7 @@
   "Whoever has this code gets in like this phone, so do not photograph or send it. It is shown only once.": "誰拿到這個碼，誰就能像這支手機一樣連進來，所以不要拍照，也不要傳給別人。它只會顯示這一次。",
   "The phone got through. It now works away from home, too.": "手機連通了。現在出門也能用了。",
   "Turn AmneziaWG on when you leave home.": "出門時開啟 AmneziaWG 就行。",
+  "A phone or TV runs only one VPN at a time. Turning on another VPN or a proxy app disconnects {app}, so turn {app} on again before you stream.": "手機和電視同時只能開一個 VPN。打開別的 VPN 或代理 App，{app} 就會斷線，串流前要重新打開 {app}。",
   "It works while somebody is signed in to Windows on this PC. If your home gets a new internet address, the phone needs a new code, and Orrery tells you.": "這台電腦要有人登入 Windows 才連得上。如果家裡的公網位址變了，手機需要重新掃碼，Orrery 會提醒你。",
   "This phone has a key of its own.": "這支手機有自己的金鑰。",
   "last connected {time}": "上次連線：{time}",

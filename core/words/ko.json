@@ -231,6 +231,7 @@
   "Whoever has this code gets in like this phone, so do not photograph or send it. It is shown only once.": "이 코드를 가진 사람은 이 휴대폰처럼 들어올 수 있으니, 사진을 찍거나 보내지 마세요. 한 번만 표시됩니다.",
   "The phone got through. It now works away from home, too.": "휴대폰이 연결되었습니다. 이제 밖에서도 됩니다.",
   "Turn AmneziaWG on when you leave home.": "집을 나설 때 AmneziaWG를 켜세요.",
+  "A phone or TV runs only one VPN at a time. Turning on another VPN or a proxy app disconnects {app}, so turn {app} on again before you stream.": "휴대폰과 TV에서는 VPN을 한 번에 하나만 쓸 수 있습니다. 다른 VPN이나 프록시 앱을 켜면 {app} 연결이 끊기므로, 스트리밍하기 전에 {app} 앱을 다시 켜세요.",
   "It works while somebody is signed in to Windows on this PC. If your home gets a new internet address, the phone needs a new code, and Orrery tells you.": "이 PC에서 누군가 Windows에 로그인해 있는 동안 작동합니다. 집의 인터넷 주소가 바뀌면 휴대폰에 새 코드가 필요하며, Orrery가 알려 줍니다.",
   "This phone has a key of its own.": "이 휴대폰 전용 키가 있습니다.",
   "last connected {time}": "마지막 연결: {time}",

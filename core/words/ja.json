@@ -231,6 +231,7 @@
   "Whoever has this code gets in like this phone, so do not photograph or send it. It is shown only once.": "このコードを持つ人は、このスマホと同じように接続できます。撮影したり送ったりしないでください。表示されるのは一度だけです。",
   "The phone got through. It now works away from home, too.": "スマホがつながりました。これで外出先でも使えます。",
   "Turn AmneziaWG on when you leave home.": "外出するときに AmneziaWG をオンにします。",
+  "A phone or TV runs only one VPN at a time. Turning on another VPN or a proxy app disconnects {app}, so turn {app} on again before you stream.": "スマホやテレビで同時に使える VPN は 1 つだけです。別の VPN やプロキシアプリをオンにすると {app} が切断されるので、ストリーミングの前に {app} をもう一度オンにしてください。",
   "It works while somebody is signed in to Windows on this PC. If your home gets a new internet address, the phone needs a new code, and Orrery tells you.": "この PC で誰かが Windows にサインインしている間だけ使えます。自宅のインターネットアドレスが変わると、スマホには新しいコードが必要です。そのときは Orrery がお知らせします。",
   "This phone has a key of its own.": "このスマホ専用の鍵があります。",
   "last connected {time}": "最後の接続：{time}",

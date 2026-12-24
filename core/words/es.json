@@ -231,6 +231,7 @@
   "Whoever has this code gets in like this phone, so do not photograph or send it. It is shown only once.": "Quien tenga este código entra igual que este teléfono, así que no lo fotografíes ni lo envíes. Solo se muestra una vez.",
   "The phone got through. It now works away from home, too.": "El teléfono se ha conectado. Ahora también funciona fuera de casa.",
   "Turn AmneziaWG on when you leave home.": "Enciende AmneziaWG cuando salgas de casa.",
+  "A phone or TV runs only one VPN at a time. Turning on another VPN or a proxy app disconnects {app}, so turn {app} on again before you stream.": "Un móvil o un televisor solo puede tener un VPN activo a la vez. Si enciendes otro VPN o una aplicación de proxy, {app} se desconecta. Vuelve a encender {app} antes de transmitir.",
   "It works while somebody is signed in to Windows on this PC. If your home gets a new internet address, the phone needs a new code, and Orrery tells you.": "Funciona mientras alguien tenga la sesión de Windows iniciada en este PC. Si tu casa recibe una nueva dirección de internet, el teléfono necesita un código nuevo, y Orrery te avisa.",
   "This phone has a key of its own.": "Este teléfono tiene su propia clave.",
   "last connected {time}": "última conexión: {time}",

@@ -1087,6 +1087,7 @@ const guide = {
     sleepNote(),
     restartNote(),
     phone === "iphone" && type === "phone" ? el("p", "sub", t("On an iPhone, turn on VPN On Demand in the Tailscale app's settings so it connects by itself.")) : null,
+    type === "pc" ? null : oneVPN("Tailscale"),
     type === "phone" ? el("p", "sub", t(streamFails)) : null,
   ], say("Done")],
   amneziawg: (type, d, next, useTailscale) => [t("Install AmneziaWG"), t("It connects the phone straight to this PC, encrypted. It is free."),
@@ -1095,7 +1096,7 @@ const guide = {
   enter: () => [t("Add this PC in Moonlight"), t("Open Moonlight on the device, choose + (Add PC) and enter this address:"),
     [el("p", "exact big", forMoonlight((line.code || {}).address) || "")], say("Continue")],
   attempt: (type, d, next, useTailscale) => d.line && d.line.seen
-    ? [t("That’s it"), t("The phone got through. It now works away from home, too."), [el("p", "", t(leaveHome)), lineLimits()], say("Done")]
+    ? [t("That’s it"), t("The phone got through. It now works away from home, too."), [el("p", "", t(leaveHome)), oneVPN("AmneziaWG"), lineLimits()], say("Done")]
     : [t("Try it now"), t("Turn off Wi-Fi on the phone and turn on AmneziaWG. A tick appears here once the phone gets through."),
       [lineLimits(), ...(lineWay().open === false ? [el("p", "sub", t("No tick after a minute? Then the router at home does not let the phone in yet.")), button("Show me how", "quiet", "help", () => openHelp(d, "router", useTailscale))]
         : [el("p", "sub", t("No tick after a minute? Then it does not work with your internet connection."))]), button("Use Tailscale instead", "quiet", "use tailscale", useTailscale)], say("Done")],
@@ -1177,7 +1178,7 @@ function guestCard() {
 function doneCard() {
   const d = (devices || []).find(x => x.name === adding.name);
   if (adding.away) return el("div", "card", row(t("Keep Tailscale on"), t("The device reaches this PC through it. If it ever joins the same Wi-Fi as this PC, it also works without Tailscale.")),
-    adding.type === "phone" ? el("p", "sub", t(streamFails)) : null);
+    adding.type === "pc" ? null : el("div", "stack", oneVPN("Tailscale"), adding.type === "phone" ? el("p", "sub", t(streamFails)) : null));
   // A TV usually stays where it is. Its own page offers the rest.
   if (adding.type === "tv") return null;
   return el("div", "card", row(t("Also use it away from home?"),
@@ -2029,6 +2030,9 @@ const forMoonlight = address => address && status.port ? address + ":" + status.
 
 const leaveHome = say("Turn AmneziaWG on when you leave home.");
 
+// oneVPN says why a phone that worked before no longer gets through.
+const oneVPN = app => el("p", "sub", fill("A phone or TV runs only one VPN at a time. Turning on another VPN or a proxy app disconnects {app}, so turn {app} on again before you stream.", { app }));
+
 // awayPages are the pages that make a device able to stream from other networks.
 // d is the device if it was added before, which is when it can get a key. One that
 // had a key does not have to answer again.
@@ -2357,6 +2361,7 @@ function pageSteps() {
     remote.state === "ready" && ip ? el("details", "", el("summary", "", t("The phone cannot open the page?")), el("div", "stack",
       el("p", "sub", t("Turn Tailscale off and on in its app, then try again. If it still fails, open this address instead:")),
       el("p", "exact", "http://" + ip),
+      oneVPN("Tailscale"),
       el("p", "sub", t("On an iPhone, turn on VPN On Demand in the Tailscale app's settings so it connects by itself.")))) : null,
   ];
 }
