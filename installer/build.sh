@@ -42,7 +42,20 @@ done
 program=tailscale.com/cmd/tailscaled
 tailscale=$(go -C installer/tailscale list -m -f '{{.Version}}' tailscale.com)
 stamp=tailscale.com/version
-go -C installer/tailscale build -trimpath -tags "$tags" -o ../../dist/tailscale/tailscaled.exe \
+# Proxy software on the PC may put a tunnel in front of every connection.
+# Tailscale would send the picture through it, to the proxy's server and back. The
+# patch lets the picture go straight out. A new version of Tailscale that it does
+# not fit stops the build.
+source=dist/tailscale-source
+rm -rf $source
+go -C installer/tailscale mod download tailscale.com
+cp -r "$(cygpath "$(go -C installer/tailscale list -m -f '{{.Dir}}' tailscale.com)")" $source
+chmod -R u+w $source
+patch --directory=$source --strip=1 --fuzz=0 --binary <installer/tailscale/no-detour.patch
+cp installer/tailscale/go.mod dist/tailscale-source.mod
+cp installer/tailscale/go.sum dist/tailscale-source.sum
+go mod edit -replace "tailscale.com=../../$source" dist/tailscale-source.mod
+go -C installer/tailscale build -modfile ../../dist/tailscale-source.mod -trimpath -tags "$tags" -o ../../dist/tailscale/tailscaled.exe \
   -ldflags "-s -w -X $stamp.shortStamp=${tailscale#v} -X $stamp.longStamp=${tailscale#v}-Orrery" $program
 
 # fetch downloads a file unless it is there. It has to have the given SHA-256.
@@ -76,7 +89,8 @@ licenses() {
   licenses direct .
 } > dist/bin/orrery-direct.txt
 {
-  echo "Tailscale ${tailscale#v}, built from https://github.com/tailscale/tailscale, with these parts:"
+  echo "Tailscale ${tailscale#v}, built from https://github.com/tailscale/tailscale with the change in"
+  echo "https://github.com/connect-orrery/orrery/blob/main/installer/tailscale/no-detour.patch, with these parts:"
   licenses installer/tailscale $program
   printf '\n==== Wintun\n\n'
   cat $driver/wintun/LICENSE.txt

@@ -145,7 +145,8 @@ addresses and paths are left out: only values from a fixed list are filled in.
 - OrrerySetup brings a Tailscale for PCs that have none. It is built from
   Tailscale's published source code at a version that is pinned with its checksum,
   without the parts that Orrery does not use, such as file sharing, remote shells
-  and updating itself. It runs only after the owner has turned it on, and updates
+  and updating itself. [One change](installer/tailscale/no-detour.patch) makes it
+  send the picture past proxy software on the PC instead of through it. It runs only after the owner has turned it on, and updates
   come with Orrery. A Tailscale that the owner installed is used as it is.
 - Releases are built by GitHub Actions from the tagged source, with build
   provenance.

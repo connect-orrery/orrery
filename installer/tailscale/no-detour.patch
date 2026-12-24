@@ -1,0 +1,89 @@
+--- a/net/netmon/interfaces_windows.go
++++ b/net/netmon/interfaces_windows.go
+@@ -160,6 +160,15 @@
+ //
+ // The family must be one of AF_INET or AF_INET6.
+ func GetWindowsDefault(family winipcfg.AddressFamily) (*winipcfg.MibIfRow2, error) {
++	return windowsDefault(family, false)
++}
++
++// GetWindowsCard is GetWindowsDefault without the tunnels of other programs.
++func GetWindowsCard(family winipcfg.AddressFamily) (*winipcfg.MibIfRow2, error) {
++	return windowsDefault(family, true)
++}
++
++func windowsDefault(family winipcfg.AddressFamily, noTunnels bool) (*winipcfg.MibIfRow2, error) {
+ 	var ipInterfaceCache map[winipcfg.LUID]*winipcfg.MibIPInterfaceRow
+ 	getIPInterface := func(luid winipcfg.LUID) (*winipcfg.MibIPInterfaceRow, error) {
+ 		if ipif, ok := ipInterfaceCache[luid]; ok {
+@@ -212,6 +221,9 @@
+ 		if iface.InterfaceGUID == wintunInterfaceGUID {
+ 			continue
+ 		}
++		if noTunnels && iface.Type == winipcfg.IfTypePropVirtual {
++			continue
++		}
+ 
+ 		bestMetric = metric
+ 		bestIface = iface
+--- a/net/netns/netns_windows.go
++++ b/net/netns/netns_windows.go
+@@ -4,11 +4,14 @@
+ package netns
+ 
+ import (
++	"errors"
+ 	"fmt"
+ 	"math/bits"
++	"net"
+ 	"net/netip"
+ 	"strings"
+ 	"syscall"
++	"time"
+ 
+ 	"golang.org/x/sys/cpu"
+ 	"golang.org/x/sys/windows"
+@@ -68,6 +71,17 @@
+ 		}
+ 	}
+ 
++	// Another program's tunnel, such as a proxy's, would take the data between
++	// the devices on a detour.
++	if strings.HasPrefix(network, "udp") {
++		if canV4 {
++			defIfaceIdxV4 = openCard(windows.AF_INET, bindSocket4, "192.0.2.1:9", defIfaceIdxV4)
++		}
++		if canV6 {
++			defIfaceIdxV6 = openCard(windows.AF_INET6, bindSocket6, "[2001:db8::1]:9", defIfaceIdxV6)
++		}
++	}
++
+ 	var ifaceIdxV4, ifaceIdxV6 uint32
+ 	if useRoute := bindToInterfaceByRoute.Load() || bindToInterfaceByRouteEnv(); useRoute {
+ 		addr, err := parseAddress(address)
+@@ -111,6 +125,25 @@
+ 	return nil
+ }
+ 
++// openCard returns the network card that leads past the tunnels of other programs.
++// It returns otherwise if there is none, or if a firewall closes it, like that of a
++// VPN which lets nothing past itself. Windows says so at once when a TCP connection
++// starts, but not for UDP. Nobody has the test address.
++func openCard(family winipcfg.AddressFamily, bind func(syscall.RawConn, uint32) error, test string, otherwise uint32) uint32 {
++	card, err := netmon.GetWindowsCard(family)
++	if err != nil || card == nil || card.InterfaceIndex == otherwise {
++		return otherwise
++	}
++	d := net.Dialer{Timeout: 50 * time.Millisecond, Control: func(_, _ string, c syscall.RawConn) error { return bind(c, card.InterfaceIndex) }}
++	c, err := d.Dial("tcp", test)
++	if err == nil {
++		c.Close()
++	} else if errors.Is(err, windows.WSAEACCES) {
++		return otherwise
++	}
++	return card.InterfaceIndex
++}
++
+ func getInterfaceIndex(logf logger.Logf, addr netip.Addr, defaultIdx uint32) (idx uint32, err error) {
+ 	idx, err = interfaceIndexFor(addr)
+ 	if err != nil {
