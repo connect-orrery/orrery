@@ -363,7 +363,7 @@ const updateTask = "Orrery Update"
 
 var (
 	firewallRule = []string{"advfirewall", "firewall", "show", "rule", "name=Orrery: no internet IPv6 to the streaming engine"}
-	tailnetRule  = []string{"advfirewall", "firewall", "show", "rule", "name=Orrery: only streaming and Orrery through Tailscale"}
+	tailnetRule  = []string{"advfirewall", "firewall", "show", "rule", "name=Orrery: streaming and Orrery through Tailscale"}
 )
 
 func exists(program string, query ...string) bool {
@@ -460,7 +460,7 @@ func (p *installation) again(ctx context.Context) error {
 		return err
 	}
 	if !exists("netsh", tailnetRule...) {
-		return errors.New("Tailscale reaches every program on this PC")
+		return errors.New("no rule lets the owner's devices in through Tailscale")
 	}
 	if err := p.uninstall(ctx, removeEngine); err != nil {
 		return err

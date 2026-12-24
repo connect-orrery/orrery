@@ -111,6 +111,7 @@ func (m *fakeMachine) Exec(_ context.Context, name string, args ...string) error
 		return errors.New("netsh: exit status 1")
 	case name == "netsh" && args[4] == "name="+tailnetRule:
 		m.tailnetRule = false
+	case name == "netsh" && args[4] == "name="+tailscaleRule:
 	case name == "powershell" && strings.Contains(args[3], tailnetRule):
 		if m.noFirewall {
 			return errors.New("powershell: exit status 1")
@@ -606,7 +607,7 @@ func TestLinePlan(t *testing.T) {
 	}
 }
 
-// TestTailnetRule limits the built-in Tailscale and no other.
+// TestTailnetRule changes the rules of the built-in Tailscale and of no other.
 func TestTailnetRule(t *testing.T) {
 	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, gamestreamPort: 50000}
 	m.installEngine()
@@ -620,16 +621,27 @@ func TestTailnetRule(t *testing.T) {
 	run()
 	want := []string{
 		"tailscaled.exe install-system-daemon", "net start Tailscale",
-		"powershell -NoProfile -NonInteractive -Command " + tailnetScript("1-79,81-442,444-47899,47901-49994,49996-49999,50001-50020,50022-65535", "1-50008,50012-65535"),
+		"powershell -NoProfile -NonInteractive -Command " + tailnetScript(50000),
+		"netsh advfirewall firewall delete rule name=" + tailscaleRule,
 	}
 	if !slices.Equal(m.calls, want) {
 		t.Errorf("got %q", m.calls)
+	}
+	for _, open := range []string{"TCP -LocalPort 49995,50000,50021,80,443,47900 ", "UDP -LocalPort 50009,50010,50011 "} {
+		if !strings.Contains(want[2], open) {
+			t.Errorf("%q does not open %s", want[2], open)
+		}
+	}
+	// The built-in Tailscale looks for the rule by its name.
+	patch, err := os.ReadFile("../../installer/tailscale/own-rules.patch")
+	if err != nil || !strings.Contains(string(patch), "\"name="+tailnetRule+"\"") {
+		t.Errorf("Tailscale does not look for %q: %v", tailnetRule, err)
 	}
 	// The owner puts a Tailscale of their own in its place.
 	m.ownTailscale = true
 	run()
 	if m.tailnetRule {
-		t.Error("it limits a Tailscale that the owner installed")
+		t.Error("the rule stays next to a Tailscale that the owner installed")
 	}
 	m.calls = nil
 	run()
@@ -645,6 +657,9 @@ func TestNoFirewall(t *testing.T) {
 		left, err := Execute(t.Context(), &Run{Sys: m}, m.observe(0), TailscalePlan, Options{})
 		if err != nil || len(left) != 1 || left[0].ID != "tailnet.ports" {
 			t.Errorf("own %t: left %+v, %v", own, left, err)
+		}
+		if slices.Contains(m.calls, "netsh advfirewall firewall delete rule name="+tailscaleRule) {
+			t.Errorf("own %t: no rule lets the owner's devices in", own)
 		}
 	}
 }

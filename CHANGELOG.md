@@ -4,7 +4,7 @@ The newest version comes first. Its part becomes the text of the release.
 
 ## Next version
 
-- If one of your devices is ever hacked or stolen, it can now try less on your PC. Through Tailscale, your devices could reach every program on the PC that waits for connections, such as Windows file sharing. With the Tailscale that comes with Orrery, they now only reach streaming and Orrery's own page. A Tailscale that you installed yourself is not limited, because you may use it for more than Orrery.
+- If one of your devices is ever hacked or stolen, it can now try less on your PC. Until now, the Tailscale that comes with Orrery let your devices reach every program on the PC that waits for connections. Now they reach streaming, Orrery's page, and whatever you let through Windows' firewall yourself, such as remote desktop, a shared folder or a game server. If something else worked away from home and no longer does, choose “Allow an app through firewall” in Windows and add it there. A Tailscale that you installed yourself stays as it is.
 
 ## 0.8.1
 

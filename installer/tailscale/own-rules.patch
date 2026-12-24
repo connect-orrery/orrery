@@ -1,0 +1,37 @@
+--- a/wgengine/router/osrouter/router_windows.go
++++ b/wgengine/router/osrouter/router_windows.go
+@@ -267,6 +267,13 @@
+ 	}
+ }
+ 
++// ownRules reports whether Orrery's setup opened what the owner's devices need.
++// Tailscale-In would open every program on the PC to them.
++func (ft *firewallTweaker) ownRules() bool {
++	_, err := ft.runFirewall("show", "rule", "name=Orrery: streaming and Orrery through Tailscale")
++	return err == nil
++}
++
+ // doSet creates and deletes firewall rules to make the system state
+ // match the values of local, killswitch, clear and procRule.
+ //
+@@ -322,6 +329,9 @@
+ 			}
+ 		}
+ 	}
++	if ft.ownRules() {
++		local = nil
++	}
+ 	for _, cidr := range local {
+ 		ft.logf("adding Tailscale-In rule to allow %v ...", cidr)
+ 		var d time.Duration
+@@ -332,6 +342,10 @@
+ 		}
+ 		ft.logf("added Tailscale-In rule to allow %v in %v", cidr, d)
+ 	}
++	// Setup may have added them in the meantime.
++	if len(local) > 0 && ft.ownRules() {
++		ft.runFirewall("delete", "rule", "name=Tailscale-In", "dir=in")
++	}
+ 
+ 	if !killswitch {
+ 		if ft.fwProc != nil {

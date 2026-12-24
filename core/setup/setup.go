@@ -64,11 +64,13 @@ const (
 // outside. Nothing else is let in by it.
 const lineRule = "Orrery: phones with a key, without Tailscale"
 
-// tailnetRule keeps devices on the tailnet out of everything on this PC that is
-// not for them. Tailscale tells Windows' firewall to let them reach every program,
-// and a rule that blocks comes before one that allows. Setup makes it only once, so
-// a version of Orrery that opens another port has to replace it.
-const tailnetRule = "Orrery: only streaming and Orrery through Tailscale"
+// tailnetRule lets devices on the tailnet reach streaming and Orrery's page. While
+// it is there, the built-in Tailscale does not add tailscaleRule, which lets them
+// reach every program on this PC (installer/tailscale/own-rules.patch).
+const (
+	tailnetRule   = "Orrery: streaming and Orrery through Tailscale"
+	tailscaleRule = "Tailscale-In"
+)
 
 // AdminUser is the engine admin account setup creates for Orrery.
 const AdminUser = "orrery"
@@ -583,48 +585,58 @@ func mobileDataStep(h Host, r *Run) Step {
 	}
 }
 
-// tailnetStep closes tailnet.ClosedPorts to the tailnet. A Tailscale that the
-// owner installed may be there for more than Orrery, so it is not limited, not even
-// if it took the place of the built-in one.
+// tailnetStep replaces the rule of the built-in Tailscale, which lets its devices
+// reach everything, with tailnetRule. Whatever else the owner lets through Windows'
+// firewall stays open to them. A Tailscale that the owner installed keeps its own
+// rule.
 func tailnetStep(h Host, r *Run) Step {
 	step := Step{
-		ID: "tailnet.ports", Title: "Let devices away from home reach only streaming and Orrery",
+		ID: "tailnet.ports", Title: "Let devices away from home reach streaming and Orrery",
 		Done:     !h.Tailnet.Installed || h.TailnetRule == h.Tailnet.BuiltIn,
-		Manual:   r.tailnetRuleFailed, // the rest works without it
-		Detail:   "A firewall rule keeps devices that come through Tailscale out of the other programs on this PC, such as file sharing.",
+		Manual:   r.tailnetRuleFailed, // everything works without it
+		Detail:   "Adds a firewall rule for Tailscale. These devices reach another program on this PC only if you let it through Windows' firewall.",
 		elevated: true,
 		apply: func(ctx context.Context) error {
-			remove := func() error {
-				return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+tailnetRule)
+			remove := func(rule string) error {
+				return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+rule)
 			}
 			if !h.Tailnet.BuiltIn {
-				r.tailnetRuleFailed = remove() != nil
+				r.tailnetRuleFailed = remove(tailnetRule) != nil
 				return nil
 			}
-			tcp, udp := tailnet.ClosedPorts(line.EnginePorts(h.Config.Port()))
-			if err := r.Sys.Exec(ctx, "powershell", "-NoProfile", "-NonInteractive", "-Command", tailnetScript(tcp, udp)); err != nil {
-				remove() // it may have come half way
+			if err := r.Sys.Exec(ctx, "powershell", "-NoProfile", "-NonInteractive", "-Command", tailnetScript(h.Config.Port())); err != nil {
+				remove(tailnetRule) // it may have come half way
 				r.tailnetRuleFailed = true
+				return nil
 			}
+			remove(tailscaleRule) // it is only there if somebody is signed in
 			return nil
 		},
 	}
 	if r.tailnetRuleFailed {
-		step.Detail = "Windows' firewall did not take the rule. Run OrrerySetup again."
+		step.Detail = "Windows' firewall did not take the change. Streaming works as before."
 	} else if !h.Tailnet.BuiltIn {
-		step.Title, step.Detail = "Stop limiting what devices away from home can reach", "The Tailscale on this PC is now one that you installed yourself."
+		step.Title, step.Detail = "Remove the firewall rule for devices away from home", "The Tailscale on this PC is now one that you installed yourself. It has a rule of its own."
 	}
 	return step
 }
 
-// tailnetScript makes tailnetRule. It is for Tailscale's network adapter and not
+// tailnetScript makes tailnetRule for an engine whose own port is port. It also
+// lets devices ping this PC. The rule is for Tailscale's network adapter and not
 // for its addresses, because internet providers and other VPNs use the same range.
 // The adapter appears a moment after Tailscale has started. Without it, the rule
 // would be for every network. netsh knows no rules for one adapter.
-func tailnetScript(tcp, udp string) string {
+func tailnetScript(port int) string {
+	tcp, udp := line.EnginePorts(port)
+	list := func(ports []uint16) string {
+		return strings.Trim(strings.ReplaceAll(fmt.Sprint(ports), " ", ","), "[]")
+	}
+	for _, p := range append([]int{tailnet.RedirectPort}, tailnet.PanelPorts...) {
+		tcp = append(tcp, uint16(p))
+	}
 	script := "$ErrorActionPreference = 'Stop'; for ($i = 0; $i -lt 10; $i++) { $card = Get-NetAdapter | Where-Object InterfaceGuid -eq '" + tailnet.AdapterGUID + "'; if ($card) { break }; Start-Sleep 1 }; if (!$card) { throw 'no adapter' }"
-	for _, closed := range [][2]string{{"TCP", tcp}, {"UDP", udp}} {
-		script += fmt.Sprintf("; New-NetFirewallRule -DisplayName '%s' -Direction Inbound -Action Block -InterfaceAlias $card.Name -Protocol %s -LocalPort ('%s' -split ',') | Out-Null", tailnetRule, closed[0], closed[1])
+	for _, open := range []string{"TCP -LocalPort " + list(tcp), "UDP -LocalPort " + list(udp), "ICMPv4 -IcmpType 8", "ICMPv6 -IcmpType 128"} {
+		script += fmt.Sprintf("; New-NetFirewallRule -DisplayName '%s' -Direction Inbound -Action Allow -InterfaceAlias $card.Name -Protocol %s | Out-Null", tailnetRule, open)
 	}
 	return script
 }

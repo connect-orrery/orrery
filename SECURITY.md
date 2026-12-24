@@ -21,13 +21,17 @@ version.
 | The way in for phones without Tailscale | The internet, for phones with a key, and only while there is one. It is closed until the owner gives a phone its key. |
 
 Away from home, devices connect through Tailscale, which needs no open port on
-the router. Tailscale tells Windows' firewall to let its devices reach every
-program on the PC. With the Tailscale that comes with Orrery, a firewall rule
-leaves only the ports for streaming and for Orrery's page, so that a device that
-somebody else got hold of cannot try file sharing or other programs. A Tailscale
-that the owner installed may be there for just that, so Orrery does not limit it.
-The [access controls](https://tailscale.com/docs/features/access-control) of
-Tailscale can.
+the router. They come in through a network adapter of its own.
+
+- With the Tailscale that comes with Orrery, setup opens streaming and Orrery's
+  page on that adapter. Everything else is up to Windows' firewall, like on the
+  home network: a program that the owner let through it, a shared folder or remote
+  desktop also works away from home, and the rest is closed.
+- Tailscale itself would open every program on the PC to the owner's devices. It
+  still does if Windows' firewall does not take Orrery's rule, and if the owner
+  installed Tailscale on their own. Its
+  [access controls](https://tailscale.com/docs/features/access-control) can limit
+  that.
 
 ## Phones without Tailscale
 
@@ -152,9 +156,11 @@ addresses and paths are left out: only values from a fixed list are filled in.
   Tailscale's published source code at a version that is pinned with its checksum,
   without the parts that Orrery does not use, such as file sharing, remote shells
   and updating itself. [One change](installer/tailscale/no-detour.patch) makes it
-  send the picture past proxy software on the PC instead of through it. It runs only
-  after the owner has turned it on, and updates come with Orrery. A Tailscale that the
-  owner installed is used as it is.
+  send the picture past proxy software on the PC instead of through it.
+  [Another](installer/tailscale/own-rules.patch) keeps it from opening every program
+  on the PC to the owner's devices. It runs only after the owner has turned it on,
+  and updates come with Orrery. A Tailscale that the owner installed is used as it
+  is.
 - Releases are built by GitHub Actions from the tagged source, with build
   provenance.
 - Orrery installs an update only when its owner asks for it, and only if it is
