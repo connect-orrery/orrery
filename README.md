@@ -44,7 +44,7 @@ The Studio PC is the best computer in your house, running Windows. As for the sc
 Up to 4K at 120 frames per second, with HDR.
 
 - **At home, over your local network (LAN).** Wi-Fi or cable, and the picture never leaves the house.
-- **Away, over the internet.** Encrypted by Tailscale, with no open ports on your router.
+- **Away, over the internet.** Encrypted by Tailscale, with no open ports on your router. iPhones from mainland China, where the App Store has no Tailscale, use AmneziaWG.
 - **Three ways to show the PC.** Use only this screen, show the same as the PC, or add one more screen. Disconnect, and the PC's screens go back to the way they were.
 - **Permissions for each device.** View only, gamepad, touch or full control, until whatever day you pick.
 - **Your phone is the remote.** See what's connected, lock the PC, or use the phone as a touchpad and keyboard.

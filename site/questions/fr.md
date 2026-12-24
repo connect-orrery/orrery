@@ -28,6 +28,8 @@ Pour la plupart des jeux, oui. Une carte graphique récente prépare une image e
 
 Ouvrez l’appareil dans Orrery et choisissez **Chercher**. Orrery examine le dernier streaming et vous dit si c’est le PC, le réseau ou l’appareil qui était lent, et quoi changer. La cause la plus fréquente est le Wi-Fi : reliez le PC par câble, ou passez l’appareil sur le Wi-Fi 5 GHz.
 
+Orrery aide aussi de lui-même. Si le réseau perd des données, il en envoie en plus pour réparer l’image pendant que vous regardez. Si l’image se fige parce que le réseau est trop lent, reconnectez-vous simplement : Orrery en envoie alors moins.
+
 ## D’autres écrans, d’autres lieux
 
 ### Une tablette ou un vieux portable peut-il servir de second moniteur ?
@@ -36,11 +38,25 @@ Oui. Installez-y Moonlight, ajoutez l’appareil dans Orrery et choisissez **Un 
 
 ### Comment utiliser le PC de la maison depuis ailleurs ?
 
-Choisissez **À la maison et ailleurs** en installant Orrery, ou activez-le plus tard dans les réglages. Vos appareils atteignent alors le PC par Tailscale, un réseau privé chiffré. Vous n’ouvrez aucun port sur votre routeur.
+Choisissez **À la maison et ailleurs** en installant Orrery, ou activez-le plus tard dans les réglages. Vos appareils atteignent alors le PC par Tailscale, un réseau privé chiffré. Vous n’ouvrez aucun port sur votre routeur. Sur le PC, Tailscale est fourni avec Orrery. Sur chaque appareil, vous installez son application gratuite. Vous vous connectez une seule fois sur les deux.
 
 Le PC doit être allumé et ne pas être en veille. Orrery peut l’empêcher de se mettre en veille, mais ne peut pas le réveiller.
 
 Si Windows redémarre tout seul pour une mise à jour, le PC retrouve votre réseau privé avant même que quelqu’un ouvre une session. Orrery s’en charge quand il connecte le PC à Tailscale. Lancez le streaming, ouvrez votre session Windows, et la page d’Orrery sur votre téléphone remarche aussi.
+
+### Est-ce que ça marche avec un iPhone de Chine continentale ?
+
+Oui. À la maison, il fonctionne comme tout autre iPhone. L’App Store n’y propose pas Tailscale. Ailleurs, Orrery utilise donc AmneziaWG, une application gratuite qui s’y trouve. Ouvrez l’iPhone dans Orrery, préparez-le pour l’extérieur et scannez le code. Quand vous sortez, activez AmneziaWG.
+
+Pour cela, votre routeur ouvre un port qui ne répond qu’aux téléphones ayant scanné un code. Certaines connexions internet ne laissent entrer personne de l’extérieur. Orrery le vérifie et vous le dit tout de suite. Si votre domicile reçoit une nouvelle adresse internet, Orrery vous demande de scanner un nouveau code.
+
+Seuls ces iPhone en ont besoin. Les télés, les téléphones Android et les ordinateurs utilisent Tailscale, et les deux fonctionnent en même temps.
+
+### Est-ce que ça marche avec un VPN ou un logiciel de proxy activé ?
+
+Sur le PC, oui. Même si un logiciel de proxy prend en charge toutes les connexions, ce qu’on appelle souvent le mode TUN, l’image va directement à vos appareils. Si vous avez installé Tailscale vous-même, ajoutez d’abord dans le logiciel de proxy une règle qui laisse **tailscaled.exe** se connecter directement. Certains VPN ne laissent rien passer à côté d’eux. L’image passe alors par le VPN et met plus de temps.
+
+Un téléphone ne peut avoir qu’un seul VPN actif à la fois. À la maison, il n’en faut aucun. Ailleurs, désactivez l’autre pendant que vous regardez, et activez Tailscale ou AmneziaWG.
 
 ### Un ami peut-il utiliser mon PC sur sa télé ?
 
@@ -147,7 +163,7 @@ Si un module a désactivé des applications sur votre télé, réactivez-les d�
 
 ### Comment le désinstaller ?
 
-Dans Windows, ouvrez **Paramètres > Applications** et supprimez Orrery. Ses modifications du moteur de streaming sont alors annulées. Le moteur lui-même, Vibepollo, reste sur le PC, tout comme Tailscale. Les appareils ajoutés peuvent encore se connecter. Si vous ne le voulez pas, supprimez-y aussi Vibepollo.
+Dans Windows, ouvrez **Paramètres > Applications** et supprimez Orrery. Ses modifications du moteur de streaming sont alors annulées. Orrery vous demande s’il faut aussi supprimer le moteur lui-même, Vibepollo. Si vous le gardez, les appareils ajoutés peuvent encore se connecter. Le Tailscale fourni avec Orrery est supprimé aussi. Si vous avez installé Tailscale vous-même, il reste.
 
 Si un module a désactivé des applications sur votre télé, réactivez-les d’abord dans Orrery.
 

@@ -28,6 +28,8 @@ Para la mayoría de los juegos, sí. Una tarjeta gráfica reciente prepara un fo
 
 Abre el dispositivo en Orrery y elige **Averiguar**. Orrery revisa la última transmisión y te dice si fue lento el PC, la red o el dispositivo, y qué cambiar. La causa más frecuente es el Wi-Fi: conecta el PC por cable o pasa el dispositivo al Wi-Fi de 5 GHz.
 
+Orrery también ayuda por su cuenta. Si la red pierde datos, envía datos extra para repararlos mientras sigues viendo. Si la imagen se queda parada porque la red es demasiado lenta, vuelve a conectarte: Orrery enviará menos.
+
 ## Otras pantallas, otros lugares
 
 ### ¿Puede una tableta o un portátil viejo ser un segundo monitor?
@@ -36,11 +38,25 @@ Sí. Instala Moonlight, añade el dispositivo en Orrery y elige **Una pantalla m
 
 ### ¿Cómo uso el PC de casa desde otro lugar?
 
-Elige **En casa y fuera** al instalar Orrery, o actívalo después en los ajustes. Tus dispositivos llegan al PC por Tailscale, una red privada cifrada. No abres ningún puerto del router.
+Elige **En casa y fuera** al instalar Orrery, o actívalo después en los ajustes. Tus dispositivos llegan al PC por Tailscale, una red privada cifrada. No abres ningún puerto del router. En el PC, Tailscale viene con Orrery. En cada dispositivo instalas su aplicación gratuita. Inicias sesión una vez en ambos.
 
 El PC tiene que estar encendido y no en suspensión. Orrery puede mantenerlo activo, pero no puede reactivar un PC suspendido.
 
 Si Windows se reinicia solo para actualizarse, el PC vuelve a tu red privada antes de que nadie inicie sesión. Orrery se encarga de eso al conectar el PC a Tailscale. Inicia la transmisión, inicia sesión en Windows y la página de Orrery en tu móvil también volverá a funcionar.
+
+### ¿Funciona con un iPhone de China continental?
+
+Sí. En casa funciona como cualquier otro iPhone. Su App Store no tiene Tailscale, así que fuera de casa Orrery usa AmneziaWG, una aplicación gratuita que sí está allí. Abre el iPhone en Orrery, prepáralo para usarlo fuera y escanea el código. Cuando salgas de casa, activa AmneziaWG.
+
+Para esto, tu router abre un puerto que solo responde a los móviles que han escaneado un código. Algunas conexiones a internet no dejan entrar a nadie desde fuera. Orrery lo comprueba y te lo dice enseguida. Si tu casa recibe una dirección de internet nueva, Orrery te pide que escanees otro código.
+
+Solo lo necesitan estos iPhone. Las teles, los móviles Android y los ordenadores usan Tailscale, y las dos cosas funcionan a la vez.
+
+### ¿Funciona con una VPN o un programa de proxy activado?
+
+En el PC, sí. Aunque un programa de proxy se haga cargo de todas las conexiones, lo que suele llamarse modo TUN, la imagen va directa a tus dispositivos. Si instalaste Tailscale por tu cuenta, añade antes una regla en el programa de proxy que deje a **tailscaled.exe** conectarse directamente. Algunas VPN no dejan pasar nada por fuera de ellas. Entonces la imagen va por la VPN y tarda más.
+
+Un móvil solo puede tener una VPN activada a la vez. En casa no necesitas ninguna. Fuera de casa, desactiva la otra mientras ves la imagen y activa Tailscale o AmneziaWG.
 
 ### ¿Puede un amigo usar mi PC en su TV?
 
@@ -147,7 +163,7 @@ Si un complemento desactivó aplicaciones en tu tele, vuelve a activarlas antes 
 
 ### ¿Cómo lo desinstalo?
 
-En Windows, abre **Configuración > Aplicaciones** y quita Orrery. Así también se deshacen sus cambios en el motor de transmisión. El motor en sí, Vibepollo, se queda en el PC, igual que Tailscale. Los dispositivos que añadiste podrán seguir conectándose. Si no quieres eso, quita ahí también Vibepollo.
+En Windows, abre **Configuración > Aplicaciones** y quita Orrery. Así también se deshacen sus cambios en el motor de transmisión. Orrery te pregunta si quieres quitar también el motor en sí, Vibepollo. Si lo conservas, los dispositivos que añadiste podrán seguir conectándose. El Tailscale que venía con Orrery también se quita. Si instalaste Tailscale por tu cuenta, se queda.
 
 Si un complemento desactivó aplicaciones en tu tele, vuelve a activarlas antes en Orrery.
 

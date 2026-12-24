@@ -44,7 +44,7 @@ Der Studio PC ist der beste Windows-Computer, den du hast. Als Bildschirm taugt 
 Bis zu 4K mit 120 Bildern pro Sekunde und HDR.
 
 - **Zu Hause über dein lokales Netzwerk (LAN).** Per WLAN oder Kabel, und nichts verlässt das Haus.
-- **Unterwegs über das Internet.** Verschlüsselt von Tailscale, ohne einen Port am Router zu öffnen.
+- **Unterwegs über das Internet.** Verschlüsselt von Tailscale, ohne einen Port am Router zu öffnen. iPhones aus Festlandchina, wo es Tailscale im App Store nicht gibt, nutzen AmneziaWG.
 - **Die Anzeige, die du willst.** Übernimm das Bild des PCs, spiegle es oder füge einen Bildschirm hinzu. Nach dem Trennen ist der Desktop wie zuvor.
 - **Rechte für jeden Bildschirm.** Nur sehen, Gamepad, Touch oder volle Kontrolle, auf Wunsch mit Enddatum.
 - **Dein Handy ist die Fernbedienung.** Sieh jedes Gerät, sperre den PC oder nutze das Handy als Touchpad und Tastatur.

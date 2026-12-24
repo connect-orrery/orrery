@@ -44,7 +44,7 @@ El Studio PC es tu mejor ordenador con Windows. Como pantalla sirve casi cualqui
 Hasta 4K a 120 fotogramas por segundo, con HDR.
 
 - **En casa, por tu red local (LAN).** Por Wi-Fi o cable, y nada sale de casa.
-- **Fuera, por internet.** Cifrado por Tailscale, sin abrir ningún puerto del router.
+- **Fuera, por internet.** Cifrado por Tailscale, sin abrir ningún puerto del router. Los iPhone de China continental, donde la App Store no tiene Tailscale, usan AmneziaWG.
 - **La pantalla que quieras.** Toma la imagen del PC, duplícala o añade una pantalla más. Al desconectar, el escritorio del PC queda como estaba.
 - **Permisos para cada pantalla.** Solo ver, mando, táctil o control total, con fecha de fin si quieres.
 - **Tu móvil es el mando a distancia.** Mira todos los dispositivos, bloquea el PC o usa el móvil como panel táctil y teclado.

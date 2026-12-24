@@ -28,6 +28,8 @@ For most games, yes. A recent graphics card needs only a few milliseconds per fr
 
 Open the device in Orrery and choose **Find out**. Orrery looks at the last stream and tells you whether the PC, the network or the device was slow, and what to change. The most common cause is Wi-Fi: put the PC on a cable, or move the device to 5 GHz Wi-Fi.
 
+Orrery also helps by itself. If the network loses data, it sends extra data for repairs while you watch. If the picture stands still because the network is too slow, just connect again: Orrery then sends less.
+
 ## Other screens, other places
 
 ### Can a tablet or an old laptop be a second monitor?
@@ -36,11 +38,25 @@ Yes. Install Moonlight on it, add it in Orrery and choose **One more screen**. W
 
 ### How do I use my home PC from somewhere else?
 
-Choose **At home and away** when you install Orrery, or turn it on later in the settings. Your devices then reach the PC through Tailscale, an encrypted private network. You don't have to open any ports on your router.
+Choose **At home and away** when you install Orrery, or turn it on later in the settings. Your devices then reach the PC through Tailscale, an encrypted private network. You don't have to open any ports on your router. On the PC, Tailscale comes with Orrery. On each device you install its free app. You sign in once on both.
 
 The PC has to be on and awake. Orrery can keep it awake, but it can't wake a PC that's already asleep.
 
 If Windows restarts by itself for an update, the PC is back in your private network before anybody signs in. Orrery takes care of that when it connects the PC to Tailscale. Start the stream and sign in to Windows, and Orrery's page on your phone works again too.
+
+### Does it work with an iPhone from mainland China?
+
+Yes. At home it works like any other iPhone. The App Store there doesn't have Tailscale, so away from home Orrery uses AmneziaWG instead, a free app that this App Store has. Open the iPhone in Orrery, set it up for away from home and scan the code. When you leave home, turn AmneziaWG on.
+
+For this, your router opens one port, which only answers phones that have scanned a code. Some internet connections don't let anyone in from outside. Orrery checks that and tells you right away. When your home gets a new internet address, Orrery asks you to scan a new code.
+
+Only these iPhones need it. TVs, Android phones and computers use Tailscale, and both work at the same time.
+
+### Does it work while a VPN or proxy software is on?
+
+On the PC, yes. Even if proxy software takes over all connections, often called TUN mode, the picture goes straight to your devices. If you installed Tailscale yourself, first add a rule to the proxy software that lets **tailscaled.exe** connect directly. Some VPNs let nothing past them. The picture then goes through the VPN, which is slower.
+
+A phone can only have one VPN on at a time. At home you need none. Away from home, turn the other one off while you watch, and turn on Tailscale or AmneziaWG.
 
 ### Can a friend use my PC on their TV?
 
@@ -147,7 +163,7 @@ If an add-on turned off apps on your TV, turn them back on from the old PC first
 
 ### How do I uninstall it?
 
-In Windows, open **Settings > Apps** and remove Orrery. This also undoes its changes to the streaming engine. The engine itself, Vibepollo, stays on the PC, and so does Tailscale. Devices you added can still connect. If you don't want that, remove Vibepollo there too.
+In Windows, open **Settings > Apps** and remove Orrery. This also undoes its changes to the streaming engine. Orrery asks whether the engine itself, Vibepollo, goes too. If you keep it, devices you added can still connect. The Tailscale that came with Orrery is removed as well. If you installed Tailscale yourself, it stays.
 
 If an add-on turned off apps on your TV, turn them back on in Orrery first.
 

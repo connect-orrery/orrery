@@ -44,7 +44,7 @@ O Studio PC é o seu melhor computador com Windows. Como tela, serve quase tudo 
 Até 4K a 120 quadros por segundo, com HDR.
 
 - **Em casa, pela sua rede local (LAN).** Por Wi-Fi ou cabo, e nada sai de casa.
-- **Fora, pela internet.** Criptografado pelo Tailscale, sem abrir portas no roteador.
+- **Fora, pela internet.** Criptografado pelo Tailscale, sem abrir portas no roteador. iPhones da China continental, onde a App Store não tem o Tailscale, usam o AmneziaWG.
 - **A exibição que você quiser.** Assuma a imagem do PC, espelhe ou acrescente mais uma tela. Ao desconectar, a área de trabalho do PC volta a ser como era.
 - **Permissões para cada tela.** Só ver, controle, toque ou controle total, com data para acabar, se quiser.
 - **Seu celular é o controle remoto.** Veja todos os dispositivos, bloqueie o PC ou use o celular como touchpad e teclado.

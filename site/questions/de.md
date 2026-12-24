@@ -28,6 +28,8 @@ Für die meisten Spiele ja. Eine neuere Grafikkarte bereitet ein Bild in wenigen
 
 Öffne das Gerät in Orrery und wähle **Herausfinden**. Orrery sieht sich den letzten Stream an und sagt dir, ob der PC, das Netzwerk oder das Gerät langsam war und was du ändern kannst. Die häufigste Ursache ist das WLAN: Schließ den PC per Kabel an oder verbinde das Gerät mit dem 5-GHz-WLAN.
 
+Orrery hilft auch von selbst. Gehen im Netzwerk Daten verloren, schickt es zusätzliche Daten zum Reparieren mit, während du zusiehst. Bleibt das Bild stehen, weil das Netzwerk zu langsam ist, verbinde dich einfach neu: Orrery schickt dann weniger.
+
 ## Andere Bildschirme, andere Orte
 
 ### Kann ein Tablet oder ein alter Laptop ein zweiter Monitor sein?
@@ -36,11 +38,25 @@ Ja. Installiere Moonlight darauf, füge das Gerät in Orrery hinzu und wähle **
 
 ### Wie nutze ich meinen PC zu Hause von unterwegs?
 
-Wähle bei der Installation von Orrery **Zu Hause und unterwegs** oder schalte es später in den Einstellungen ein. Deine Geräte erreichen den PC dann über Tailscale, ein verschlüsseltes privates Netzwerk. Du öffnest keinen Port am Router.
+Wähle bei der Installation von Orrery **Zu Hause und unterwegs** oder schalte es später in den Einstellungen ein. Deine Geräte erreichen den PC dann über Tailscale, ein verschlüsseltes privates Netzwerk. Du öffnest keinen Port am Router. Auf dem PC bringt Orrery Tailscale mit. Auf jedem Gerät installierst du die kostenlose App. Auf beiden meldest du dich einmal an.
 
 Der PC muss an und wach sein. Orrery kann ihn wach halten, aber keinen schlafenden PC wecken.
 
 Startet Windows für ein Update von selbst neu, ist der PC wieder in deinem privaten Netzwerk, noch bevor sich jemand anmeldet. Darum kümmert sich Orrery, wenn es den PC mit Tailscale verbindet. Starte den Stream und melde dich bei Windows an, dann geht auch Orrerys Seite auf deinem Handy wieder.
+
+### Geht das mit einem iPhone aus Festlandchina?
+
+Ja. Zu Hause geht es wie mit jedem anderen iPhone. Im App Store dort gibt es Tailscale nicht. Unterwegs nutzt Orrery deshalb AmneziaWG, eine kostenlose App, die es dort gibt. Öffne das iPhone in Orrery, richte es für unterwegs ein und scanne den Code. Wenn du aus dem Haus gehst, schalte AmneziaWG ein.
+
+Dafür öffnet dein Router einen Port, der nur Handys antwortet, die einen Code gescannt haben. Manche Internetanschlüsse lassen niemanden von außen herein. Orrery prüft das und sagt es dir sofort. Bekommt dein Zuhause eine neue Internetadresse, bittet dich Orrery, einen neuen Code zu scannen.
+
+Nur diese iPhones brauchen das. Fernseher, Android-Handys und Computer nutzen Tailscale, und beides geht gleichzeitig.
+
+### Geht das auch, wenn ein VPN oder Proxy-Programm läuft?
+
+Auf dem PC ja. Auch wenn ein Proxy-Programm alle Verbindungen übernimmt, oft TUN-Modus genannt, geht das Bild direkt an deine Geräte. Hast du Tailscale selbst installiert, lege im Proxy-Programm zuerst eine Regel an, die **tailscaled.exe** direkt verbinden lässt. Manche VPNs lassen nichts an sich vorbei. Dann geht das Bild durch das VPN und braucht länger.
+
+Auf einem Handy kann immer nur ein VPN an sein. Zu Hause brauchst du keins. Schalte unterwegs das andere aus, solange du zusiehst, und Tailscale oder AmneziaWG ein.
 
 ### Kann ein Freund meinen PC an seinem Fernseher nutzen?
 
@@ -147,7 +163,7 @@ Hat ein Add-on Apps auf deinem Fernseher abgeschaltet, schalte sie vorher vom al
 
 ### Wie deinstalliere ich Orrery?
 
-Öffne in Windows **Einstellungen > Apps** und entferne Orrery. Dabei nimmt es auch seine Änderungen an der Streaming-Engine zurück. Die Engine selbst, Vibepollo, bleibt auf dem PC, ebenso Tailscale. Hinzugefügte Geräte können sich weiterhin verbinden. Wenn du das nicht willst, entferne dort auch Vibepollo.
+Öffne in Windows **Einstellungen > Apps** und entferne Orrery. Dabei nimmt es auch seine Änderungen an der Streaming-Engine zurück. Orrery fragt dich, ob die Engine selbst, Vibepollo, auch weg soll. Behältst du sie, können sich hinzugefügte Geräte weiterhin verbinden. Das Tailscale, das Orrery mitgebracht hat, wird ebenfalls entfernt. Hast du Tailscale selbst installiert, bleibt es.
 
 Hat ein Add-on Apps auf deinem Fernseher abgeschaltet, schalte sie vorher in Orrery wieder ein.
 

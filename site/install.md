@@ -34,8 +34,8 @@ Test-Path "$env:ProgramFiles\Orrery\orrery.exe"
 ## 2. Ask the owner
 
 - Where will they use it: only at home, or away from home as well? Away from home
-  also installs Tailscale, which has a free plan and needs a sign-in. They can
-  change this later.
+  also turns on Tailscale, which comes with Orrery, has a free plan and needs a
+  sign-in. They can change this later.
 - Which screen do they want to start with?
 
 ## 3. Download and install
@@ -55,9 +55,9 @@ Start-Process $setup
 ```
 
 Windows asks the owner for permission. Orrery's own window then opens, and the
-owner chooses where to use it. It downloads and installs the streaming engine,
-which takes a few minutes. Don't wait for the process to end. Ask the owner to tell
-you when the window says that it is done.
+owner chooses where to use it. It installs the streaming engine, which it brings
+along. That takes a few minutes. Don't wait for the process to end. Ask the owner to
+tell you when the window says that it is done.
 
 If the PC already has Vibepollo, Orrery keeps it and its paired devices. If the PC has
 Sunshine or Apollo, tell the owner before you start: Orrery's window asks whether
@@ -109,5 +109,5 @@ every command.
 - Common questions are answered at https://connect-orrery.github.io/orrery/questions/.
 - Problems can be reported at https://github.com/connect-orrery/orrery/issues. Show the
   owner the text first, and leave out names, addresses and other private details.
-- To go back, uninstall Orrery in the Windows settings. Vibepollo and Tailscale stay
-  until the owner uninstalls them there too. Leave them if the owner had them before.
+- To go back, uninstall Orrery in the Windows settings. It asks whether Vibepollo goes
+  too: keep it if the owner had it before. A Tailscale that the owner installed stays.

@@ -44,7 +44,7 @@ Le Studio PC, c’est votre meilleur ordinateur sous Windows. Côté écrans, pr
 Jusqu’à 4K à 120 images par seconde, avec HDR.
 
 - **Chez vous, par votre réseau local (LAN).** En Wi-Fi ou par câble, et rien ne sort de la maison.
-- **Ailleurs, par internet.** Chiffré par Tailscale, sans ouvrir de port sur votre routeur.
+- **Ailleurs, par internet.** Chiffré par Tailscale, sans ouvrir de port sur votre routeur. Les iPhone de Chine continentale, où l’App Store ne propose pas Tailscale, utilisent AmneziaWG.
 - **L’affichage que vous voulez.** Reprenez l’image du PC, dupliquez-la ou ajoutez un écran. À la déconnexion, le bureau du PC est comme avant.
 - **Des droits pour chaque écran.** Voir seulement, manette, tactile ou contrôle total, avec une date de fin si vous voulez.
 - **Votre téléphone sert de télécommande.** Voyez chaque appareil, verrouillez le PC ou utilisez le téléphone comme pavé tactile et clavier.

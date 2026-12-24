@@ -2,20 +2,27 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
-## Next version
+## 0.8.0
 
-- An iPhone whose App Store has no Tailscale, as in mainland China, can now also connect from outside with AmneziaWG. Open the phone's page in Orrery and scan a code, and Orrery tells you at once whether it works with your internet connection. Your router has to keep one port open for this, so it is off until you turn it on, and Tailscale stays the better choice where you can get it. [How this is protected](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#phones-without-tailscale).
-- Adding a phone now shows one thing at a time. Orrery asks whether it is an Android phone or an iPhone and then only shows what that one needs: Google Play or the apps' own files, or the App Store. The codes open the app's own page there, no longer a website. For use away from home it also asks which region an iPhone's App Store is from, because the one in mainland China has no Tailscale. Setting up a device for use away from home works the same way.
-- Tailscale, which connects your devices away from home, now comes with Orrery. The PC needs no second program for it, and nothing appears beside the clock: turn it on in Orrery and sign in once. If proxy software on the PC takes over all connections, in what is often called TUN mode, the picture still goes straight to your devices and not through the proxy's server. If you already have Tailscale on the PC, Orrery goes on using that.
-- When a network is too slow for a device and the picture stands still, just connect again. Orrery has noticed and sends less from then on; on a very slow network this can take two or three times. Until now you had to lower the bitrate in Moonlight yourself. The device's page says so, and the full quality comes back by itself, after a day or when the device is home again.
-- When a network loses data and the picture stutters, Orrery sends extra data for repairs within seconds, while you go on watching. If you connect again on the same network, the device gets them from the start, and the picture has a little less of the bitrate. The device's page says so, and the full quality comes back by itself.
-- OrrerySetup brings the streaming engine along. Setting up a new PC for your home network works without an internet connection, and no longer fails where GitHub is slow or blocked.
-- No Google Play on your phone or TV? When you add a device, Orrery now gives you the Android files of Moonlight and Tailscale, straight from their makers. A TV takes them from a USB stick. In mainland China, where GitHub does not always answer, a phone can also get Moonlight from F-Droid's copy at Nanjing University.
+**One download sets up the whole PC.** OrrerySetup now brings the streaming engine and Tailscale along. A PC for your home network is set up without an internet connection, and setup no longer fails where GitHub is slow or blocked. Tailscale, which connects your devices away from home, has no window and no icon of its own on the PC: turn it on in Orrery and sign in once. If you already have Tailscale on the PC, Orrery goes on using that.
+
+**The picture adapts to your network.** When a network loses data and the picture stutters, Orrery sends extra data for repairs within seconds, while you go on watching. When a network is too slow and the picture stands still, just connect again: Orrery sends less from then on. On a very slow network this can take two or three times. The device's page tells you about it, and the full quality comes back by itself, after a day or when the device is home again.
+
+**iPhones from mainland China work away from home.** The App Store there has no Tailscale, so they use AmneziaWG, a free app that it does have. Open the iPhone in Orrery and scan a code, and Orrery tells you at once whether it works with your internet connection. Your router has to keep one port open for this, so it is off until you turn it on, and Tailscale stays the better choice where you can get it. We tested this with a simulated phone, not yet with a real iPhone in mainland China, so please [tell us](https://github.com/connect-orrery/orrery/issues) if something does not work. [How this is protected](https://github.com/connect-orrery/orrery/blob/main/SECURITY.md#phones-without-tailscale).
+
+**Android works without Google Play.** When you add a phone or a TV, Orrery gives you the Android files of Moonlight and Tailscale, straight from their makers. A TV takes them from a USB stick. In mainland China, where GitHub does not always answer, a phone can also get Moonlight from F-Droid's copy at Nanjing University.
+
+**Adding a device shows one thing at a time.** Orrery asks whether a phone is an Android phone or an iPhone and then only shows what that one needs. The codes open the app's own page in the store. At the end, Orrery tells you to raise the resolution in Moonlight, which starts low on phones and TVs.
+
+**On the PC you only see Orrery.** The icon and the Start menu entry of Vibepollo, the streaming engine, are gone. Both led to a page that you could not sign in to. When you uninstall Orrery, it asks whether the engine goes too. If you keep it, its icon and its entry come back.
+
+Also new:
+
+- If proxy software on the PC takes over all connections, in what is often called TUN mode, the picture still goes straight to your devices. With a Tailscale that you installed yourself, add a rule to the proxy software that lets `tailscaled.exe` connect directly.
 - A guest's access still ends on time after the streaming engine took more than a minute to start. Until now Orrery could take your devices for gone meanwhile, and forget that end and which add-ons your TV has.
 - If you add a device again that was connected before, Orrery now says that it may already work. Until now it only said that the device did not finish connecting.
-- On the PC you only see Orrery now, no longer Vibepollo, the streaming engine that it installs: neither beside the clock nor in the Start menu. Both led to a page that you could not sign in to.
-- When you uninstall Orrery, it asks whether the streaming engine goes too. If you keep it, its icon and its entry in the Start menu come back.
-- When you add a device, Orrery now tells you to raise the resolution in Moonlight, which starts low on phones and TVs. If a device at home still streams in 720p, its page says so until the picture is sharper.
+
+This one update is larger than the ones after it, because it brings the engine and Tailscale along. If it stops on a slow connection, download OrrerySetup and run it. Your devices and settings stay.
 
 ## 0.7.3
 
