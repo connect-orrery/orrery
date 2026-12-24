@@ -74,7 +74,10 @@ roles:
 
 No role grants access to the clipboard, file transfer or server commands.
 **Disconnect all and lock** ends every session at once and keeps all devices out
-until the owner unlocks the PC.
+until the owner unlocks the PC. Whoever is at the PC has the last word: a lock made
+there also closes Orrery's page on phones, and only the PC can undo it. A lock made
+from a phone can be undone from Orrery's page, too, so that nobody who is away from
+home locks themselves out.
 
 ## A phone as touchpad and keyboard
 

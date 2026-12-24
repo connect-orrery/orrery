@@ -296,6 +296,10 @@ let steady = false;
 // work holds the last run of each connection check and add-on command.
 const work = new Map();
 
+// shut reports whether somebody at the PC locked it, which closes this page on
+// phones.
+const shut = () => !onHost && !!status && !!status.lockedAtPC;
+
 async function load() {
   const before = JSON.stringify([status, devices, deviceError, addons, offline]);
   try {
@@ -311,7 +315,7 @@ async function load() {
     offline = offline || steady || ++missed > 5 || e.name === "TimeoutError";
     if (!offline) setTimeout(load, 1000);
   }
-  if (status && !offline) {
+  if (status && !offline && !shut()) {
     try {
       devices = (await get("/v1/devices")).devices;
       deviceError = "";
@@ -326,7 +330,7 @@ async function load() {
   }
   if (before !== JSON.stringify([status, devices, deviceError, addons, offline])) draw();
   offerHelp();
-  if (status && !offline && !looked) loadStatusPage();
+  if (status && !offline && !shut() && !looked) loadStatusPage();
 }
 
 // follow waits for a run to end, showing it under key as it goes.
@@ -388,6 +392,11 @@ function keepFocus(change) {
 }
 
 function draw() {
+  if (shut()) {
+    place = { page: "home" };
+    if (sheet) closeSheet();
+    sheet = null;
+  }
   const pages = { home, device, add, status: statusPage, settings, software: softwarePage, control: controlPage };
   const main = document.getElementById("main"), key = JSON.stringify(place);
   // Keep a form the owner is filling in, and what their fingers are on.
@@ -399,7 +408,7 @@ function draw() {
   }
   const current = { status: "status", settings: "settings", software: "settings" }[place.page] || "home";
   keepFocus(() => document.getElementById("nav").replaceChildren(
-    ...[["home", say("Devices")], ["status", say("Status")], ["settings", say("Settings")]].map(([page, text]) => {
+    ...(shut() ? [] : [["home", say("Devices")], ["status", say("Status")], ["settings", say("Settings")]]).map(([page, text]) => {
       const b = press("", "nav " + page, () => go({ page }), t(text));
       if (page === current) b.setAttribute("aria-current", "page");
       if (page === "status" && (checks || []).some(c => c.level !== "ok")) {
@@ -436,6 +445,7 @@ function home() {
       onHost || updating ? null : el("div", "card notice", row(t("Has the PC just restarted?"), t("Start the stream in Moonlight and sign in to Windows. Orrery then opens by itself.")))];
   }
   if (!status) return [hero(t("Connecting…"), "")];
+  if (shut()) return [hero(t("Locked at the PC"), t("No device can connect until somebody at the PC unlocks it."))];
   const out = [];
   if (status.locked) {
     out.push(hero(t("Locked"), t("No device can connect to this PC until you unlock it."), button("Unlock", "", "lock", () => setLock(false))));
@@ -575,7 +585,7 @@ function lasted(s) {
 function askLock() {
   const busy = devices.filter(d => d.active).map(d => d.name);
   ask(t("Disconnect all and lock?"), (busy.length ? fill("Streaming stops at once on: {names}.", { names: busy.join(", ") }) + gap : "")
-    + t("No device can connect to this PC until you unlock it."), say("Disconnect and lock"), () => setLock(true));
+    + t(onHost ? say("No device can connect until you unlock it at this PC. A phone cannot do that.") : say("No device can connect to this PC until you unlock it.")), say("Disconnect and lock"), () => setLock(true));
 }
 
 async function setLock(on) {
