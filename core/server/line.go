@@ -21,8 +21,6 @@ import (
 // It is closed as long as no device has one.
 type Line struct {
 	Runner *line.Runner
-	// Home finds this PC's addresses on the home network.
-	Home func() (v4, v6 netip.Addr)
 	// EnginePort is the engine's own port.
 	EnginePort func() int
 }
@@ -119,11 +117,11 @@ func (s *Server) lineConfig(st state.State, now time.Time) (*line.Config, error)
 	if err != nil {
 		return nil, err
 	}
-	v4, v6 := s.Line.Home()
-	if !v4.IsValid() {
+	home := s.home()
+	if !home.Address.IsValid() {
 		return nil, errLineHome
 	}
-	c := &line.Config{PrivateKey: string(private), Port: st.Line.Port, V4: v4, V6: v6, Address: line.Address, Engine: v4, Peers: peers}
+	c := &line.Config{PrivateKey: string(private), Port: st.Line.Port, V4: home.Address, V6: home.V6, Address: line.Address, Engine: home.Address, Peers: peers}
 	c.TCP, c.UDP = line.EnginePorts(s.Line.EnginePort())
 	return c, nil
 }
@@ -131,7 +129,11 @@ func (s *Server) lineConfig(st state.State, now time.Time) (*line.Config, error)
 // lineStatus is what the panel shows about the line.
 func (s *Server) lineStatus() map[string]any {
 	job := s.Software.job(lineJob)
-	return map[string]any{"working": job.Working, "error": job.Error}
+	v := map[string]any{"working": job.Working, "error": job.Error}
+	if now := s.Line.Runner.Status(); now != nil && now.Outside.IsValid() {
+		v["way"] = map[string]any{"open": now.Open, "v6": now.Outside.Addr().Is6(), "port": now.Outside.Port()}
+	}
+	return v
 }
 
 // deviceLine is what the panel shows about a device's key.

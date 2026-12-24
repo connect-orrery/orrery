@@ -47,9 +47,9 @@ type network struct {
 	V6 netip.Addr
 	// Tunnel means that it is neither a cable nor Wi-Fi, such as a VPN.
 	Tunnel bool
-	// Router means that it leads to other networks. Those between this PC and
-	// its virtual machines do not.
-	Router bool
+	// Router is what leads to other networks. Those between this PC and its
+	// virtual machines have none.
+	Router netip.Addr
 	// Metric is lower for the networks that Windows prefers.
 	Metric uint32
 }
@@ -60,7 +60,7 @@ type network struct {
 func homeAddress(nets []network) string {
 	home := network{Metric: math.MaxUint32}
 	for _, n := range nets {
-		if !n.Tunnel && n.Router && n.Address.IsPrivate() && n.Metric < home.Metric {
+		if !n.Tunnel && n.Router.IsValid() && n.Address.IsPrivate() && n.Metric < home.Metric {
 			home = n
 		}
 	}
@@ -79,16 +79,41 @@ func homeAddress(nets []network) string {
 	return ""
 }
 
-// homeAddresses are those that others can reach this PC at, without a VPN. The
-// first is missing if it is not connected.
-func homeAddresses(nets []network) (v4, v6 netip.Addr) {
+// homeNetwork is the one that this PC reaches the internet over, without a VPN. Its
+// address is missing if it is not connected.
+func homeNetwork(nets []network) network {
 	home := network{Metric: math.MaxUint32}
 	for _, n := range nets {
-		if !n.Tunnel && n.Router && n.Metric < home.Metric {
+		if !n.Tunnel && n.Router.IsValid() && n.Metric < home.Metric {
 			home = n
 		}
 	}
-	return home.Address, home.V6
+	return home
+}
+
+// home is the network that this PC is on.
+func (s *Server) home() network {
+	if s.Networks == nil {
+		return network{}
+	}
+	return homeNetwork(s.Networks())
+}
+
+// routerPage is where the network's router has its settings, or empty if that is not
+// known.
+func (n network) routerPage() string {
+	if n.Router.IsPrivate() {
+		return "http://" + n.Router.String()
+	}
+	return ""
+}
+
+// Link returns the page behind a name, which is one of Links or "router".
+func Link(name string) string {
+	if name == "router" {
+		return homeNetwork(networks()).routerPage()
+	}
+	return Links[name]
 }
 
 // phoneAddress is what a phone away from home enters in Moonlight, or empty if

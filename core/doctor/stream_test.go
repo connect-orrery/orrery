@@ -61,4 +61,9 @@ func TestDiagnose(t *testing.T) {
 	if wifi, wired := Diagnose(StreamInput{Stream: lossy, Link: "Wi-Fi 2"}), Diagnose(StreamInput{Stream: lossy, Link: "Ethernet"}); wifi.Checks[1].Fix == wired.Checks[1].Fix {
 		t.Error("the advice ignores that the PC is on Wi-Fi")
 	}
+	detour := StreamInput{Stream: stream(60, nil), Route: &tailnet.Route{Relay: true}}
+	there := Diagnose(detour).Checks[1]
+	if detour.NoV6 = true; Diagnose(detour).Checks[1].Fix == there.Fix {
+		t.Error("the advice ignores that there is no IPv6 at home")
+	}
 }

@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"log"
-	"net/netip"
 	"os"
 	"path/filepath"
 
@@ -58,6 +57,7 @@ func RunHost(ctx context.Context, logger *log.Logger, version string, autostart 
 		Sessions:      OpenSessions(filepath.Join(dataDir, "sessions.json")),
 		Addons:        addons,
 		Control:       control,
+		Networks:      networks,
 		Software:      NewSoftware(),
 		Autostart:     autostart,
 		Version:       version,
@@ -65,8 +65,7 @@ func RunHost(ctx context.Context, logger *log.Logger, version string, autostart 
 	if program, err := os.Executable(); err == nil {
 		program = filepath.Join(filepath.Dir(program), line.Program)
 		if _, err := os.Stat(program); err == nil {
-			remote.srv.Line = &Line{Runner: &line.Runner{Path: program}, Home: func() (v4, v6 netip.Addr) { return homeAddresses(networks()) },
-				EnginePort: func() int { c, _ := engine.FindConfig(); return c.Port() }}
+			remote.srv.Line = &Line{Runner: &line.Runner{Path: program}, EnginePort: func() int { c, _ := engine.FindConfig(); return c.Port() }}
 		}
 	}
 	if source, ok := update.Official(); ok {

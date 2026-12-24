@@ -28,9 +28,9 @@ func networks() []network {
 			if a.OperStatus != windows.IfOperStatusUp {
 				continue
 			}
-			router := false
-			for g := a.FirstGatewayAddress; g != nil; g = g.Next {
-				router = router || g.Address.IP().To4() != nil
+			var router netip.Addr
+			for g := a.FirstGatewayAddress; g != nil && !router.IsValid(); g = g.Next {
+				router, _ = netip.AddrFromSlice(g.Address.IP().To4())
 			}
 			var v6 netip.Addr
 			for u := a.FirstUnicastAddress; u != nil; u = u.Next {

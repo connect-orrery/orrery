@@ -96,7 +96,7 @@ func runPanel(scale float64, page string) error {
 	}
 	// The page names one of the guide's links; it cannot open other addresses.
 	if err := w.Bind("orreryOpen", func(name string) {
-		if url, ok := server.Links[name]; ok {
+		if url := server.Link(name); url != "" {
 			openInBrowser(url)
 		}
 	}); err != nil {

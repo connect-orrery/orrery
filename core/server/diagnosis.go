@@ -73,7 +73,7 @@ func (s *Server) getDiagnosis(r *http.Request) (any, error) {
 		return slices.Contains(names, x.Device)
 	})
 	if ok {
-		in := doctor.StreamInput{Type: devices[i].Type}
+		in := doctor.StreamInput{Type: devices[i].Type, NoV6: s.Networks != nil && !s.home().V6.IsValid()}
 		if in.Stream, err = admin.Stream(ctx, stream.UUID); err != nil {
 			return nil, fail(http.StatusBadGateway, err)
 		}

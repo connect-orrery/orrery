@@ -25,6 +25,9 @@ type Session struct {
 	FPS    int        `json:"fps,omitempty"`
 	// Route is set if the stream went over the tailnet or the line.
 	Route *tailnet.Route `json:"route,omitempty"`
+	// Detour is what kept the device from a direct connection, if it stayed
+	// without one.
+	Detour string `json:"detour,omitempty"`
 }
 
 // Sessions is the history of sessions, kept in a file.
@@ -178,22 +181,48 @@ func (s *Sessions) of(client string) (active, last *Session) {
 	return active, nil
 }
 
-// routeTime is how long after its start a session's route is looked for. A
-// picture that does not change sends too little to tell.
-const routeTime = 2 * time.Minute
+const (
+	// routeTime is how long after its start a session's route is looked for. A
+	// picture that does not change sends too little to tell.
+	routeTime = 2 * time.Minute
+	// settleTime is how long a device has to find the direct way. Every connection
+	// may start with a detour.
+	settleTime = time.Minute
+)
 
-// noteRoute finds the route of the session that runs now, unless it is known.
-func (s *Sessions) noteRoute(now time.Time, find func() (tailnet.Route, bool)) {
-	open := func() *Session {
+// What keeps a device from a direct connection.
+const (
+	detourHome  = "home"  // this PC's network has no IPv6
+	detourThere = "there" // the network that the device is on
+)
+
+// noteRoute finds the route of the session that runs now, until it is known. A
+// detour only counts once the device had time to find the direct way. v6 says
+// whether this PC's network has IPv6.
+func (s *Sessions) noteRoute(now time.Time, v6 bool, find func() (tailnet.Route, bool)) {
+	// open returns the session to look at, and whether it is the only one. Nobody
+	// can tell which of several streams is on a detour.
+	open := func() (found *Session, alone bool) {
+		var last *Session
+		count := 0
 		for i := range s.list {
-			if x := &s.list[i]; x.End == nil && x.Route == nil && now.Sub(x.Start) < routeTime {
-				return x
+			x := &s.list[i]
+			if x.End != nil {
+				continue
+			}
+			last = x
+			count++
+			if found == nil && x.Route == nil && now.Sub(x.Start) < routeTime {
+				found = x
 			}
 		}
-		return nil
+		if found == nil && count == 1 && last.Route != nil && last.Route.Relay && last.Detour == "" {
+			found = last
+		}
+		return found, count == 1
 	}
 	s.mu.Lock()
-	x := open()
+	x, _ := open()
 	s.mu.Unlock()
 	if x == nil {
 		return
@@ -204,10 +233,31 @@ func (s *Sessions) noteRoute(now time.Time, find func() (tailnet.Route, bool)) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if x := open(); x != nil {
-		x.Route = &route
-		s.save()
+	x, alone := open()
+	if x == nil {
+		return
 	}
+	x.Route = &route
+	if route.Relay && alone && now.Sub(x.Start) >= settleTime {
+		if x.Detour = detourThere; !v6 {
+			x.Detour = detourHome
+		}
+	}
+	s.save()
+}
+
+// detour returns what kept a client from a direct connection when it last streamed
+// from away, or "" if nothing did, and whether it had IPv6 itself.
+func (s *Sessions) detour(client string) (why string, v6 bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, x := range slices.Backward(s.list) {
+		if x.Client != client || x.Route == nil || x.Route.Near || x.Route.Relay && x.Detour == "" {
+			continue // it says nothing about the way from outside
+		}
+		return x.Detour, x.Route.V6
+	}
+	return "", false
 }
 
 // setRoute sets the route of a client's open session, unless it is known.

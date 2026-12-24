@@ -183,6 +183,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 .tick.unknown { background: none; color: var(--ink-muted); border: 1px solid var(--orbit); }
 #sheet h3 { font-family: var(--font-display); font-size: 22px; line-height: 28px; margin: 0; }
 
+/* Help for a device that has no direct connection */
+.card.parts { padding: 20px; gap: 16px; }
+.card.parts .part { align-items: center; }
+.exact.words { padding: 14px 16px; font-family: inherit; font-size: 15px; line-height: 26px; max-height: 40vh; }
+.watching { display: flex; align-items: center; gap: 12px; }
+.spin { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 3px solid var(--orbit); border-top-color: var(--brass); animation: turn 1.2s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+
 /* The phone as a touchpad and keyboard, which fills the screen */
 .gapped { margin-bottom: 18px; }
 [data-page="control"] .top { display: none; }
@@ -228,7 +236,7 @@ input[type="range"] { padding: 0; accent-color: var(--brass); }
   .switch[aria-checked="true"], .dot, .progress i.on { background: Highlight; }
   .switch[aria-checked="true"]::after { background: Canvas; }
 }
-@media (prefers-reduced-motion: reduce) { button.card { transition: none; } button.card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } button.card { transition: none; } button.card:hover { transform: none; } }
 
 /* The line at the end of the settings */
 .star { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 34px 0 8px; text-align: center; }

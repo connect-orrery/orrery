@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -16,6 +17,9 @@ type Route struct {
 	Near bool `json:"near"`
 	// Relay means the traffic takes a detour over a Tailscale server.
 	Relay bool `json:"relay"`
+	// V6 means that the device had an IPv6 address that the internet knows. It is
+	// only looked for on a detour.
+	V6 bool `json:"v6,omitempty"`
 	// Delay is the time there and back, or 0 if the device did not answer.
 	Delay time.Duration `json:"delay"`
 }
@@ -28,6 +32,8 @@ type traffic struct {
 	CurAddr string
 	Relay   string
 	TxBytes int64
+	// TailscaleIPs are the addresses in the tailnet.
+	TailscaleIPs []string
 }
 
 func parseTraffic(data []byte) map[string]traffic {
@@ -56,6 +62,17 @@ func near(addr string) bool {
 	return err == nil && (a.Addr().IsPrivate() || a.Addr().IsLinkLocalUnicast())
 }
 
+// hasV6 reports whether a device, as whois describes it, has an IPv6 address that
+// the internet knows.
+func hasV6(whois []byte) bool {
+	var raw struct{ Node struct{ Endpoints []string } }
+	json.Unmarshal(whois, &raw)
+	return slices.ContainsFunc(raw.Node.Endpoints, func(s string) bool {
+		a, err := netip.ParseAddrPort(s)
+		return err == nil && a.Addr().Is6() && !a.Addr().Is4In6() && a.Addr().IsGlobalUnicast() && !a.Addr().IsPrivate()
+	})
+}
+
 var pongDelay = regexp.MustCompile(` in (\d+)ms`)
 
 // StreamRoute returns the route of the stream this host sends over the
@@ -77,6 +94,10 @@ func StreamRoute(ctx context.Context) (r Route, ok bool) {
 		return Route{}, false
 	}
 	r = Route{Device: p.DNSName, Near: near(p.CurAddr), Relay: p.CurAddr == "" && p.Relay != ""}
+	if r.Relay && len(p.TailscaleIPs) > 0 {
+		out, _ := run(ctx, "whois", "--json", p.TailscaleIPs[0])
+		r.V6 = hasV6(out)
+	}
 	out, _ := run(ctx, "ping", "--c", "1", "--until-direct=false", "--timeout", "3s", p.DNSName)
 	if m := pongDelay.FindSubmatch(out); m != nil {
 		ms, _ := strconv.Atoi(string(m[1]))

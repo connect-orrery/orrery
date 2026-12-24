@@ -127,7 +127,7 @@ func (s *Server) followStreams(ctx context.Context, admin *engine.Admin) error {
 		s.noteLine(time.Now())
 	}
 	if len(active) > 0 && s.Route != nil {
-		s.Sessions.noteRoute(time.Now(), func() (tailnet.Route, bool) { return s.Route(ctx) })
+		s.Sessions.noteRoute(time.Now(), s.home().V6.IsValid(), func() (tailnet.Route, bool) { return s.Route(ctx) })
 	}
 	s.fitStreams(ctx, admin, active, clients, time.Now().UTC()) // the next look tries again if this fails
 	return nil

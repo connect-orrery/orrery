@@ -348,16 +348,25 @@ func TestRoleRequestValidation(t *testing.T) {
 
 func TestHomeAddress(t *testing.T) {
 	ip := netip.MustParseAddr
-	home := network{Address: ip("192.168.1.10"), Router: true, Metric: 50}
+	home := network{Address: ip("192.168.1.10"), Router: ip("192.168.1.1"), Metric: 50}
 	for name, nets := range map[string][]network{
 		"a VPN that takes everything": {{Address: ip("10.5.0.2"), Tunnel: true, Metric: 5}, home},
-		"a VPN with a router":         {{Address: ip("10.5.0.2"), Tunnel: true, Router: true, Metric: 5}, home},
+		"a VPN with a router":         {{Address: ip("10.5.0.2"), Tunnel: true, Router: ip("192.168.1.1"), Metric: 5}, home},
 		"virtual machines":            {{Address: ip("172.20.0.1"), Metric: 15}, home},
-		"Wi-Fi next to a cable":       {{Address: ip("192.168.1.11"), Router: true, Metric: 60}, home},
-		"a public address":            {{Address: ip("203.0.113.5"), Router: true, Metric: 5}, home},
+		"Wi-Fi next to a cable":       {{Address: ip("192.168.1.11"), Router: ip("192.168.1.1"), Metric: 60}, home},
+		"a public address":            {{Address: ip("203.0.113.5"), Router: ip("192.168.1.1"), Metric: 5}, home},
 	} {
 		if got := homeAddress(nets); got != "192.168.1.10" {
 			t.Errorf("with %s the address is %q", name, got)
+		}
+	}
+}
+
+func TestRouterPage(t *testing.T) {
+	for router, want := range map[string]string{"192.168.7.1": "http://192.168.7.1", "203.0.113.1": "", "": ""} {
+		r, _ := netip.ParseAddr(router)
+		if got := (network{Router: r}).routerPage(); got != want {
+			t.Errorf("%q: got %q, want %q", router, got, want)
 		}
 	}
 }

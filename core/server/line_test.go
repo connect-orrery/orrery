@@ -61,8 +61,10 @@ func lineServer(t *testing.T) (s *Server, v6 *netip.Addr, told func(want func(li
 	v6 = new(netip.Addr)
 	*v6 = netip.MustParseAddr("2001:db9::5")
 	s.Software = &Software{}
-	s.Line = &Line{Runner: &line.Runner{Path: os.Args[0]}, EnginePort: func() int { return engine.DefaultPort },
-		Home: func() (netip.Addr, netip.Addr) { return netip.MustParseAddr("192.168.7.5"), *v6 }}
+	s.Line = &Line{Runner: &line.Runner{Path: os.Args[0]}, EnginePort: func() int { return engine.DefaultPort }}
+	s.Networks = func() []network {
+		return []network{{Address: netip.MustParseAddr("192.168.7.5"), V6: *v6, Router: netip.MustParseAddr("192.168.7.1")}}
+	}
 	t.Cleanup(func() {
 		s.Line.Runner.Set(nil)
 		for data := []byte(nil); string(data) != "closed"; time.Sleep(10 * time.Millisecond) {
@@ -232,5 +234,27 @@ func TestLineWithoutWay(t *testing.T) {
 	told(closed)
 	if d := findDevice(new(s.state()), "u-phone"); d.Line != nil {
 		t.Errorf("the phone keeps %+v", d.Line)
+	}
+}
+
+// TestLineLosesItsWay is about a home that has no IPv6 any more.
+func TestLineLosesItsWay(t *testing.T) {
+	s, v6, _ := lineServer(t)
+	detour := func() *Detour {
+		return ask(t, s, "GET", "/v1/devices", "", http.StatusOK)[1].Detour
+	}
+	scan(t, s, "u-phone")
+	if d := detour(); d != nil {
+		t.Errorf("a phone that gets in needs help with %+v", d)
+	}
+	*v6 = netip.Addr{}
+	s.setLine()
+	for end := time.Now().Add(5 * time.Second); detour() == nil; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("nobody noticed")
+		}
+	}
+	if d := detour(); d.Why != detourHome {
+		t.Errorf("got %+v", d)
 	}
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/connect-orrery/orrery/core/addonhost"
 	"github.com/connect-orrery/orrery/core/discover"
 	"github.com/connect-orrery/orrery/core/engine"
+	"github.com/connect-orrery/orrery/core/line"
 	"github.com/connect-orrery/orrery/core/state"
 )
 
@@ -32,6 +33,45 @@ type Device struct {
 	Last   *Session `json:"last,omitempty"`
 	// Line stands for the key in state.Device, which stays on this PC.
 	Line *DeviceLine `json:"line,omitempty"`
+	// Detour is set if it could not connect directly the last time that it was
+	// away, and nothing has changed about that since.
+	Detour *Detour `json:"detour,omitempty"`
+}
+
+// Detour is why a device could not connect directly.
+type Detour struct {
+	// Why is detourHome or detourThere.
+	Why string `json:"why"`
+	// V6 means that the device had IPv6 itself.
+	V6 bool `json:"v6,omitempty"`
+}
+
+// detour returns nil if there is nothing to do about a device's way from outside.
+func (s *Server) detour(d state.Device) *Detour {
+	why, v6 := s.Sessions.detour(d.ID)
+	if d.Line != nil { // it has no detour to take, it either gets in or not
+		why, v6 = "", false
+		if s.Line != nil {
+			if now := s.Line.Runner.Status(); now != nil && now.Error == line.NoWay {
+				why = detourHome
+			}
+		}
+	}
+	if why == "" || why == detourHome && s.home().V6.IsValid() {
+		return nil
+	}
+	return &Detour{Why: why, V6: v6}
+}
+
+// postHelp saves that the owner was offered help with a detour.
+func (s *Server) postHelp(r *http.Request, req state.Help) (any, error) {
+	if req.Detour != detourHome && req.Detour != detourThere {
+		return nil, fail(http.StatusBadRequest, fmt.Errorf("unknown detour %q", req.Detour))
+	}
+	return done, fail(http.StatusNotFound, s.editDevice(r.PathValue("id"), func(_ *state.State, d *state.Device) error {
+		d.Help = &req
+		return nil
+	}))
 }
 
 // deviceTypes are the types a device can have, and the role a new one gets.
@@ -127,7 +167,7 @@ func (s *Server) loadDevices(ctx context.Context) ([]Device, error) {
 	devices := []Device{}
 	for i, d := range st.Devices {
 		active, last := s.Sessions.of(d.ID)
-		view := Device{Device: d, Role: engine.RoleOf(clients[i].Perm), Enabled: clients[i].Enabled, Active: active, Last: last, Line: s.deviceLine(d)}
+		view := Device{Device: d, Role: engine.RoleOf(clients[i].Perm), Enabled: clients[i].Enabled, Active: active, Last: last, Line: s.deviceLine(d), Detour: s.detour(d)}
 		if screen, ok := clients[i].Screen(); ok {
 			view.Screen = &screen
 		}
@@ -158,6 +198,7 @@ func (s *Server) deviceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/devices/{id}/type", answerTo(s.postType))
 	mux.HandleFunc("POST /v1/devices/{id}/role", answerTo(s.postRole))
 	mux.HandleFunc("POST /v1/devices/{id}/screen", answerTo(s.postScreen))
+	mux.HandleFunc("POST /v1/devices/{id}/help", answerTo(s.postHelp))
 	mux.HandleFunc("POST /v1/devices/{id}/lift", answer(s.postLift))
 	mux.HandleFunc("POST /v1/devices/{id}/disconnect", answer(s.postDisconnect))
 	mux.HandleFunc("POST /v1/devices/{id}/remove", answer(s.postRemove))

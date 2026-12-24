@@ -20,6 +20,22 @@ func TestStreaming(t *testing.T) {
 	}
 }
 
+func TestHasV6(t *testing.T) {
+	for endpoints, want := range map[string]bool{
+		`"192.168.1.5:41641","[2001:db8::1]:41641"`:                        true,
+		`"203.0.113.7:7986"`:                                               false,
+		`"[fe80::1]:41641","[fd00::1]:41641","[::ffff:203.0.113.7]:41641"`: false,
+		``: false,
+	} {
+		if hasV6([]byte(`{"Node":{"Endpoints":[`+endpoints+`]}}`)) != want {
+			t.Errorf("%s: got %v", endpoints, !want)
+		}
+	}
+	if hasV6(nil) {
+		t.Error("no answer passed for IPv6")
+	}
+}
+
 func TestNear(t *testing.T) {
 	for addr, want := range map[string]bool{"192.168.1.5:41641": true, "203.0.113.7:7986": false, "[2001:db8::1]:41641": false, "[fe80::1]:41641": true, "": false} {
 		if near(addr) != want {

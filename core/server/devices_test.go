@@ -9,7 +9,9 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -544,6 +546,73 @@ func TestClientAt(t *testing.T) {
 	}
 }
 
+// TestDetour has a phone and a TV stream from away, one after the other.
+func TestDetour(t *testing.T) {
+	s, _ := newDeviceServer(t)
+	s.Sessions = OpenSessions(filepath.Join(t.TempDir(), "sessions.json"))
+	ask(t, s, "GET", "/v1/devices", "", http.StatusOK) // Orrery learns of them
+	at := time.Date(2026, 1, 1, 20, 0, 0, 0, time.UTC)
+	v6 := netip.MustParseAddr("2001:db8::5")
+	home := network{Address: netip.MustParseAddr("192.168.7.5"), Router: netip.MustParseAddr("192.168.7.1")}
+	s.Networks = func() []network { return []network{home} }
+	event := func(kind, client string) {
+		s.Sessions.Record(Event{Time: at, Type: "session." + kind, Env: map[string]string{"APOLLO_CLIENT_UUID": client}})
+	}
+	look := func(after time.Duration, r tailnet.Route) {
+		s.Sessions.noteRoute(at.Add(after), s.home().V6.IsValid(), func() (tailnet.Route, bool) { return r, true })
+	}
+	want := func(when, client string, want *Detour) {
+		t.Helper()
+		for _, d := range ask(t, s, "GET", "/v1/devices", "", http.StatusOK) {
+			if d.ID == client && !reflect.DeepEqual(d.Detour, want) {
+				t.Errorf("%s: got %+v, want %+v", when, d.Detour, want)
+			}
+		}
+	}
+	relay := tailnet.Route{Relay: true, V6: true}
+
+	event("start", "u-phone")
+	look(5*time.Second, relay)
+	want("a start over a server", "u-phone", nil)
+	look(10*time.Second, tailnet.Route{})
+	look(2*time.Minute, relay)
+	want("a direct connection soon after", "u-phone", nil)
+	event("end", "u-phone")
+
+	at = at.Add(time.Hour)
+	event("start", "u-phone")
+	look(5*time.Second, relay)
+	event("start", "u-tv")
+	look(3*time.Minute, relay)
+	want("two streams", "u-phone", nil)
+	event("end", "u-tv")
+	look(4*time.Minute, relay)
+	want("a detour that lasts", "u-phone", &Detour{Why: detourHome, V6: true})
+	want("another device", "u-tv", nil)
+	event("end", "u-phone")
+
+	event("start", "u-phone")
+	event("end", "u-phone")
+	want("a stream at home", "u-phone", &Detour{Why: detourHome, V6: true})
+	home.V6 = v6
+	want("IPv6 at home", "u-phone", nil)
+
+	event("start", "u-phone")
+	look(90*time.Second, relay)
+	event("end", "u-phone")
+	want("a detour in spite of that", "u-phone", &Detour{Why: detourThere, V6: true})
+	event("start", "u-phone")
+	look(time.Second, tailnet.Route{})
+	want("a direct connection", "u-phone", nil)
+
+	ask(t, s, "POST", "/v1/devices/u-phone/help", `{"detour":"home","hidden":true}`, http.StatusOK)
+	if d := findDevice(new(s.state()), "u-phone"); d.Help == nil || *d.Help != (state.Help{Detour: detourHome, Hidden: true}) {
+		t.Errorf("saved %+v", d.Help)
+	}
+	ask(t, s, "POST", "/v1/devices/u-phone/help", `{"detour":"else"}`, http.StatusBadRequest)
+	ask(t, s, "POST", "/v1/devices/u-none/help", `{"detour":"home"}`, http.StatusNotFound)
+}
+
 func TestSessionRoute(t *testing.T) {
 	s := OpenSessions(filepath.Join(t.TempDir(), "sessions.json"))
 	at := time.Date(2026, 1, 1, 20, 0, 0, 0, time.UTC)
@@ -553,9 +622,9 @@ func TestSessionRoute(t *testing.T) {
 	find := func(ok bool) func() (tailnet.Route, bool) {
 		return func() (tailnet.Route, bool) { asked++; return tailnet.Route{Device: "phone."}, ok }
 	}
-	s.noteRoute(at.Add(10*time.Second), find(false))
-	s.noteRoute(at.Add(20*time.Second), find(true))
-	s.noteRoute(at.Add(30*time.Second), find(true))
+	s.noteRoute(at.Add(10*time.Second), false, find(false))
+	s.noteRoute(at.Add(20*time.Second), false, find(true))
+	s.noteRoute(at.Add(30*time.Second), false, find(true))
 	if asked != 2 {
 		t.Errorf("looked %d times, want until the route was known", asked)
 	}

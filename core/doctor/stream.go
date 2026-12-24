@@ -19,6 +19,9 @@ type StreamInput struct {
 	Link string
 	// Route is set if the stream went over the tailnet.
 	Route *tailnet.Route
+	// NoV6 means that this PC's network has no IPv6, which a direct connection
+	// often needs.
+	NoV6 bool
 	// Fit is what Orrery has changed for the device since the stream began.
 	Fit engine.Fit
 }
@@ -128,6 +131,10 @@ func diagnoseNetwork(in StreamInput) Check {
 		return newCheck("stream.network", Fail, "The network often loses parts of the picture: {n} times in this stream.", advice, "n", count)
 	}
 	if in.Route != nil && in.Route.Relay {
+		if in.NoV6 {
+			return newCheck("stream.network", Warn, "The connection goes through a Tailscale server, which slows it down.",
+				"Turn on IPv6 in the router at home. Most devices then connect directly.")
+		}
 		return newCheck("stream.network", Warn, "The connection goes through a Tailscale server, which slows it down.",
 			"Turn Tailscale off and on on the device. If it stays like this, the network there blocks direct connections, so try another one.")
 	}

@@ -151,6 +151,17 @@ type Device struct {
 	Until *time.Time `json:"until,omitempty"`
 	// Line is set if it also gets in from outside without Tailscale.
 	Line *LineKey `json:"line,omitempty"`
+	// Help is what the owner was last offered help with, if it could not connect
+	// directly.
+	Help *Help `json:"help,omitempty"`
+}
+
+// Help is an offer to the owner.
+type Help struct {
+	// Detour is what kept the device from a direct connection.
+	Detour string `json:"detour"`
+	// Hidden means that the owner does not want help with that.
+	Hidden bool `json:"hidden,omitempty"`
 }
 
 // Ended reports whether the device's time is up.
