@@ -397,6 +397,7 @@ function draw() {
     if (sheet) closeSheet();
     sheet = null;
   }
+  document.getElementById("nav").hidden = shut();
   const pages = { home, device, add, status: statusPage, settings, software: softwarePage, control: controlPage };
   const main = document.getElementById("main"), key = JSON.stringify(place);
   // Keep a form the owner is filling in, and what their fingers are on.
@@ -408,7 +409,7 @@ function draw() {
   }
   const current = { status: "status", settings: "settings", software: "settings" }[place.page] || "home";
   keepFocus(() => document.getElementById("nav").replaceChildren(
-    ...(shut() ? [] : [["home", say("Devices")], ["status", say("Status")], ["settings", say("Settings")]]).map(([page, text]) => {
+    ...[["home", say("Devices")], ["status", say("Status")], ["settings", say("Settings")]].map(([page, text]) => {
       const b = press("", "nav " + page, () => go({ page }), t(text));
       if (page === current) b.setAttribute("aria-current", "page");
       if (page === "status" && (checks || []).some(c => c.level !== "ok")) {
