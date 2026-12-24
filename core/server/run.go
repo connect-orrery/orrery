@@ -66,6 +66,14 @@ func RunHost(ctx context.Context, logger *log.Logger, version string, autostart 
 		program = filepath.Join(filepath.Dir(program), line.Program)
 		if _, err := os.Stat(program); err == nil {
 			remote.srv.Line = &Line{Runner: &line.Runner{Path: program}, EnginePort: func() int { c, _ := engine.FindConfig(); return c.Port() }}
+			page := linePageSocket(sock)
+			if ln, err := ListenLocal(page); err != nil {
+				logger.Printf("the page for phones without Tailscale: %v", err)
+			} else {
+				remote.srv.Line.Page = page
+				defer ln.Close()
+				go remote.srv.serveLinePage(ctx, ln, logger)
+			}
 		}
 	}
 	if source, ok := update.Official(); ok {

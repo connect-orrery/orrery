@@ -6,7 +6,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"strings"
+	"slices"
 	"sync"
 	"time"
 
@@ -71,7 +71,8 @@ func (c *Control) stop() {
 // mayControl reports whether the owner lets a phone control this PC now.
 func (s *Server) mayControl() bool {
 	st := s.state()
-	return s.Control != nil && st.PhoneControl && st.Usage != state.UsageHome && st.Locked == nil
+	away := st.Usage != state.UsageHome || slices.ContainsFunc(st.Devices, state.Device.OpensPage)
+	return s.Control != nil && st.PhoneControl && away && st.Locked == nil
 }
 
 // setControl saves whether a phone may control this PC. Turning it off also
@@ -110,12 +111,8 @@ func (s *Server) getControl(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, err)
 		return
 	}
-	id, err := s.Whois(r.Context(), r.RemoteAddr)
-	if err != nil {
-		writeError(w, http.StatusForbidden, err)
-		return
-	}
-	who, _, _ := strings.Cut(id.NodeName, ".")
+	from, _ := visitorOf(r)
+	who := from.name
 	sock, err := openSocket(w, r)
 	if err != nil {
 		return
@@ -152,7 +149,7 @@ func (s *Server) getControl(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	go s.checkControl(ctx, sock, r.RemoteAddr)
+	go s.checkControl(ctx, sock, from)
 
 	defer c.Input.Release()
 	blocked := false
@@ -182,9 +179,9 @@ func (s *Server) getControl(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// checkControl ends sock once the device at addr is no longer one of the
-// owner's, or the owner no longer lets it control this PC.
-func (s *Server) checkControl(ctx context.Context, sock *socket, addr string) {
+// checkControl ends sock once its visitor may no longer use the panel, or the
+// owner no longer lets it control this PC.
+func (s *Server) checkControl(ctx context.Context, sock *socket, from visitor) {
 	tick := time.NewTicker(controlCheck)
 	defer tick.Stop()
 	for {
@@ -193,7 +190,7 @@ func (s *Server) checkControl(ctx context.Context, sock *socket, addr string) {
 			return
 		case <-tick.C:
 		}
-		if !s.mayControl() || !s.isOwner(ctx, addr) {
+		if !s.mayControl() || !from.still(ctx) {
 			sock.close(closeOff)
 			return
 		}

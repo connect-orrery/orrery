@@ -159,7 +159,7 @@ func run(orders <-chan order, find func(context.Context) *Router, tell func(any)
 				break
 			}
 			status.Error = ""
-			if err := line.SetPeers(now.Peers); err != nil {
+			if err := line.SetPeers(now.Peers, now.Pages); err != nil {
 				status.Error = err.Error()
 			}
 			renewed = time.Time{} // a new phone is about to try the port

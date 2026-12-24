@@ -169,9 +169,17 @@ func TestLine(t *testing.T) {
 	tv := publicKey(t, second["PrivateKey"])
 	told(lets(tv, key))
 
+	// The owner lets the phone open the page, which nobody else may.
+	s.Line.Page = "line.sock"
+	ask(t, s, "POST", "/v1/devices/u-phone/page", `{"on":true}`, http.StatusOK)
+	opens := func(c line.Config, _ bool) bool {
+		return c.Page == "line.sock" && len(c.Pages) == 1 && c.Pages[0].String()+"/32" == phone["Address"]
+	}
+	told(opens)
+
 	// A new code makes the old one worthless.
 	again := publicKey(t, scan(t, s, "u-phone")["PrivateKey"])
-	told(lets(tv, again))
+	told(func(c line.Config, _ bool) bool { return lets(tv, again)(c, false) && opens(c, false) })
 
 	ask(t, s, "POST", "/v1/lock", "", http.StatusOK)
 	told(closed)

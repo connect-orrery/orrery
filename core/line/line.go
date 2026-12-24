@@ -37,11 +37,15 @@ type Config struct {
 	V6      netip.Addr `json:"v6,omitzero"`
 	Address netip.Addr `json:"address"`
 	// Engine is where the engine listens, on TCP and UDP. Phones reach nothing
-	// else.
+	// else on this PC, except for Page.
 	Engine netip.Addr `json:"engine"`
 	TCP    []uint16   `json:"tcp"`
 	UDP    []uint16   `json:"udp"`
 	Peers  []Peer     `json:"peers"`
+	// Page is the socket where Orrery serves its page, and Pages are the phones
+	// that may open it.
+	Page  string       `json:"page,omitempty"`
+	Pages []netip.Addr `json:"pages,omitempty"`
 }
 
 // Peer is a phone.
@@ -150,6 +154,7 @@ func (r *Runner) Set(c *Config) error {
 	}
 	now, before := *c, r.sent
 	now.Peers, before.Peers = nil, nil
+	now.Pages, before.Pages = nil, nil
 	if !reflect.DeepEqual(now, before) || r.status != nil && r.status.Error != "" {
 		r.tell(nil) // it starts anew
 	}

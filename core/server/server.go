@@ -57,6 +57,8 @@ type Server struct {
 
 	// Line lets phones without Tailscale in. It is nil without its program.
 	Line *Line
+	// pageAsks are the browsers that want to open the panel over the line.
+	pageAsks pageAsks
 	// Networks lists the networks that this PC is on.
 	Networks func() []network
 
@@ -109,6 +111,8 @@ func (s *Server) LocalHandler() http.Handler {
 		if s.Line != nil {
 			mux.HandleFunc("POST /v1/line/allow", answer(s.postLineAllow))
 			mux.HandleFunc("POST /v1/devices/{id}/line", answer(s.postLine))
+			mux.HandleFunc("POST /v1/devices/{id}/page", answerTo(s.postPage))
+			mux.HandleFunc("POST /v1/devices/{id}/page/confirm", answerTo(s.postPageConfirm))
 		}
 	}
 	return finish(mux)
@@ -118,6 +122,12 @@ func (s *Server) LocalHandler() http.Handler {
 // name one of hosts in the Host header, come from an owner, and not be
 // cross-site.
 func (s *Server) RemoteHandler(hosts []string) http.Handler {
+	return checkHost(hosts, s.requireOwner(http.NewCrossOriginProtection().Handler(finish(s.phoneRoutes()))))
+}
+
+// phoneRoutes are what the owner's other devices may use, whichever way they
+// come.
+func (s *Server) phoneRoutes() *http.ServeMux {
 	mux := s.routes()
 	mux.HandleFunc("GET /{$}", s.getPanel)
 	mux.HandleFunc("GET /icon.png", getIcon)
@@ -138,7 +148,7 @@ func (s *Server) RemoteHandler(hosts []string) http.Handler {
 			}))
 		}
 	}
-	return checkHost(hosts, s.requireOwner(http.NewCrossOriginProtection().Handler(finish(mux))))
+	return mux
 }
 
 // finish lets a change go on when whoever asked for it is gone. A phone that
@@ -189,18 +199,39 @@ func checkHost(hosts []string, next http.Handler) http.Handler {
 
 func (s *Server) requireOwner(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !s.isOwner(r.Context(), r.RemoteAddr) {
+		// The device at a tailnet address, if it is one of an owner's.
+		owner := func(ctx context.Context) (node string, ok bool) {
+			id, err := s.Whois(ctx, r.RemoteAddr)
+			return id.NodeName, err == nil && id.LoginName != "" && len(id.Tags) == 0 && slices.Contains(s.Owners(), id.LoginName)
+		}
+		node, ok := owner(r.Context())
+		if !ok {
 			writeError(w, http.StatusForbidden, errors.New("only this host's owners may use the panel"))
 			return
 		}
-		next.ServeHTTP(w, r)
+		name, _, _ := strings.Cut(node, ".")
+		next.ServeHTTP(w, withVisitor(r, visitor{name: name, still: func(ctx context.Context) bool { _, ok := owner(ctx); return ok }}))
 	})
 }
 
-// isOwner reports whether the device at a tailnet address is one of an owner's.
-func (s *Server) isOwner(ctx context.Context, addr string) bool {
-	id, err := s.Whois(ctx, addr)
-	return err == nil && id.LoginName != "" && len(id.Tags) == 0 && slices.Contains(s.Owners(), id.LoginName)
+// visitor is a device other than this PC that uses the panel.
+type visitor struct {
+	name string
+	// line means that it came over the line and not over Tailscale.
+	line bool
+	// still reports whether it may still do so.
+	still func(context.Context) bool
+}
+
+type visitorKey struct{}
+
+func withVisitor(r *http.Request, v visitor) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), visitorKey{}, v))
+}
+
+func visitorOf(r *http.Request) (visitor, bool) {
+	v, ok := r.Context().Value(visitorKey{}).(visitor)
+	return v, ok
 }
 
 func (s *Server) getStatus(r *http.Request) (any, error) {
@@ -224,6 +255,9 @@ func (s *Server) getStatus(r *http.Request) (any, error) {
 	}
 	if s.Line != nil && s.Software != nil {
 		v["line"] = s.lineStatus()
+	}
+	if from, _ := visitorOf(r); from.line {
+		v["overLine"] = true
 	}
 	if s.Addons != nil {
 		v["waiting"] = len(s.Addons.waiting())
@@ -277,7 +311,12 @@ func (s *Server) postLock(change func(context.Context, *engine.Admin, string) (L
 		defer s.stateMu.Unlock()
 		res, err := change(r.Context(), admin, path)
 		s.Control.stop()
-		s.setLine()
+		if from, _ := visitorOf(r); from.line {
+			// The phone that asked gets its answer before the line closes.
+			time.AfterFunc(time.Second, func() { s.setLine() })
+		} else {
+			s.setLine()
+		}
 		return res, fail(http.StatusBadGateway, err)
 	})
 }

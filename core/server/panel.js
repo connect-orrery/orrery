@@ -296,10 +296,16 @@ let steady = false;
 // work holds the last run of each connection check and add-on command.
 const work = new Map();
 
+// A phone that comes with AmneziaWG sees nothing before it was confirmed at the PC,
+// and locking the PC disconnects it, too.
+const unconfirmed = () => !!status && !!status.confirm;
+let lockedHere = false;
+
 async function load() {
-  const before = JSON.stringify([status, devices, deviceError, addons, offline]);
+  const before = JSON.stringify([status, devices, deviceError, addons, offline, lockedHere]);
   try {
     status = await get("/v1/status");
+    lockedHere = false;
     // A page that failed to load for lack of a connection tries again.
     if (offline) settingsError = "";
     offline = false;
@@ -311,7 +317,7 @@ async function load() {
     offline = offline || steady || ++missed > 5 || e.name === "TimeoutError";
     if (!offline) setTimeout(load, 1000);
   }
-  if (status && !offline) {
+  if (status && !offline && !unconfirmed()) {
     try {
       devices = (await get("/v1/devices")).devices;
       deviceError = "";
@@ -324,9 +330,9 @@ async function load() {
       if (g) ({ links, qr: codes, address: hostAddress } = g);
     }
   }
-  if (before !== JSON.stringify([status, devices, deviceError, addons, offline])) draw();
+  if (before !== JSON.stringify([status, devices, deviceError, addons, offline, lockedHere])) draw();
   offerHelp();
-  if (status && !offline && !looked) loadStatusPage();
+  if (status && !offline && !unconfirmed() && !looked) loadStatusPage();
 }
 
 // follow waits for a run to end, showing it under key as it goes.
@@ -388,6 +394,13 @@ function keepFocus(change) {
 }
 
 function draw() {
+  const alone = unconfirmed() || lockedHere;
+  if (alone) {
+    place = { page: "home" };
+    if (sheet) closeSheet();
+    sheet = null;
+  }
+  document.getElementById("nav").hidden = alone;
   const pages = { home, device, add, status: statusPage, settings, software: softwarePage, control: controlPage };
   const main = document.getElementById("main"), key = JSON.stringify(place);
   // Keep a form the owner is filling in, and what their fingers are on.
@@ -429,13 +442,16 @@ const roles = {
 const hostName = () => status && status.engine ? status.engine.hostName : t("This PC");
 
 function home() {
+  if (lockedHere) return [hero(t("Locked"), t("This phone is disconnected, too. Only at the PC can you unlock it."))];
   if (offline) {
     return [onHost ? hero(t("Orrery is not running"), t("Open it again from the Start menu."))
       : updating ? hero(t("Orrery is updating"), t("It closes and opens again. Stay here: this page comes back by itself, usually within a minute."))
-      : hero(t("Can't reach this PC"), t("Check that the PC is on and not asleep, that Orrery runs on it, and that Tailscale is connected on this device.")),
-      onHost || updating ? null : el("div", "card notice", row(t("Has the PC just restarted?"), t("Start the stream in Moonlight and sign in to Windows. Orrery then opens by itself.")))];
+      : hero(t("Can't reach this PC"), t(overLine() ? "Check that AmneziaWG is on, that the PC is on and not asleep, and that Orrery runs on it. If the PC was locked, only the PC can unlock it."
+        : "Check that the PC is on and not asleep, that Orrery runs on it, and that Tailscale is connected on this device.")),
+      onHost || updating || overLine() ? null : el("div", "card notice", row(t("Has the PC just restarted?"), t("Start the stream in Moonlight and sign in to Windows. Orrery then opens by itself.")))];
   }
   if (!status) return [hero(t("Connecting…"), "")];
+  if (unconfirmed()) return [hero(t("Confirm this phone at the PC"), t("Orrery on the PC shows a number, too. If it is this one, let the phone in there.")), el("p", "exact big", status.confirm)];
   const out = [];
   if (status.locked) {
     out.push(hero(t("Locked"), t("No device can connect to this PC until you unlock it."), button("Unlock", "", "lock", () => setLock(false))));
@@ -448,6 +464,8 @@ function home() {
   }
   if (status.update && status.update.version) out.push(el("div", "card notice", updateRow()));
   if (status.paused) out.push(pausedCard(status.paused));
+  if (onHost) out.push(...(devices || []).filter(d => d.line && d.line.number).map(d => el("div", "card notice", row(fill("{name} wants to open Orrery", { name: d.name }),
+    t("Compare the number on the phone before you let it in."), button("Compare", "", "line compare", () => openPhonePage(d))))));
   out.push(...(devices || []).filter(d => d.line && d.line.changed).map(d => el("div", "card notice", row(fill("{name} needs a new code", { name: d.name }),
     t("Your home has a new internet address. AmneziaWG on the phone still looks for the old one."), awayButton("", d.type, d)))));
   if (status.engine && !status.locked) out.push(...detours().map(helpCard));
@@ -575,11 +593,15 @@ function lasted(s) {
 function askLock() {
   const busy = devices.filter(d => d.active).map(d => d.name);
   ask(t("Disconnect all and lock?"), (busy.length ? fill("Streaming stops at once on: {names}.", { names: busy.join(", ") }) + gap : "")
-    + t("No device can connect to this PC until you unlock it."), say("Disconnect and lock"), () => setLock(true));
+    + t(overLine() ? say("This phone will be disconnected, too. Only at the PC can you unlock it.") : say("No device can connect to this PC until you unlock it.")), say("Disconnect and lock"), () => setLock(true));
 }
 
 async function setLock(on) {
-  await tried(post(on ? "/v1/lock" : "/v1/unlock").then(res => { if (res.problems) tell(t("Not everything worked"), ...res.problems); }));
+  const worked = await tried(post(on ? "/v1/lock" : "/v1/unlock").then(res => { if (res.problems) tell(t("Not everything worked"), ...res.problems); }));
+  if (on && worked && overLine()) {
+    lockedHere = true;
+    return draw();
+  }
   await load();
 }
 
@@ -677,9 +699,16 @@ function sharpRow(d) {
 }
 
 // manageRow leads to this page on the phone. A phone that shows it needs no
-// such hint.
-const manageRow = () => !onHost ? null : row(t("Manage Orrery from this phone"),
-  t("Add devices, even ones in another home, approve requests and lock this PC. It sits on the phone's home screen like an app."), button("Show me how", "quiet", "page steps", showPageSteps));
+// such hint. One with a key gets there over AmneziaWG, unless it is only here for
+// a limited time.
+function manageRow(d) {
+  if (!onHost || d && d.line && d.until) return null;
+  const keyed = !!(d && d.line), on = keyed && d.line.page;
+  return row(t("Manage Orrery from this phone"), t(!on ? "Add devices, even ones in another home, approve requests and lock this PC. It sits on the phone's home screen like an app."
+    : d.line.opened ? "On. The phone opens this page while AmneziaWG is on." : "On, but the phone has not opened it yet."),
+  button("Show me how", "quiet", "page steps", keyed ? () => openPhonePage(d) : showPageSteps),
+  on ? button("Turn off", "danger", "line page off", () => change(d, "page", { on: false })) : null);
+}
 
 const partNames = { "stream.pc": say("This PC"), "stream.network": say("Network"), "stream.device": say("Device") };
 
@@ -794,7 +823,6 @@ function openHelp(d, why = d.detour.why, instead) {
       : v6 === false ? part(" bad", d.name, say("The network it was on gave it no public IPv6 address")) : part(" unknown", d.name, say("Not known if it had a public IPv6 address")),
     homeNow().v6 ? part("", t("Home network"), say("It gave this PC a public IPv6 address"))
       : off ? part(" unknown", t("Home network"), say("Known once IPv6 is on in Windows")) : part(" bad", t("Home network"), say("It gave this PC no public IPv6 address")));
-  const watching = text => el("div", "watching", el("i", "spin"), el("span", "sub", t(text)));
   const watch = () => watching(router ? say("Checking. The next page opens once the router lets the phone in.")
     : off ? say("Checking. The next page opens once IPv6 is on in Windows.") : say("Checking. The next page opens once this PC has a public IPv6 address."));
   const askAI = () => button("Can’t find it? Ask an AI", "quiet", "help ai", turn("ai"));
@@ -865,7 +893,7 @@ function screenSection(d) {
   const slow = row(t("Slow or choppy?"), t("Find out if it is this PC, the network or the device."), button("Find out", "quiet", "diagnose", () => openDiagnosis(d)));
   const leave = row(t("How to leave the stream"), t(leaving[d.type] || leaving.tv));
   const touch = d.type === "phone" && (d.role === "mobile" || d.role === "pc") ? touchHelp(d.role === "pc") : null;
-  const manage = d.type === "phone" ? manageRow() : null;
+  const manage = d.type === "phone" ? manageRow(d) : null;
   if (d.screen === undefined) return [el("h2", "", t("While streaming")), el("div", "card", sharpRow(d), slow, leave, touch, manage)];
   const chosen = d.screen || status.screen;
   return [
@@ -974,7 +1002,7 @@ function add() {
       [displayNote(), el("div", "card", row(t("Get a sharper picture"), t(adding.away ? "Moonlight doesn't start with its sharpest picture. In its settings, try 1080p. Away from home, 4K needs a very fast connection."
         : "Moonlight doesn't start with its sharpest picture. In its settings, choose the resolution and the frame rate that the screen has.")),
       row(t("How to leave the stream"), t(leaving[adding.type])), adding.type === "phone" ? touchHelp(false) : null),
-        adding.type === "phone" && onHost ? el("div", "card", manageRow()) : null, doneCard(), guestCard(), sleepNote(), adding.away ? restartNote() : null],
+        adding.type === "phone" && onHost && !lineFits() ? el("div", "card", manageRow()) : null, doneCard(), guestCard(), sleepNote(), adding.away ? restartNote() : null],
       [button("Add another", "quiet", "wizard again", startAdding), button("Done", "", "wizard done", () => go({ page: "home" }))]);
   }
   return wizard(1, t("What do you want to add?"), "", [el("div", "stack", ...Object.entries(types).map(([type, [name, text]]) =>
@@ -1096,7 +1124,8 @@ const guide = {
   enter: () => [t("Add this PC in Moonlight"), t("Open Moonlight on the device, choose + (Add PC) and enter this address:"),
     [el("p", "exact big", forMoonlight((line.code || {}).address) || "")], say("Continue")],
   attempt: (type, d, next, useTailscale) => d.line && d.line.seen
-    ? [t("That’s it"), t("The phone got through. It now works away from home, too."), [el("p", "", t(leaveHome)), oneVPN("AmneziaWG"), lineLimits()], say("Done")]
+    ? [t("That’s it"), t("The phone got through. It now works away from home, too."), [el("p", "", t(leaveHome)), oneVPN("AmneziaWG"), lineLimits(),
+      onHost && !d.line.page ? button("Manage Orrery from this phone", "quiet", "line page", () => openPhonePage(d)) : null], say("Done")]
     : [t("Try it now"), t("Turn off Wi-Fi on the phone and turn on AmneziaWG. A tick appears here once the phone gets through."),
       [lineLimits(), ...(lineWay().open === false ? [el("p", "sub", t("No tick after a minute? Then the router at home does not let the phone in yet.")), button("Show me how", "quiet", "help", () => openHelp(d, "router", useTailscale))]
         : [el("p", "sub", t("No tick after a minute? Then it does not work with your internet connection."))]), button("Use Tailscale instead", "quiet", "use tailscale", useTailscale)], say("Done")],
@@ -1943,7 +1972,7 @@ function controlSetting() {
   return switchRow("control", say("Use the phone as a touchpad and keyboard"), t(onHost ? say("Open this page on the phone to use it. This PC shows when a phone controls it, with a button to stop that.")
     : status.control ? say("On. It is on the Devices page.") : say("Off. Only Orrery on the PC can turn it on.")), status.control,
   onHost ? on => !on ? set(false)
-    : ask(t("Let your phone control this PC?"), t("Any device that is signed in to your Tailscale account can then move the mouse and type here, as if it sat in front of this PC. Windows still keeps permission prompts and the lock screen to whoever is at the PC."), say("Allow"), () => set(true)) : null);
+    : ask(t("Let your phone control this PC?"), t("Any device that can open this page can then move the mouse and type here, as if it sat in front of this PC. Windows still keeps permission prompts and the lock screen to whoever is at the PC."), say("Allow"), () => set(true)) : null);
 }
 
 // updateSetting lets phones update Orrery. Windows has to allow it, which only
@@ -2130,6 +2159,54 @@ const lineRow = d => !d.line ? null : row("AmneziaWG" + (d.line.seen ? " · " + 
   t("This phone has a key of its own."),
   button("Take the key back", "danger", "line remove", () => ask(t("Take the key back?"), t("This phone then no longer gets in from outside. At home it still works."), say("Take the key back"),
     () => change(d, "line/remove"))));
+
+const watching = text => el("div", "watching", el("i", "spin"), el("span", "sub", t(text)));
+
+// overLine is whether this page came to a phone over AmneziaWG.
+const overLine = () => !!status && !!status.overLine;
+
+// openPhonePage lets a phone open this page: the owner allows it, opens the
+// address on the phone and compares the number that both show.
+function openPhonePage(d) {
+  let link = null, confirmed = false;
+  const now = () => ((devices || []).find(x => x.id === d.id) || {}).line || {};
+  const path = "/v1/devices/" + encodeURIComponent(d.id) + "/page";
+  const allow = async () => {
+    const worked = await tried(post(path, { on: true }).then(res => { link = res; }));
+    await load();
+    draw();
+    return worked;
+  };
+  const confirm = async number => {
+    confirmed = await tried(post(path + "/confirm", { number }).then(() => true));
+    await load();
+    draw();
+  };
+  const show = () => openSheet(t("Manage Orrery from this phone"), () => {
+    if (confirmed) {
+      return wizard(4, t("That’s it"), t("The phone now opens Orrery while AmneziaWG is on."), [
+        el("p", "", t("To open it like an app, tap Share in Safari, then Add to Home Screen. If it shows a number again, confirm it here once more.")),
+      ], [el("span"), button("Done", "", "line page done", closeSheet)], 4);
+    }
+    const number = now().number;
+    if (number) {
+      return wizard(3, t("Does the phone show this number?"), "", [el("p", "exact big", number)], [
+        button("No", "quiet", "line page no", () => tell(t("Do not let it in"), t("Open the address on the phone again and compare the new number. If it differs again, somebody else has the phone’s key: choose “Take the key back”."))),
+        button("Yes, let it in", "", "line page yes", () => confirm(number))], 4);
+    }
+    if (now().page && link) {
+      return wizard(2, t("Open this address on the phone"), t("Turn on AmneziaWG on the phone. Then scan this with the camera."), [el("div", "stack gap",
+        el("div", "scan", drawCode(link.qr, "qr", t("QR code: ") + link.url), el("p", "exact", link.url)),
+        el("p", "sub", t("The browser says “Not Secure” because this address has no certificate. AmneziaWG encrypts the connection. Open the address only while AmneziaWG is on.")),
+        watching(say("Waiting for the phone.")))], null, 4);
+    }
+    return wizard(1, t("Open Orrery on this phone?"), t("The phone can then add and remove devices, change what they may do and lock this PC, also away from home."), [
+      el("p", "sub", t("So can anyone who holds the unlocked phone. You can turn this off here at any time."))],
+    [button("Cancel", "quiet", "line page cancel", closeSheet), button("Turn on", "", "line page on", allow)], 4);
+  });
+  if (now().page && !now().number) allow().then(worked => { if (worked) show(); });
+  else show();
+}
 
 const streamFails = say("If Moonlight says “RTSP handshake failed”, delete this PC in Moonlight and add it again with the address Orrery gives the phone.");
 
@@ -2349,6 +2426,7 @@ function pageSteps() {
     button("Allow", "", "allow phones", async () => { const error = await allowPhones(true); if (error) tell(t("That did not work"), sentence(error)); })]]
     : [t("Your own devices may open this page."), [], true];
   return [
+    (devices || []).some(d => d.line) ? el("p", "sub", t("This is for phones with Tailscale. For a phone with AmneziaWG, choose the phone on the Devices page.")) : null,
     steps([
       allow,
       tailscaleStep(),

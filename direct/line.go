@@ -43,14 +43,18 @@ type Config struct {
 	Address netip.Addr `json:"address"`
 	// Engine is where the streaming engine listens.
 	Engine netip.Addr `json:"engine"`
-	// TCP and UDP are the only ports that a phone reaches.
+	// TCP and UDP are the only ports of the engine that a phone reaches.
 	TCP   []uint16 `json:"tcp"`
 	UDP   []uint16 `json:"udp"`
 	Peers []Peer   `json:"peers"`
+	// Page is the socket where Orrery serves its page, and Pages are the phones
+	// that may open it.
+	Page  string       `json:"page"`
+	Pages []netip.Addr `json:"pages"`
 }
 
 func (c Config) withoutPeers() Config {
-	c.Peers = nil
+	c.Peers, c.Pages = nil, nil
 	return c
 }
 
@@ -70,8 +74,12 @@ type Peer struct {
 	Address      netip.Addr `json:"address"`
 }
 
+// pagePort is where a browser looks if an address names no port.
+const pagePort = 80
+
 // Line is this PC's end. Phones talk to a network inside of this program, which
-// has nothing but the engine's ports. Windows does not see that network.
+// has nothing but the engine's ports and Orrery's page. Windows does not see that
+// network.
 type Line struct {
 	dev   *device.Device
 	net   *netstack.Net
@@ -84,6 +92,7 @@ type Line struct {
 
 	mu    sync.Mutex
 	conns map[io.Closer]bool
+	pages []netip.Addr
 }
 
 // Open starts the line on the network of bind.
@@ -97,7 +106,7 @@ func Open(c Config, bind conn.Bind) (*Line, error) {
 		net: inside, done: make(chan struct{}), conns: map[io.Closer]bool{},
 		home: c.home, seen: map[string]time.Time{},
 	}
-	if err := errors.Join(l.setKey(c), l.SetPeers(c.Peers), l.serve(c), l.dev.Up()); err != nil {
+	if err := errors.Join(l.setKey(c), l.SetPeers(c.Peers, c.Pages), l.serve(c), l.dev.Up()); err != nil {
 		l.Close()
 		return nil, err
 	}
@@ -112,9 +121,12 @@ func (l *Line) setKey(c Config) error {
 	return l.dev.IpcSet(fmt.Sprintf("private_key=%s\nlisten_port=%d\n", key, c.Port))
 }
 
-// SetPeers lets exactly these phones in. Those that were in already stay
-// connected.
-func (l *Line) SetPeers(peers []Peer) error {
+// SetPeers lets exactly these phones in, and those at the addresses in pages open
+// Orrery's page. Those that were in already stay connected.
+func (l *Line) SetPeers(peers []Peer, pages []netip.Addr) error {
+	l.mu.Lock()
+	l.pages = slices.Clone(pages)
+	l.mu.Unlock()
 	text := &strings.Builder{}
 	for _, p := range l.peers {
 		if !slices.Contains(peers, p) {
@@ -159,7 +171,18 @@ func (l *Line) serve(c Config) error {
 		if err != nil {
 			return err
 		}
-		l.wg.Go(func() { l.serveTCP(ln, netip.AddrPortFrom(c.Engine, port)) })
+		l.wg.Go(func() {
+			l.serveTCP(ln, func(netip.Addr) (net.Conn, error) {
+				return net.DialTimeout("tcp", netip.AddrPortFrom(c.Engine, port).String(), 5*time.Second)
+			})
+		})
+	}
+	if c.Page != "" {
+		ln, err := l.net.ListenTCPAddrPort(netip.AddrPortFrom(c.Address, pagePort))
+		if err != nil {
+			return err
+		}
+		l.wg.Go(func() { l.serveTCP(ln, func(phone netip.Addr) (net.Conn, error) { return l.dialPage(c.Page, phone) }) })
 	}
 	for _, port := range c.UDP {
 		pc, err := l.net.ListenUDPAddrPort(netip.AddrPortFrom(c.Address, port))
@@ -191,7 +214,28 @@ func (l *Line) drop(c io.Closer) {
 	delete(l.conns, c)
 }
 
-func (l *Line) serveTCP(ln net.Listener, engine netip.AddrPort) {
+// dialPage connects a phone to Orrery's page, which learns the phone's address
+// first. WireGuard takes nothing from a phone that has another one.
+func (l *Line) dialPage(socket string, phone netip.Addr) (net.Conn, error) {
+	l.mu.Lock()
+	may := slices.Contains(l.pages, phone)
+	l.mu.Unlock()
+	if !may {
+		return nil, errors.New("this phone may not open the page")
+	}
+	page, err := net.DialTimeout("unix", socket, 5*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := page.Write(phone.AsSlice()); err != nil {
+		page.Close()
+		return nil, err
+	}
+	return page, nil
+}
+
+// serveTCP connects phones to what dial returns for the address of each.
+func (l *Line) serveTCP(ln net.Listener, dial func(phone netip.Addr) (net.Conn, error)) {
 	go func() { <-l.done; ln.Close() }()
 	for {
 		phone, err := ln.Accept()
@@ -203,7 +247,8 @@ func (l *Line) serveTCP(ln net.Listener, engine netip.AddrPort) {
 		}
 		l.wg.Go(func() {
 			defer l.drop(phone)
-			pc, err := net.DialTimeout("tcp", engine.String(), 5*time.Second)
+			from, _ := netip.ParseAddrPort(phone.RemoteAddr().String())
+			pc, err := dial(from.Addr().Unmap())
 			if err != nil {
 				return
 			}

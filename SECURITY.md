@@ -48,7 +48,8 @@ phone its key at the PC.
   encrypted for the Windows user.
 - A phone reaches the six ports that Moonlight needs and nothing else: not the
   engine's settings page, the rest of the PC, the home network or another phone.
-  To stream, it also has to be paired like every other device.
+  To stream, it also has to be paired like every other device. Orrery's page is
+  closed to it unless the owner opens that as well, see below.
 - Somebody who gets hold of a phone's code or key can reach those six ports until
   the owner takes the key back. They still cannot stream without pairing.
 - The key ends with the device: when it is removed, when its time is up, and when
@@ -59,6 +60,23 @@ phone its key at the PC.
 - Windows asks once before the program may receive packets from outside. Removing
   Orrery takes that permission back.
 - AmneziaWG itself comes from its makers. Orrery's authors have not reviewed it.
+
+The owner can also let such a phone open Orrery's page. This is off until somebody
+turns it on at the PC for that one phone. A device with a time limit cannot have it.
+
+- The key alone is not enough. The first time a browser on the phone opens the
+  page, it shows four digits, and somebody at the PC has to compare and confirm
+  them. Until then the browser gets nothing else. It then keeps a secret of its
+  own, of which the PC only saves a hash.
+- The page is at `http://10.77.0.1`, inside of the encrypted connection. Nothing on
+  the home network or the internet can open it there. The address has no
+  certificate, so the browser calls it "Not Secure".
+- While AmneziaWG is off, that address can belong to somebody else, such as the
+  owner of a foreign Wi-Fi, who could show a false page. Open it only while
+  AmneziaWG is on.
+- Locking the PC disconnects the phone completely. Only the PC can unlock it then.
+- Turning this off, setting a time limit or taking the key back closes the page at
+  once.
 
 ## Permissions
 

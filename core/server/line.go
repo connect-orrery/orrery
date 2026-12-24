@@ -23,6 +23,8 @@ type Line struct {
 	Runner *line.Runner
 	// EnginePort is the engine's own port.
 	EnginePort func() int
+	// Page is the socket where phones get the panel. It is empty if there is none.
+	Page string
 }
 
 // DeviceLine is what the panel sees of a device's key.
@@ -33,6 +35,11 @@ type DeviceLine struct {
 	// Changed means that this PC has another address now than when the device
 	// got its key, so that it needs a new one.
 	Changed bool `json:"changed,omitempty"`
+	// Page means that the device may open the panel, and Opened that it did.
+	Page   bool `json:"page,omitempty"`
+	Opened bool `json:"opened,omitempty"`
+	// Number is what a browser on it shows that waits to be confirmed.
+	Number string `json:"number,omitempty"`
 }
 
 const (
@@ -100,6 +107,7 @@ func (s *Server) lineConfig(st state.State, now time.Time) (*line.Config, error)
 		return nil, nil
 	}
 	var peers []line.Peer
+	var pages []netip.Addr
 	for _, d := range st.Devices {
 		if d.Line == nil || d.Ended(now) {
 			continue
@@ -109,6 +117,9 @@ func (s *Server) lineConfig(st state.State, now time.Time) (*line.Config, error)
 			return nil, err
 		}
 		peers = append(peers, line.Peer{PublicKey: d.Line.PublicKey, PresharedKey: string(shared), Address: d.Line.Address})
+		if d.OpensPage() {
+			pages = append(pages, d.Line.Address)
+		}
 	}
 	if len(peers) == 0 {
 		return nil, nil
@@ -121,7 +132,7 @@ func (s *Server) lineConfig(st state.State, now time.Time) (*line.Config, error)
 	if !home.Address.IsValid() {
 		return nil, errLineHome
 	}
-	c := &line.Config{PrivateKey: string(private), Port: st.Line.Port, V4: home.Address, V6: home.V6, Address: line.Address, Engine: home.Address, Peers: peers}
+	c := &line.Config{PrivateKey: string(private), Port: st.Line.Port, V4: home.Address, V6: home.V6, Address: line.Address, Engine: home.Address, Peers: peers, Page: s.Line.Page, Pages: pages}
 	c.TCP, c.UDP = line.EnginePorts(s.Line.EnginePort())
 	return c, nil
 }
@@ -141,7 +152,10 @@ func (s *Server) deviceLine(d state.Device) *DeviceLine {
 	if s.Line == nil || d.Line == nil {
 		return nil
 	}
-	view := &DeviceLine{}
+	view := &DeviceLine{Page: d.OpensPage(), Opened: d.OpensPage() && len(d.Line.Browsers) > 0}
+	if ask, ok := s.pageAsks.get(d.ID); ok && view.Page {
+		view.Number = ask.number
+	}
 	if now := s.Line.Runner.Status(); now != nil {
 		view.Changed = now.Outside.IsValid() && now.Outside != d.Line.Outside
 		if seen, ok := now.Seen[d.Line.PublicKey]; ok {
@@ -189,7 +203,12 @@ func (s *Server) postLine(r *http.Request) (any, error) {
 			return err
 		}
 		phone.Address = freeAddress(st.Devices, id)
-		d.Line = &state.LineKey{PublicKey: public, SharedKey: shared, Address: phone.Address}
+		key := &state.LineKey{PublicKey: public, SharedKey: shared, Address: phone.Address}
+		if d.Line != nil {
+			// A browser that was confirmed still has its cookie.
+			key.Page, key.Browsers = d.Line.Page, d.Line.Browsers
+		}
+		d.Line = key
 		return nil
 	})
 	if err != nil {

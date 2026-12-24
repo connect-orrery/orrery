@@ -91,6 +91,9 @@ func (s *Server) postUntil(r *http.Request, req struct {
 	return done, s.changeClient(r, func(ctx context.Context, admin *engine.Admin, c engine.Client) error {
 		return s.editDevice(c.UUID, func(st *state.State, d *state.Device) error {
 			d.Until = req.Until
+			if d.Until != nil && d.Line != nil {
+				d.Line.Page, d.Line.Browsers = false, nil
+			}
 			switch {
 			case c.Enabled || slices.Contains(st.Locked, c.UUID):
 				return nil

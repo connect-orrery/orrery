@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -183,11 +184,53 @@ func TestLine(t *testing.T) {
 		if answers(p, "tcp", host, tcp) {
 			t.Fatal("the phone is in too early")
 		}
-		if err := l.SetPeers(config.Peers); err != nil || !within(8*time.Second, func() bool { return answers(p, "tcp", host, tcp) }) {
+		if err := l.SetPeers(config.Peers, nil); err != nil || !within(8*time.Second, func() bool { return answers(p, "tcp", host, tcp) }) {
 			t.Fatal("the phone does not get in", err)
 		}
-		if err := l.SetPeers(config.Peers[1:]); err != nil || answers(p, "tcp", host, tcp) || answers(p, "udp", host, udp) {
+		if err := l.SetPeers(config.Peers[1:], nil); err != nil || answers(p, "tcp", host, tcp) || answers(p, "udp", host, udp) {
 			t.Fatal("the phone stays in", err)
+		}
+	})
+	t.Run("only a phone that may opens the page", func(t *testing.T) {
+		t.Parallel()
+		// Orrery's side says whose connection it is, then sends back what it gets.
+		socket := filepath.Join(t.TempDir(), "page.sock")
+		ln, err := net.Listen("unix", socket)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer ln.Close()
+		from := make(chan netip.Addr, 9)
+		go func() {
+			for {
+				c, err := ln.Accept()
+				if err != nil {
+					return
+				}
+				go func() {
+					defer c.Close()
+					var phone [4]byte
+					io.ReadFull(c, phone[:])
+					from <- netip.AddrFrom4(phone)
+					io.Copy(c, c)
+				}()
+			}
+		}()
+		c := config
+		c.Page = socket
+		l, bind := open(t, c)
+		p := phone(t, bind, pc.public, owner, first, endpoint)
+		if answers(p, "tcp", host, pagePort) || len(from) != 0 {
+			t.Fatal("the page opens before the phone may")
+		}
+		if err := l.SetPeers(c.Peers, []netip.Addr{other}); err != nil || answers(p, "tcp", host, pagePort) || len(from) != 0 {
+			t.Fatal("the page opens for the wrong phone", err)
+		}
+		if err := l.SetPeers(c.Peers, []netip.Addr{first}); err != nil || !answers(p, "tcp", host, pagePort) || <-from != first {
+			t.Fatal("the page does not open", err)
+		}
+		if err := l.SetPeers(c.Peers, nil); err != nil || answers(p, "tcp", host, pagePort) || !answers(p, "tcp", host, tcp) {
+			t.Fatal("not only the page is closed again", err)
 		}
 	})
 	stranger := newKeys(t)
