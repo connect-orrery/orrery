@@ -85,6 +85,18 @@ func (o output) writeChecks(checks []doctor.Check, label string) {
 	}
 }
 
+// aclHelp says what to do with the policy. A tailnet starts with a rule that
+// allows everything, and next to that one no other rule changes anything.
+const aclHelp = `These rules let your devices and your guests reach the streaming ports of this PC, and only you Orrery's page.
+
+1. Open https://login.tailscale.com/admin/acls and find the rule that allows everything. It has "*" as its src and its dst.
+2. Put these sections in its place. If you keep it, they change nothing, because Tailscale adds all rules up.
+3. Add a rule for everything else that your devices use among each other, such as a NAS. What no rule names stops working.
+
+The tests at the end fail as long as the old rule or another one opens more of this PC. Tailscale does not save the file then.
+
+`
+
 func runACL(ctx context.Context, _ []string, out output) int {
 	s, err := tailnet.Query(ctx)
 	if err != nil {
@@ -93,12 +105,8 @@ func runACL(ctx context.Context, _ []string, out output) int {
 	if !s.Running() {
 		return out.fail(fmt.Errorf("this host is not connected to a tailnet"))
 	}
-	ip, ok := s.IPv4()
-	if !ok {
-		return out.fail(fmt.Errorf("this host has no IPv4 tailnet address"))
-	}
 	config, _ := engine.FindConfig() // without one the ports are the usual ones
-	policy, err := tailnet.HostPolicy(ip, config.Port(), owners(s))
+	policy, err := tailnet.HostPolicy(s.IPs, config.Port(), owners(s))
 	if err != nil {
 		return out.fail(err)
 	}
@@ -107,8 +115,7 @@ func runACL(ctx context.Context, _ []string, out output) int {
 		return out.fail(err)
 	}
 	if !*out.json {
-		fmt.Fprintln(out.stderr, "Merge these sections into your tailnet policy file (Tailscale admin console > Access controls).")
-		fmt.Fprintln(out.stderr, "They let your tailnet's devices reach this host's streaming ports, and only owners reach the Orrery panel.")
+		fmt.Fprint(out.stderr, aclHelp)
 	}
 	fmt.Fprintln(out.stdout, string(data))
 	return 0

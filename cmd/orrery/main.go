@@ -33,7 +33,7 @@ Commands:
   diagnose <device>             Say why a device's stream is slow: this PC, the network or the device
   addon <list|install|uninstall|guide|run|check>  Manage and run add-ons
   mcp                           Let an AI client use Orrery (Model Context Protocol)
-  acl                           Print a Tailscale policy for the streaming ports and the panel
+  acl                           Print Tailscale rules that open only streaming and the panel
   setup [--for home|anywhere]   Install and configure what this PC needs; --dry-run only shows it
   mobile-data                   Let phones on mobile data reach the engine
   tailscale                     Turn on the Tailscale that comes with Orrery

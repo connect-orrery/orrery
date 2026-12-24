@@ -181,6 +181,10 @@ These are outside of what Orrery can enforce:
 - A phone that may control the PC can do what its Windows user can. Protect it
   with a screen lock.
 - The tailnet is as secure as its accounts. Use two-factor authentication.
+- A tailnet starts with a rule that lets each of its devices reach every other one.
+  If one of them is hacked, it can try the rest. `orrery acl` prints rules to put
+  in its place, which open only the ports of this PC that Orrery needs. This
+  matters most if a server on the internet is in the tailnet, too.
 - The end of a guest's access is kept by Orrery while it runs. If Orrery is not
   running at that time, the access ends as soon as it starts. Uninstalling
   Orrery ends it right away, if the streaming engine works and you uninstall

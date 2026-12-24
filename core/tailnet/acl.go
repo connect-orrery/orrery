@@ -2,6 +2,7 @@ package tailnet
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 )
@@ -20,13 +21,25 @@ var PanelPorts = []int{443, 47900}
 // RedirectPort sends browsers that ask for plain HTTP to the panel.
 const RedirectPort = 80
 
-// HostAlias is the name the policy snippet gives the streaming host.
-const HostAlias = "orrery-host"
+// HostAlias and HostAlias6 are the names the policy snippet gives the streaming
+// host's addresses. A name stands for one address only.
+const (
+	HostAlias  = "orrery-host"
+	HostAlias6 = "orrery-host-ipv6"
+)
 
 // Policy is the part of a Tailscale policy file Orrery generates.
 type Policy struct {
 	Hosts  map[string]string `json:"hosts"`
 	Grants []Grant           `json:"grants"`
+	Tests  []Test            `json:"tests,omitempty"`
+}
+
+// Test is what Tailscale checks before it takes a policy file.
+type Test struct {
+	Src    string   `json:"src"`
+	Accept []string `json:"accept"`
+	Deny   []string `json:"deny"`
 }
 
 // Grant is one Tailscale access grant.
@@ -36,28 +49,50 @@ type Grant struct {
 	IP  []string `json:"ip"`
 }
 
-// HostPolicy lets the tailnet's members reach the ports of the host's engine, which
-// has the port enginePort, and lets owners reach the panel. Nothing else on the
-// host is opened.
-func HostPolicy(hostIP string, enginePort int, owners []string) (Policy, error) {
-	addr, err := netip.ParseAddr(hostIP)
-	if err != nil || !addr.Is4() {
-		return Policy{}, fmt.Errorf("host address %q is not an IPv4 tailnet address", hostIP)
+// fileSharing is a port of Windows that no grant of a Policy opens.
+const fileSharing = 445
+
+// HostPolicy lets the tailnet's members, and guests that the host is shared with,
+// reach the ports of the host's engine, which has the port enginePort. It lets
+// owners reach the panel. Nothing else on the host is opened. Its tests fail as
+// long as another rule opens more, because the rules of a policy file add up.
+func HostPolicy(hostIPs []string, enginePort int, owners []string) (Policy, error) {
+	p := Policy{Hosts: map[string]string{}}
+	var hosts []string
+	for _, ip := range hostIPs {
+		addr, err := netip.ParseAddr(ip)
+		if err != nil {
+			return Policy{}, fmt.Errorf("host address %q: %w", ip, err)
+		}
+		alias := HostAlias
+		if addr.Is6() {
+			alias = HostAlias6
+		}
+		p.Hosts[alias] = addr.String()
+		hosts = append(hosts, alias)
 	}
-	p := Policy{
-		Hosts: map[string]string{HostAlias: addr.String()},
-		Grants: []Grant{{
-			Src: []string{"autogroup:member"},
-			Dst: []string{HostAlias},
-			IP:  streamPorts(enginePort),
-		}},
+	if len(hosts) == 0 {
+		return Policy{}, errors.New("this host has no tailnet address")
 	}
+	p.Grants = []Grant{{
+		Src: []string{"autogroup:member", "autogroup:shared"},
+		Dst: hosts,
+		IP:  streamPorts(enginePort),
+	}}
 	if len(owners) > 0 {
 		var ports []string
 		for _, port := range append([]int{RedirectPort}, PanelPorts...) {
 			ports = append(ports, fmt.Sprintf("tcp:%d", port))
 		}
-		p.Grants = append(p.Grants, Grant{Src: owners, Dst: []string{HostAlias}, IP: ports})
+		p.Grants = append(p.Grants, Grant{Src: owners, Dst: hosts, IP: ports})
+	}
+	for _, owner := range owners {
+		test := Test{Src: owner}
+		for _, host := range hosts {
+			test.Accept = append(test.Accept, fmt.Sprintf("%s:%d", host, enginePort), fmt.Sprintf("%s:%d", host, PanelPorts[0]))
+			test.Deny = append(test.Deny, fmt.Sprintf("%s:%d", host, fileSharing))
+		}
+		p.Tests = append(p.Tests, test)
 	}
 	return p, nil
 }
