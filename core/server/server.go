@@ -206,7 +206,7 @@ func (s *Server) isOwner(ctx context.Context, addr string) bool {
 func (s *Server) getStatus(r *http.Request) (any, error) {
 	in := s.Gather(r.Context())
 	st, home := s.state(), s.home()
-	v := map[string]any{"home": map[string]any{"v6": home.V6.IsValid(), "router": home.routerPage()}, "tailnet": in.Tailnet, "locked": st.Locked != nil, "usage": st.Usage, "settings": st.Settings.WithDefaults(), "remote": s.Remote(), "phoneAddress": phoneAddress(in.Tailnet, in.Config), "paused": s.paused.waiting(), "screen": in.Config.Screen(), "streaming": s.Sessions.streaming()}
+	v := map[string]any{"home": map[string]any{"v6": home.V6.IsValid(), "off": home.V6Off, "router": home.routerPage()}, "tailnet": in.Tailnet, "locked": st.Locked != nil, "usage": st.Usage, "settings": st.Settings.WithDefaults(), "remote": s.Remote(), "phoneAddress": phoneAddress(in.Tailnet, in.Config), "paused": s.paused.waiting(), "screen": in.Config.Screen(), "streaming": s.Sessions.streaming()}
 	if port := in.Config.Port(); port != engine.DefaultPort {
 		v["port"] = port // Moonlight has to be told
 	}

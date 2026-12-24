@@ -7,6 +7,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// flagIPv6 is IP_ADAPTER_IPV6_ENABLED.
+const flagIPv6 = 0x100
+
 // networks lists the networks that this PC is on.
 func networks() []network {
 	const flags = windows.GAA_FLAG_INCLUDE_GATEWAYS | windows.GAA_FLAG_SKIP_ANYCAST | windows.GAA_FLAG_SKIP_MULTICAST | windows.GAA_FLAG_SKIP_DNS_SERVER
@@ -45,6 +48,7 @@ func networks() []network {
 					out = append(out, network{
 						Address: ip.Unmap(),
 						V6:      v6,
+						V6Off:   a.Flags&flagIPv6 == 0,
 						Tunnel:  a.IfType != windows.IF_TYPE_ETHERNET_CSMACD && a.IfType != windows.IF_TYPE_IEEE80211,
 						Router:  router,
 						Metric:  a.Ipv4Metric,

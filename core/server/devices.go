@@ -42,15 +42,15 @@ type Device struct {
 type Detour struct {
 	// Why is detourHome or detourThere.
 	Why string `json:"why"`
-	// V6 means that the device had IPv6 itself.
-	V6 bool `json:"v6,omitempty"`
+	// V6 is the same as in tailnet.Route.
+	V6 *bool `json:"v6,omitempty"`
 }
 
 // detour returns nil if there is nothing to do about a device's way from outside.
 func (s *Server) detour(d state.Device) *Detour {
 	why, v6 := s.Sessions.detour(d.ID)
 	if d.Line != nil { // it has no detour to take, it either gets in or not
-		why, v6 = "", false
+		why, v6 = "", nil
 		if s.Line != nil {
 			if now := s.Line.Runner.Status(); now != nil && now.Error == line.NoWay {
 				why = detourHome

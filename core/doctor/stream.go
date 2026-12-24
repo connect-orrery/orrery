@@ -133,7 +133,7 @@ func diagnoseNetwork(in StreamInput) Check {
 	if in.Route != nil && in.Route.Relay {
 		if in.NoV6 {
 			return newCheck("stream.network", Warn, "The connection goes through a Tailscale server, which slows it down.",
-				"Turn on IPv6 in the router at home. Most devices then connect directly.")
+				"This PC has no public IPv6 address. Turn on IPv6 at home, and most devices connect directly.")
 		}
 		return newCheck("stream.network", Warn, "The connection goes through a Tailscale server, which slows it down.",
 			"Turn Tailscale off and on on the device. If it stays like this, the network there blocks direct connections, so try another one.")

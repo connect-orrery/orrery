@@ -25,14 +25,15 @@ func TestHasV6(t *testing.T) {
 		`"192.168.1.5:41641","[2001:db8::1]:41641"`:                        true,
 		`"203.0.113.7:7986"`:                                               false,
 		`"[fe80::1]:41641","[fd00::1]:41641","[::ffff:203.0.113.7]:41641"`: false,
-		``: false,
 	} {
-		if hasV6([]byte(`{"Node":{"Endpoints":[`+endpoints+`]}}`)) != want {
-			t.Errorf("%s: got %v", endpoints, !want)
+		if got := hasV6([]byte(`{"Node":{"Endpoints":[` + endpoints + `]}}`)); got == nil || *got != want {
+			t.Errorf("%s: got %v, want %v", endpoints, got, want)
 		}
 	}
-	if hasV6(nil) {
-		t.Error("no answer passed for IPv6")
+	for _, answer := range []string{"", `{"Node":{}}`} {
+		if got := hasV6([]byte(answer)); got != nil {
+			t.Errorf("%q: got %v without any address", answer, *got)
+		}
 	}
 }
 

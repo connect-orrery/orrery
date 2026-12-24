@@ -569,7 +569,7 @@ func TestDetour(t *testing.T) {
 			}
 		}
 	}
-	relay := tailnet.Route{Relay: true, V6: true}
+	relay := tailnet.Route{Relay: true, V6: new(true)}
 
 	event("start", "u-phone")
 	look(5*time.Second, relay)
@@ -587,20 +587,20 @@ func TestDetour(t *testing.T) {
 	want("two streams", "u-phone", nil)
 	event("end", "u-tv")
 	look(4*time.Minute, relay)
-	want("a detour that lasts", "u-phone", &Detour{Why: detourHome, V6: true})
+	want("a detour that lasts", "u-phone", &Detour{Why: detourHome, V6: new(true)})
 	want("another device", "u-tv", nil)
 	event("end", "u-phone")
 
 	event("start", "u-phone")
 	event("end", "u-phone")
-	want("a stream at home", "u-phone", &Detour{Why: detourHome, V6: true})
+	want("a stream at home", "u-phone", &Detour{Why: detourHome, V6: new(true)})
 	home.V6 = v6
 	want("IPv6 at home", "u-phone", nil)
 
 	event("start", "u-phone")
 	look(90*time.Second, relay)
 	event("end", "u-phone")
-	want("a detour in spite of that", "u-phone", &Detour{Why: detourThere, V6: true})
+	want("a detour in spite of that", "u-phone", &Detour{Why: detourThere, V6: new(true)})
 	event("start", "u-phone")
 	look(time.Second, tailnet.Route{})
 	want("a direct connection", "u-phone", nil)

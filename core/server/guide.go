@@ -45,6 +45,8 @@ type network struct {
 	// V6 is the address there that the whole internet knows and that lasts, if
 	// there is one.
 	V6 netip.Addr
+	// V6Off means that IPv6 is turned off for it in Windows.
+	V6Off bool
 	// Tunnel means that it is neither a cable nor Wi-Fi, such as a VPN.
 	Tunnel bool
 	// Router is what leads to other networks. Those between this PC and its

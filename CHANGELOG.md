@@ -4,7 +4,7 @@ The newest version comes first. Its part becomes the text of the release.
 
 ## Next version
 
-- Orrery now helps when a device away from home did not connect directly, which makes the picture slower. It finds out what is missing, such as IPv6 in the router at home, and leads you through it one step at a time. If you get stuck, it has a text for the AI you like to use, which then guides you through your own router. Orrery notices by itself when it is done. As long as everything connects directly, you never see any of this.
+- Orrery now helps when a device away from home did not connect directly, which makes the picture slower. It checks whether IPv6 is on in Windows and whether the PC and the device have public IPv6 addresses, shows what it found, and leads you through what is missing one step at a time. If you get stuck, it has a text for the AI you like to use, which then guides you through your own router. Orrery notices by itself when it is done. As long as everything connects directly, you never see any of this.
 - iPhones that use AmneziaWG get the same help when the home network does not let them in. Until now, Orrery only said that it does not work.
 
 ## 0.8.0

@@ -247,8 +247,9 @@ func (s *Sessions) noteRoute(now time.Time, v6 bool, find func() (tailnet.Route,
 }
 
 // detour returns what kept a client from a direct connection when it last streamed
-// from away, or "" if nothing did, and whether it had IPv6 itself.
-func (s *Sessions) detour(client string) (why string, v6 bool) {
+// from away, or "" if nothing did, and whether it had IPv6 itself,
+// which is nil if nobody knows.
+func (s *Sessions) detour(client string) (why string, v6 *bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, x := range slices.Backward(s.list) {
@@ -257,7 +258,7 @@ func (s *Sessions) detour(client string) (why string, v6 bool) {
 		}
 		return x.Detour, x.Route.V6
 	}
-	return "", false
+	return "", nil
 }
 
 // setRoute sets the route of a client's open session, unless it is known.

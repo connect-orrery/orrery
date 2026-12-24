@@ -17,9 +17,9 @@ type Route struct {
 	Near bool `json:"near"`
 	// Relay means the traffic takes a detour over a Tailscale server.
 	Relay bool `json:"relay"`
-	// V6 means that the device had an IPv6 address that the internet knows. It is
-	// only looked for on a detour.
-	V6 bool `json:"v6,omitempty"`
+	// V6 is whether the device had an IPv6 address that the internet knows. It is
+	// only looked for on a detour, and nil if Tailscale did not say.
+	V6 *bool `json:"v6,omitempty"`
 	// Delay is the time there and back, or 0 if the device did not answer.
 	Delay time.Duration `json:"delay"`
 }
@@ -63,14 +63,16 @@ func near(addr string) bool {
 }
 
 // hasV6 reports whether a device, as whois describes it, has an IPv6 address that
-// the internet knows.
-func hasV6(whois []byte) bool {
+// the internet knows, or nil if its addresses are missing.
+func hasV6(whois []byte) *bool {
 	var raw struct{ Node struct{ Endpoints []string } }
-	json.Unmarshal(whois, &raw)
-	return slices.ContainsFunc(raw.Node.Endpoints, func(s string) bool {
+	if json.Unmarshal(whois, &raw) != nil || len(raw.Node.Endpoints) == 0 {
+		return nil
+	}
+	return new(slices.ContainsFunc(raw.Node.Endpoints, func(s string) bool {
 		a, err := netip.ParseAddrPort(s)
 		return err == nil && a.Addr().Is6() && !a.Addr().Is4In6() && a.Addr().IsGlobalUnicast() && !a.Addr().IsPrivate()
-	})
+	}))
 }
 
 var pongDelay = regexp.MustCompile(` in (\d+)ms`)
