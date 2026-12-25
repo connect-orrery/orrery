@@ -524,6 +524,9 @@ func SetupPlan(h Host, r *Run) []Step {
 			}
 			r.restartPending = true
 			return h.save(func(st *state.State) {
+				if st.Engine == nil {
+					st.News = update.Latest.Version // nothing is new to a new owner
+				}
 				st.Engine = &state.Engine{Port: h.AdminPort, AdminUser: AdminUser, AdminPassword: sealed}
 			})
 		},

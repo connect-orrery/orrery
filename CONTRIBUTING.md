@@ -86,7 +86,10 @@ ORRERY_TEST_INSTALLER="$PWD/dist/OrrerySetup.exe" go test -v -run TestInstalled 
 
 A tag such as `v1.2.3` makes GitHub Actions build, attest, sign and publish a
 release. Its text comes from [`CHANGELOG.md`](CHANGELOG.md), so write about the
-version there first. `installer/notes.sh 1.2.3` shows the result. The release
+version there first. `installer/notes.sh 1.2.3` shows the result. A version that
+brings something new also needs a few short lines in
+[`core/update/news.go`](core/update/news.go), in every language. Orrery shows them
+once after the update, and a test fails without them. The release
 signs with the secret `ORRERY_RELEASE_KEY` of the environment `release`. `go run
 ./installer/sign key release <file>` makes that key, once, and `key spare` makes
 a second one. Installed copies trust no other keys, so keep the two files safe,

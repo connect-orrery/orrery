@@ -19,6 +19,7 @@ import (
 	"github.com/connect-orrery/orrery/core/setup"
 	"github.com/connect-orrery/orrery/core/state"
 	"github.com/connect-orrery/orrery/core/tailnet"
+	"github.com/connect-orrery/orrery/core/update"
 )
 
 // Server holds the API's dependencies.
@@ -175,6 +176,7 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /v1/guide", answer(s.getGuide))
 	mux.HandleFunc("GET /v1/settings", answer(s.getSettings))
 	mux.HandleFunc("POST /v1/settings", answerTo(s.postSettings))
+	mux.HandleFunc("POST /v1/news", answer(s.postNews))
 	s.deviceRoutes(mux)
 	if s.Updates != nil {
 		mux.HandleFunc("POST /v1/update/check", answer(s.postUpdateCheck))
@@ -260,6 +262,9 @@ func (s *Server) getStatus(r *http.Request) (any, error) {
 	}
 	if from, _ := visitorOf(r); from.line {
 		v["overLine"] = true
+	}
+	if st.Engine != nil && st.News != update.Latest.Version {
+		v["news"] = update.Latest
 	}
 	if s.Addons != nil {
 		v["waiting"] = len(s.Addons.waiting())

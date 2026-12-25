@@ -338,6 +338,7 @@ async function load() {
     }
   }
   if (before !== JSON.stringify([status, devices, deviceError, addons, offline, lockedHere])) draw();
+  offerNews();
   offerHelp();
   if (status && !offline && !alone() && !looked) loadStatusPage();
 }
@@ -784,6 +785,21 @@ function offerHelp() {
   if (!d) return;
   openHelp(d);
   answerHelp(d, false).catch(() => {});
+}
+
+// told is the version whose news this page has shown.
+let told = "";
+
+// offerNews shows once what an update brought.
+function offerNews() {
+  const news = (status || {}).news;
+  if (!news || news.version === told || sheet || offline || updating || alone() || ["add", "control"].includes(place.page)) return;
+  told = news.version;
+  openSheet(fill("New in {name} {version}", { name: "Orrery", version: news.version }), () => [
+    ...news.groups.map(g => el("section", "news", el("h3", "", t(g.title)), el("ul", "", ...g.lines.map(line => el("li", "", t(line)))))),
+    el("div", "foot", outside("releases", "All changes"), button("Got it", "", "news read", closeSheet))]);
+  document.getElementById("sheet-close").hidden = true;
+  post("/v1/news").catch(() => {});
 }
 
 // noAddress is what a phone with a key lacks.
@@ -2460,7 +2476,7 @@ draw();
 if (!onHost && navigator.serviceWorker) navigator.serviceWorker.register("/worker.js").catch(() => {});
 const updated = onHost ? null : sessionStorage.getItem("orrery-updated");
 if (updated) sessionStorage.removeItem("orrery-updated");
-load().then(() => { if (updated) tell(t("Orrery is up to date"), versionText(updated), t("Your devices and settings are as they were.")); if (showAddress && !offline) openSheet(t("This PC’s address for Moonlight"), addressPage); });
+load().then(() => { if (updated && !sheet) tell(t("Orrery is up to date"), versionText(updated), t("Your devices and settings are as they were.")); if (showAddress && !offline) openSheet(t("This PC’s address for Moonlight"), addressPage); });
 // A page that nobody sees asks for nothing, and catches up once it is seen.
 const seen = () => onHost || !document.hidden;
 setInterval(() => { if (seen()) load(); }, 5000);
