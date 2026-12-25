@@ -2245,22 +2245,20 @@ async function followUpdate() {
   if (!saved) saved = await get("/v1/settings").catch(() => null);
   updating = (saved || {}).version || "?";
   const end = Date.now() + 6 * 60000;
-  let closed = false;
   await load();
   while (Date.now() < end) {
     await pause(2000);
     await load();
-    if (offline) {
-      closed = true;
-      continue;
-    }
+    // The phone may only have lost its connection, so this does not say that
+    // Orrery has closed.
+    if (offline) continue;
     const now = await get("/v1/settings").catch(() => null);
     if (now && now.version !== updating) {
       sessionStorage.setItem("orrery-updated", now.version);
       location.reload();
       return;
     }
-    if (now && (closed || !status.update.working)) break;
+    if (now && !status.update.working) break;
   }
   const failure = status.update && status.update.error;
   updating = "";
@@ -2275,10 +2273,15 @@ const updateWork = {
   installing: say("If Windows asks for permission, choose Yes. Orrery then closes and opens again."),
 };
 
-// updateRow offers the newest version, or looks for it.
-function updateRow() {
+// updateRow offers the newest version. With look, it can also look for a newer
+// one, because the last check may be a day old.
+function updateRow(look) {
   const u = status.update, working = !!u.working;
   const act = path => async () => {
+    if (path === "check") {
+      u.working = "checking";
+      draw();
+    }
     try {
       await post("/v1/update/" + path);
       if (path === "install" && !onHost) return followUpdate();
@@ -2290,6 +2293,7 @@ function updateRow() {
       await pause(1000);
       await load();
     }
+    if (path === "check") loadSoftware();
   };
   const here = onHost || u.phone;
   const text = working ? t(!onHost && u.working === "installing" ? "Orrery downloads the update, closes and opens again." : updateWork[u.working])
@@ -2297,9 +2301,11 @@ function updateRow() {
       : u.version ? t(!here ? "Update it at the PC. To do it from here the next time, turn that on in Orrery's settings on the PC."
         : status.streaming ? "A device is streaming. Update when it is done." : "It takes about a minute. Your devices and settings stay.")
         : versionText(saved && saved.version) + " · " + (u.checked ? fill("This is the newest version. Checked {time}.", { time: when(u.checked) }) : t("Not checked yet."));
-  const buttons = u.version ? [outside("releases", "What's new"), here ? button("Update", "", "update", act("install")) : null]
-    : [button("Check now", "quiet", "update", act("check"))];
-  for (const b of buttons) if (b && b.dataset.id === "update") b.disabled = working || !!u.version && status.streaming;
+  const buttons = [
+    u.version ? outside("releases", "What's new") : null,
+    look ? unless(working, button("Check now", "quiet", "check for updates", act("check"))) : null,
+    u.version && here ? unless(working || status.streaming, button("Update", "", "update", act("install"))) : null,
+  ];
   return wide(row(u.version ? fill("{name} {version} is ready", { name: "Orrery", version: u.version }) : "Orrery", text, ...buttons));
 }
 
@@ -2330,7 +2336,7 @@ function softwarePage() {
   }
   return [back, hero(t("Versions and updates"), t("Orrery never installs anything without asking, or while a device is streaming.")),
     el("div", "card",
-      status.update ? updateRow() : row("Orrery", versionText(saved.version), outside("releases", "Get the newest version")),
+      status.update ? updateRow(true) : row("Orrery", versionText(saved.version), outside("releases", "Get the newest version")),
       softwareRow("engine", t("Streaming engine") + (software.engine && software.engine.name ? " · " + software.engine.name : "")),
       softwareRow("tailscale", "Tailscale")),
     el("div", "space"),
