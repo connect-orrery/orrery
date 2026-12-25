@@ -72,6 +72,12 @@ const (
 	tailscaleRule = "Tailscale-In"
 )
 
+// tvRule lets the TVs at home answer Orrery's search, which listens on the port of
+// multicast DNS. Without a rule, Windows asks about Orrery at the first search. It
+// blocks the whole program until somebody at the PC answers, also for phones that
+// open Orrery's page through Tailscale.
+const tvRule = "Orrery: answers from TVs at home"
+
 // AdminUser is the engine admin account setup creates for Orrery.
 const AdminUser = "orrery"
 
@@ -107,8 +113,9 @@ type Host struct {
 	EngineLinkHidden bool
 	// FirewallRule reports whether firewallRule exists.
 	FirewallRule bool
-	// LineRule does the same for lineRule, and TailnetRule for tailnetRule.
-	LineRule, TailnetRule bool
+	// LineRule does the same for lineRule, TailnetRule for tailnetRule and TVRule
+	// for tvRule.
+	LineRule, TailnetRule, TVRule bool
 	// Unattended reports whether the owner's phone may start jobs that need
 	// administrator rights, and UnattendedComplete whether each has its task.
 	Unattended, UnattendedComplete bool
@@ -137,7 +144,7 @@ func Observe(ctx context.Context, sys System) (Host, error) {
 		h.EngineLink, h.EngineLinkHidden = link, isHidden(link)
 	}
 	h.FirewallRule, h.LineRule = hasRule(ctx, sys, firewallRule), hasRule(ctx, sys, lineRule)
-	h.TailnetRule = hasRule(ctx, sys, tailnetRule)
+	h.TailnetRule, h.TVRule = hasRule(ctx, sys, tailnetRule), hasRule(ctx, sys, tvRule)
 	h.Unattended = update.UnattendedAllowed()
 	h.UnattendedComplete = h.Unattended && update.UnattendedComplete()
 	if h.Exe, err = os.Executable(); err != nil {
@@ -209,8 +216,9 @@ type Run struct {
 	newAccount bool
 	// noTailscale means Tailscale could not be installed.
 	noTailscale bool
-	// tailnetRuleFailed means that Windows' firewall did not take tailnetRule.
-	tailnetRuleFailed bool
+	// tailnetRuleFailed means that Windows' firewall did not take tailnetRule, and
+	// tvRuleFailed the same for tvRule.
+	tailnetRuleFailed, tvRuleFailed bool
 	// tailscaleRemoved means that this run took the built-in one away.
 	tailscaleRemoved bool
 	// windowsRestart means the engine's drivers need Windows to restart.
@@ -461,7 +469,7 @@ func SetupPlan(h Host, r *Run) []Step {
 	if usage == state.UsageAnywhere {
 		steps = append(steps, mobileDataStep(h, r))
 	}
-	steps = append(steps, tailnetStep(h, r), Step{
+	steps = append(steps, tailnetStep(h, r), tvStep(h, r), Step{
 		ID: "engine.hook", Title: "Report streaming sessions to Orrery",
 		Done:     hasHook(h.Config.Text, h.Exe),
 		Detail:   fmt.Sprintf("Adds %s hook to the engine's global_prep_cmd; other entries are kept.", h.Exe),
@@ -619,6 +627,22 @@ func tailnetStep(h Host, r *Run) Step {
 		step.Title, step.Detail = "Remove the firewall rule for devices away from home", "The Tailscale on this PC is now one that you installed yourself. It has a rule of its own."
 	}
 	return step
+}
+
+// tvStep adds tvRule. Nothing listens on that port except during a search.
+func tvStep(h Host, r *Run) Step {
+	return Step{
+		ID: "tv.search", Title: "Let TVs at home answer when Orrery looks for them",
+		Done:     h.TVRule,
+		Manual:   r.tvRuleFailed, // everything else works without it
+		Detail:   "Adds a firewall rule for UDP port 5353, for Orrery and the home network only.",
+		elevated: true,
+		apply: func(ctx context.Context) error {
+			r.tvRuleFailed = r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "add", "rule", "name="+tvRule,
+				"dir=in", "action=allow", "protocol=UDP", "localport=5353", "remoteip=localsubnet", "program="+h.Exe) != nil
+			return nil
+		},
+	}
 }
 
 // tailnetScript makes tailnetRule for an engine whose own port is port. It also
@@ -856,6 +880,12 @@ func UninstallPlan(h Host, r *Run) []Step {
 		Done: !h.LineRule, elevated: true,
 		apply: func(ctx context.Context) error {
 			return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+lineRule)
+		},
+	}, Step{
+		ID: "tv.search", Title: "Remove the firewall rule for the search for TVs",
+		Done: !h.TVRule, elevated: true,
+		apply: func(ctx context.Context) error {
+			return r.Sys.Exec(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+tvRule)
 		},
 	})
 	steps = append(steps, Step{

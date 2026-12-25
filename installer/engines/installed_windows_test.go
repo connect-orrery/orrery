@@ -364,6 +364,7 @@ const updateTask = "Orrery Update"
 var (
 	firewallRule = []string{"advfirewall", "firewall", "show", "rule", "name=Orrery: no internet IPv6 to the streaming engine"}
 	tailnetRule  = []string{"advfirewall", "firewall", "show", "rule", "name=Orrery: streaming and Orrery through Tailscale"}
+	tvRule       = []string{"advfirewall", "firewall", "show", "rule", "name=Orrery: answers from TVs at home"}
 )
 
 func exists(program string, query ...string) bool {
@@ -401,7 +402,7 @@ func (p *installation) uninstall(ctx context.Context, args ...string) error {
 		return errors.New("Windows still starts Orrery")
 	case exists("schtasks", "/query", "/tn", updateTask):
 		return errors.New("a phone could still start updates")
-	case exists("netsh", firewallRule...), exists("netsh", tailnetRule...):
+	case exists("netsh", firewallRule...), exists("netsh", tailnetRule...), exists("netsh", tvRule...):
 		return errors.New("a firewall rule is still there")
 	}
 	link := filepath.Join(os.Getenv("ProgramData"), "Microsoft", "Windows", "Start Menu", "Programs", "Vibepollo", "Vibepollo.lnk")

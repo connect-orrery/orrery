@@ -44,6 +44,7 @@ type fakeMachine struct {
 	firewallRule       bool
 	lineRule           bool
 	tailnetRule        bool
+	tvRule             bool
 	noFirewall         bool
 	ownTailscale       bool
 	hidden             bool // the engine's entry in the Start menu
@@ -119,6 +120,8 @@ func (m *fakeMachine) Exec(_ context.Context, name string, args ...string) error
 		m.tailnetRule = true
 	case name == "netsh" && args[4] == "name="+lineRule:
 		m.lineRule = args[2] == "add"
+	case name == "netsh" && args[4] == "name="+tvRule:
+		m.tvRule = args[2] == "add"
 	case name == "netsh":
 		if args[2] == "add" {
 			conf, _ := os.ReadFile(filepath.Join(m.dir, "Vibepollo", "config", "sunshine.conf"))
@@ -170,6 +173,7 @@ func (m *fakeMachine) observe(adminPort int) func(context.Context) (Host, error)
 			FirewallRule:  m.firewallRule,
 			LineRule:      m.lineRule,
 			TailnetRule:   m.tailnetRule,
+			TVRule:        m.tvRule,
 		}
 		if m.installs > 0 {
 			h.Service = "VibepolloService"
@@ -554,7 +558,7 @@ func TestMobileDataPlan(t *testing.T) {
 // TestUninstallWithoutEngine removes everything of Orrery's from a PC whose
 // engine was uninstalled first, which leaves its settings behind.
 func TestUninstallWithoutEngine(t *testing.T) {
-	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, firewallRule: true, lineRule: true, tailnetRule: true, autostart: true}
+	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, firewallRule: true, lineRule: true, tailnetRule: true, tvRule: true, autostart: true}
 	m.installEngine()
 	// The engine is gone, and its settings are still there.
 	found := m.observe(0)
@@ -584,8 +588,8 @@ func TestUninstallWithoutEngine(t *testing.T) {
 	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "address_family") || !strings.Contains(string(conf), "origin_web_ui_allowed = lan") || !strings.Contains(string(conf), "system_tray = enabled") {
 		t.Errorf("config after uninstall:\n%s", conf)
 	}
-	if m.firewallRule || m.lineRule || m.tailnetRule || m.autostart || fileExists(h.StatePath) || fileExists(h.Config.Path+backupSuffix) {
-		t.Errorf("left: firewall rules %v %v %v, autostart %v, state %v, backup %v", m.firewallRule, m.lineRule, m.tailnetRule, m.autostart, fileExists(h.StatePath), fileExists(h.Config.Path+backupSuffix))
+	if m.firewallRule || m.lineRule || m.tailnetRule || m.tvRule || m.autostart || fileExists(h.StatePath) || fileExists(h.Config.Path+backupSuffix) {
+		t.Errorf("left: firewall rules %v %v %v %v, autostart %v, state %v, backup %v", m.firewallRule, m.lineRule, m.tailnetRule, m.tvRule, m.autostart, fileExists(h.StatePath), fileExists(h.Config.Path+backupSuffix))
 	}
 }
 
@@ -660,6 +664,25 @@ func TestNoFirewall(t *testing.T) {
 		}
 		if slices.Contains(m.calls, "netsh advfirewall firewall delete rule name="+tailscaleRule) {
 			t.Errorf("own %t: no rule lets the owner's devices in", own)
+		}
+	}
+}
+
+// TestTVRule lets answers in on one port, only from the home network and only for
+// Orrery. Setup goes on if Windows' firewall does not take the rule.
+func TestTVRule(t *testing.T) {
+	for _, noFirewall := range []bool{false, true} {
+		m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, noFirewall: noFirewall}
+		plan := func(h Host, r *Run) []Step { return []Step{tvStep(h, r)} }
+		for range 2 {
+			left, err := Execute(t.Context(), &Run{Sys: m}, m.observe(0), plan, Options{})
+			if err != nil || len(left) == 1 != noFirewall {
+				t.Fatalf("no firewall %t: left %+v, %v", noFirewall, left, err)
+			}
+		}
+		want := "netsh advfirewall firewall add rule name=" + tvRule + ` dir=in action=allow protocol=UDP localport=5353 remoteip=localsubnet program=C:\Program Files\Orrery\orrery.exe`
+		if m.calls[0] != want || !noFirewall && len(m.calls) != 1 {
+			t.Errorf("no firewall %t: got %q", noFirewall, m.calls)
 		}
 	}
 }
