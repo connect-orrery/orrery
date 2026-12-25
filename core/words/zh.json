@@ -626,7 +626,6 @@
   "On. Updates appear on the Devices page, and the Status page can restart streaming.": "已开启。有更新时会显示在「设备」页，在「状态」页可以重启串流。",
   "The phone can update Orrery and the streaming engine, and restart streaming. Nobody has to be at the PC.": "手机可以更新 Orrery 和串流引擎，也可以重启串流，电脑旁不需要有人。",
   "So that you don't have to be at the PC for it. Windows asks for permission when you turn this on.": "以后更新就不用守在电脑旁。开启时，Windows 会请求一次权限。",
-  "Your devices and settings are as they were.": "设备和设置都和原来一样。",
   "updates and repairs from a phone are off. Turn them on in Orrery's settings on the PC": "用手机更新和修复没有开启。请在电脑上的 Orrery 设置里开启",
   "Update it at the PC, because Windows asks for permission there.": "请在电脑上更新，因为 Windows 会在那里请求权限。",
   "A device is streaming. Update when it is done.": "有设备正在串流，结束后再更新。",
@@ -709,7 +708,6 @@
   "Updating Orrery": "正在更新 Orrery",
   "This takes a moment.": "马上就好。",
   "Orrery is up to date": "Orrery 已更新",
-  "Version {version}. Your devices and settings are as before.": "版本 {version}。设备和设置都和之前一样。",
   "Something went wrong. The details, in English:": "出了点问题，详细信息（英文）：",
   "The details, in English:": "详细信息（英文）：",
   "Open it again from the Start menu.": "请从开始菜单重新打开它。",
@@ -826,13 +824,8 @@
   "Orrery works for the Windows account that installs it, and yours is not an administrator. Sign in to Windows with an administrator account and run OrrerySetup there.": "Orrery 只为安装它的那个 Windows 账户工作，而你现在的账户不是管理员。请用管理员账户登录 Windows，再运行 OrrerySetup。",
   "New in {name} {version}": "{name} {version} 更新了什么",
   "New": "新增",
-  "Safer": "更安全",
-  "Fixed": "修好了",
+  "Fixed": "修复",
   "All changes": "全部改动",
-  "The PC's own screens stay on while you use another device. You can change that for each device.": "用别的设备时，电脑自己的屏幕不再熄灭。每台设备都可以单独改。",
-  "An iPhone with AmneziaWG can manage Orrery.": "用 AmneziaWG 的 iPhone 也能管理 Orrery 了。",
-  "A lost device can reach less of your PC.": "设备万一丢了，它能访问的电脑内容更少。",
-  "If you lock Orrery at the PC, no phone can unlock it.": "在电脑上锁定 Orrery 后，手机解不开。",
-  "Connecting again right after you left could fail.": "刚断开就重连，有时会失败，现在不会了。",
-  "Some Android TVs were missing from the list.": "有些 Android 电视搜不到，现在能找到了。"
+  "You can check for updates at any time.": "随时可以检查更新",
+  "An update from the phone could be reported as failed.": "用手机更新时误报失败"
 }

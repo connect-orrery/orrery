@@ -2482,7 +2482,7 @@ draw();
 if (!onHost && navigator.serviceWorker) navigator.serviceWorker.register("/worker.js").catch(() => {});
 const updated = onHost ? null : sessionStorage.getItem("orrery-updated");
 if (updated) sessionStorage.removeItem("orrery-updated");
-load().then(() => { if (updated && !sheet) tell(t("Orrery is up to date"), versionText(updated), t("Your devices and settings are as they were.")); if (showAddress && !offline) openSheet(t("This PC’s address for Moonlight"), addressPage); });
+load().then(() => { if (updated && !sheet) tell(t("Orrery is up to date"), versionText(updated)); if (showAddress && !offline) openSheet(t("This PC’s address for Moonlight"), addressPage); });
 // A page that nobody sees asks for nothing, and catches up once it is seen.
 const seen = () => onHost || !document.hidden;
 setInterval(() => { if (seen()) load(); }, 5000);

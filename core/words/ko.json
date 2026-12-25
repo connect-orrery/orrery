@@ -626,7 +626,6 @@
   "On. Updates appear on the Devices page, and the Status page can restart streaming.": "켜짐. 업데이트는 기기 페이지에 표시되고, 상태 페이지에서 스트리밍을 다시 시작할 수 있습니다.",
   "The phone can update Orrery and the streaming engine, and restart streaming. Nobody has to be at the PC.": "휴대폰으로 Orrery와 스트리밍 엔진을 업데이트하고 스트리밍을 다시 시작할 수 있습니다. PC 앞에 아무도 없어도 됩니다.",
   "So that you don't have to be at the PC for it. Windows asks for permission when you turn this on.": "업데이트하려고 PC 앞에 있을 필요가 없어집니다. 켤 때 Windows가 권한을 묻습니다.",
-  "Your devices and settings are as they were.": "기기와 설정은 그대로입니다.",
   "updates and repairs from a phone are off. Turn them on in Orrery's settings on the PC": "휴대폰에서 업데이트와 복구하기가 꺼져 있습니다. PC의 Orrery 설정에서 켜 주세요",
   "Update it at the PC, because Windows asks for permission there.": "PC에서 업데이트하세요. Windows가 그곳에서 권한을 묻습니다.",
   "A device is streaming. Update when it is done.": "기기가 스트리밍 중입니다. 끝난 뒤에 업데이트하세요.",
@@ -709,7 +708,6 @@
   "Updating Orrery": "Orrery 업데이트 중",
   "This takes a moment.": "잠시만 기다려 주세요.",
   "Orrery is up to date": "Orrery가 최신 상태입니다",
-  "Version {version}. Your devices and settings are as before.": "버전 {version}. 기기와 설정은 그대로입니다.",
   "Something went wrong. The details, in English:": "문제가 생겼습니다. 자세한 내용(영어):",
   "The details, in English:": "자세한 내용(영어):",
   "Open it again from the Start menu.": "시작 메뉴에서 다시 여세요.",
@@ -826,13 +824,8 @@
   "Orrery works for the Windows account that installs it, and yours is not an administrator. Sign in to Windows with an administrator account and run OrrerySetup there.": "Orrery는 설치한 Windows 계정에서 작동하는데, 지금 계정은 관리자가 아닙니다. 관리자 계정으로 Windows에 로그인한 뒤 OrrerySetup을 실행하세요.",
   "New in {name} {version}": "{name} {version}의 새로운 점",
   "New": "새 기능",
-  "Safer": "더 안전하게",
   "Fixed": "해결된 문제",
   "All changes": "모든 변경 사항",
-  "The PC's own screens stay on while you use another device. You can change that for each device.": "다른 기기를 쓰는 동안에도 PC 화면이 켜져 있습니다. 기기마다 바꿀 수 있습니다.",
-  "An iPhone with AmneziaWG can manage Orrery.": "AmneziaWG를 쓰는 iPhone에서도 Orrery를 관리할 수 있습니다.",
-  "A lost device can reach less of your PC.": "잃어버린 기기가 PC에서 접근할 수 있는 범위가 줄었습니다.",
-  "If you lock Orrery at the PC, no phone can unlock it.": "PC에서 Orrery를 잠그면 휴대폰으로는 풀 수 없습니다.",
-  "Connecting again right after you left could fail.": "연결을 끊은 직후 다시 연결되지 않을 때가 있던 문제를 해결했습니다.",
-  "Some Android TVs were missing from the list.": "일부 Android TV가 목록에 나오지 않던 문제를 해결했습니다."
+  "You can check for updates at any time.": "언제든지 업데이트를 확인할 수 있습니다.",
+  "An update from the phone could be reported as failed.": "휴대폰에서 업데이트하면 실패했다고 표시될 때가 있었습니다."
 }

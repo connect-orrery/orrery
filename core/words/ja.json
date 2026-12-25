@@ -626,7 +626,6 @@
   "On. Updates appear on the Devices page, and the Status page can restart streaming.": "オンです。更新は「デバイス」ページに表示され、「状態」ページからストリーミングを再起動できます。",
   "The phone can update Orrery and the streaming engine, and restart streaming. Nobody has to be at the PC.": "スマホから Orrery とストリーミングエンジンを更新したり、ストリーミングを再起動したりできます。PC の前に誰もいなくても大丈夫です。",
   "So that you don't have to be at the PC for it. Windows asks for permission when you turn this on.": "更新のために PC の前にいる必要がなくなります。オンにするときに、Windows が許可を求めます。",
-  "Your devices and settings are as they were.": "デバイスと設定はそのままです。",
   "updates and repairs from a phone are off. Turn them on in Orrery's settings on the PC": "スマホからの更新と修復はオフです。PC の Orrery の設定でオンにしてください",
   "Update it at the PC, because Windows asks for permission there.": "PC の前で更新してください。Windows がそこで許可を求めます。",
   "A device is streaming. Update when it is done.": "デバイスがストリーミング中です。終わってから更新してください。",
@@ -709,7 +708,6 @@
   "Updating Orrery": "Orrery を更新しています",
   "This takes a moment.": "少しお待ちください。",
   "Orrery is up to date": "Orrery は最新です",
-  "Version {version}. Your devices and settings are as before.": "バージョン {version}。デバイスと設定はそのままです。",
   "Something went wrong. The details, in English:": "問題が起きました。詳細（英語）：",
   "The details, in English:": "詳細（英語）：",
   "Open it again from the Start menu.": "スタートメニューからもう一度開いてください。",
@@ -826,13 +824,8 @@
   "Orrery works for the Windows account that installs it, and yours is not an administrator. Sign in to Windows with an administrator account and run OrrerySetup there.": "Orrery は、インストールした Windows アカウントで動作します。お使いのアカウントは管理者ではありません。管理者アカウントで Windows にサインインし、そこで OrrerySetup を実行してください。",
   "New in {name} {version}": "{name} {version} の新しい点",
   "New": "新機能",
-  "Safer": "より安全に",
   "Fixed": "修正",
   "All changes": "すべての変更点",
-  "The PC's own screens stay on while you use another device. You can change that for each device.": "ほかのデバイスを使っている間も、PC の画面はついたままです。デバイスごとに変えられます。",
-  "An iPhone with AmneziaWG can manage Orrery.": "AmneziaWG を使う iPhone からも Orrery を管理できます。",
-  "A lost device can reach less of your PC.": "なくしたデバイスから PC に届く範囲が狭くなりました。",
-  "If you lock Orrery at the PC, no phone can unlock it.": "PC で Orrery をロックすると、スマホからは解除できません。",
-  "Connecting again right after you left could fail.": "切断した直後につなぎ直せないことがある問題を直しました。",
-  "Some Android TVs were missing from the list.": "一部の Android TV が一覧に出てこない問題を直しました。"
+  "You can check for updates at any time.": "いつでも更新を確認できます。",
+  "An update from the phone could be reported as failed.": "スマホから更新すると、失敗と表示されることがありました。"
 }
