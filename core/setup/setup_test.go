@@ -299,7 +299,7 @@ func TestSetupAndUninstall(t *testing.T) {
 
 	h, _ := observe(ctx)
 	conf, _ := os.ReadFile(h.Config.Path)
-	if h.Config.WebUIOrigin() != "pc" || h.Config.TrayIcon() || !m.hidden || !h.Config.IPv6() || !m.firewallRule || !hasHook(conf, h.Exe) {
+	if h.Config.WebUIOrigin() != "pc" || h.Config.TrayIcon() || h.Config.Screen() != engine.ScreenExtend || h.Config.Values["dd_configuration_option"] != "ensure_active" || !m.hidden || !h.Config.IPv6() || !m.firewallRule || !hasHook(conf, h.Exe) {
 		t.Fatalf("config after setup:\n%s", conf)
 	}
 	if _, err := os.Stat(h.Config.Path + ".orrery-backup"); err != nil {
@@ -380,7 +380,7 @@ func TestSetupAndUninstall(t *testing.T) {
 	}
 	h, _ = observe(ctx)
 	conf, _ = os.ReadFile(h.Config.Path)
-	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "origin_web_ui_allowed") || strings.Contains(string(conf), "system_tray") || m.hidden || strings.Contains(string(conf), "address_family") {
+	if strings.Contains(string(conf), "orrery") || strings.Contains(string(conf), "origin_web_ui_allowed") || strings.Contains(string(conf), "system_tray") || strings.Contains(string(conf), "virtual_display") || strings.Contains(string(conf), "dd_configuration_option") || m.hidden || strings.Contains(string(conf), "address_family") {
 		t.Fatalf("config after uninstall:\n%s", conf)
 	}
 	if m.firewallRule {
@@ -665,6 +665,57 @@ func TestNoFirewall(t *testing.T) {
 		if slices.Contains(m.calls, "netsh advfirewall firewall delete rule name="+tailscaleRule) {
 			t.Errorf("own %t: no rule lets the owner's devices in", own)
 		}
+	}
+}
+
+// TestOwnScreens leaves alone what the owner set for the screens.
+func TestOwnScreens(t *testing.T) {
+	for key, value := range map[string]string{"virtual_display_layout": "exclusive", "virtual_display_mode": "disabled", "dd_configuration_option": "ensure_primary"} {
+		m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true}
+		m.installEngine()
+		h, err := m.observe(0)(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := new(Run).writeConfig(h, confSet(h.Config.Text, key, value)); err != nil {
+			t.Fatal(err)
+		}
+		if h, err = m.observe(0)(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		for name, plan := range map[string]Planner{"setup": SetupPlan, "uninstall": UninstallPlan} {
+			for _, s := range plan(h, &Run{Sys: m}) {
+				if (s.ID == "engine.screens" || s.ID == "engine.config") && !s.Done {
+					t.Errorf("%s = %s: %s would change it: %s", key, value, name, s.ID)
+				}
+			}
+		}
+	}
+}
+
+// TestScreensChangedLater keeps what the owner made of setup's screen settings.
+func TestScreensChangedLater(t *testing.T) {
+	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true}
+	m.installEngine()
+	h, err := m.observe(0)(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.State.ScreensStayOn = true
+	h.Config.Values = map[string]string{"virtual_display_layout": "exclusive", "dd_configuration_option": "ensure_active"}
+	h.Config.Text = []byte("virtual_display_layout = exclusive\ndd_configuration_option = ensure_active\n")
+	for _, s := range UninstallPlan(h, &Run{Sys: m}) {
+		if s.ID == "engine.config" {
+			if err := s.apply(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if h, err = m.observe(0)(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if h.Config.Values["virtual_display_layout"] != "exclusive" || h.Config.Values["dd_configuration_option"] != "" {
+		t.Fatalf("after the uninstall: %v", h.Config.Values)
 	}
 }
 

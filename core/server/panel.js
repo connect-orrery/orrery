@@ -554,7 +554,7 @@ function pausedCard(app) {
     await load();
   });
   return el("div", "card notice", row(fill("{app} is still open on this PC", { app }),
-    t("No device is connected to it. This PC keeps an extra screen for it, so you can go on from a device. End it to get your own screens back."),
+    t("No device is connected to it. This PC keeps an extra screen for it, so you can go on from a device. End it and your screens go back to how they were."),
     button("End it", "quiet", "end", end)));
 }
 
@@ -670,9 +670,9 @@ function stopButton(d) {
 }
 
 const screens = {
+  extend: [say("One more screen"), say("This device becomes one more screen. The PC’s own screens stay on and keep their windows.")],
   only: [say("Only this screen"), say("All windows open here. The PC’s own screens turn off until you disconnect.")],
   mirror: [say("Same as the PC"), say("You see the PC’s main screen, and so does whoever sits there.")],
-  extend: [say("One more screen"), say("Beside the PC’s own screens. Windows may open on those.")],
 };
 
 // leaving is how to end a stream on each type of device.
@@ -903,12 +903,14 @@ function screenSection(d) {
   const touch = d.type === "phone" && (d.role === "mobile" || d.role === "pc") ? touchHelp(d.role === "pc") : null;
   const manage = d.type === "phone" ? manageRow(d) : null;
   if (d.screen === undefined) return [el("h2", "", t("While streaming")), el("div", "card", sharpRow(d), slow, leave, touch, manage)];
-  const chosen = d.screen || status.screen;
+  const now = d.screen || status.screen, main = now === "extend", chosen = now === "beside" ? "extend" : now;
+  const show = screen => change(d, "screen", { screen });
   return [
     el("h2", "", t("How you see this PC on it")),
-    options(say("How you see this PC on it"), screens, Object.keys(screens), chosen, screen => { if (screen !== chosen || !d.screen) change(d, "screen", { screen }); }),
+    options(say("How you see this PC on it"), screens, Object.keys(screens), chosen, screen => { if (screen !== chosen || !d.screen) show(screen === "extend" && d.role === "monitor" ? "beside" : screen); }),
     d.active ? el("p", "sub", t("A change takes effect the next time it connects.")) : null,
-    el("div", "card", sharpRow(d), slow, leave, touch, manage,
+    el("div", "card", chosen === "extend" ? switchRow("main screen", say("Use it as the main screen"), t("New windows open on this device. When this is off, they open on the PC’s own screens."), main, on => show(on ? "extend" : "beside")) : null,
+      sharpRow(d), slow, leave, touch, manage,
       d.type === "pc" && d.role === "pc" && chosen === "extend" ? row(t("See the PC’s other screen"),
         t("While streaming, press Ctrl + Alt + Shift + F1 for the first screen and F2 for the second. On a Mac, Alt is Option.")) : null),
   ];

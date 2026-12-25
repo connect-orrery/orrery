@@ -14,26 +14,39 @@ func TestPaused(t *testing.T) {
 	var p paused
 	now := time.Now()
 	desktop := engine.Running{App: engine.DesktopApp, Paused: true}
-	if p.see(desktop, now) || p.see(desktop, now.Add(pausedGrace-time.Second)) {
+	before, after := now.Add(-time.Second), now.Add(time.Second)
+	if p.see(desktop, before, now) || p.see(desktop, after, now.Add(pausedGrace-time.Second)) {
 		t.Fatal("ended the desktop before its device could come back")
 	}
-	if !p.see(desktop, now.Add(pausedGrace)) {
-		t.Fatal("left the desktop paused")
+	if !p.open() {
+		t.Fatal("looks less often although a device may come back")
+	}
+	if p.see(desktop, before, now.Add(resumeTime-time.Second)) {
+		t.Fatal("ended the desktop early although nobody uses the PC")
+	}
+	if !p.see(desktop, after, now.Add(pausedGrace)) {
+		t.Fatal("left the desktop paused for whoever uses the PC")
+	}
+	if p.see(desktop, after, now.Add(pausedGrace+pausedPoll)) {
+		t.Fatal("ended the desktop of a device that was just connecting again")
 	}
 	// A device that came back starts a new wait.
-	p.see(engine.Running{App: engine.DesktopApp}, now)
-	if p.see(desktop, now.Add(time.Hour)) {
+	p.see(engine.Running{App: engine.DesktopApp}, before, now)
+	if p.see(desktop, before, now.Add(time.Hour)) {
 		t.Fatal("the wait went on while the device streamed")
 	}
+	if !p.see(desktop, before, now.Add(time.Hour+resumeTime)) {
+		t.Fatal("left the desktop paused for good")
+	}
 	game := engine.Running{App: "Some game", Paused: true}
-	if p.see(game, now) || p.see(game, now.Add(time.Hour)) {
+	if p.see(game, before, now) || p.see(game, after, now.Add(time.Hour)) {
 		t.Fatal("ended an app that may have unsaved work")
 	}
 	if p.waiting() != "Some game" {
 		t.Fatalf("waiting: %q", p.waiting())
 	}
-	p.see(engine.Running{}, now)
-	if p.waiting() != "" {
+	p.see(engine.Running{}, before, now)
+	if p.waiting() != "" || p.open() {
 		t.Fatal("an ended app still waits")
 	}
 }
