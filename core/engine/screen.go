@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"strings"
 )
 
 // Screen is what a device shows and what happens to the PC's own screens
@@ -15,8 +16,11 @@ const (
 	ScreenOnly Screen = "only"
 	// ScreenMirror shows the PC's main screen.
 	ScreenMirror Screen = "mirror"
-	// ScreenExtend makes the device one more screen beside the PC's.
+	// ScreenExtend makes the device one more screen beside the PC's, and the
+	// main one, where new windows open.
 	ScreenExtend Screen = "extend"
+	// ScreenBeside is the same, but the main screen stays at the PC.
+	ScreenBeside Screen = "beside"
 )
 
 const (
@@ -28,7 +32,8 @@ const (
 var screens = map[Screen][2]string{
 	ScreenOnly:   {"per_client", "exclusive"},
 	ScreenMirror: {"disabled", ""},
-	ScreenExtend: {"per_client", "extended"},
+	ScreenExtend: {"per_client", "extended_primary"},
+	ScreenBeside: {"per_client", "extended"},
 }
 
 // screenOf returns the Screen that a display mode and layout amount to. The
@@ -39,8 +44,10 @@ func screenOf(mode, layout string) Screen {
 		return ScreenMirror
 	case layout == "" || layout == "exclusive":
 		return ScreenOnly
-	default:
+	case strings.HasPrefix(layout, "extended_primary"):
 		return ScreenExtend
+	default:
+		return ScreenBeside
 	}
 }
 
@@ -57,6 +64,21 @@ func (c Client) Screen() (s Screen, ok bool) {
 		return "", true
 	}
 	return screenOf(*c.DisplayMode, *c.DisplayLayout), true
+}
+
+// SetRole gives a client the permissions of a role. One that may only look
+// leaves the main screen to the PC, unless the owner chose what it shows.
+func (a *Admin) SetRole(ctx context.Context, c Client, role string) (Perm, error) {
+	perm, err := RolePerm(role)
+	if err != nil {
+		return 0, err
+	}
+	if s, ok := c.Screen(); ok && s == "" && role == "monitor" {
+		if err := a.SetScreen(ctx, c.UUID, ScreenBeside); err != nil {
+			return 0, err
+		}
+	}
+	return perm, a.SetPerm(ctx, c.UUID, perm)
 }
 
 // SetScreen changes what a client shows from its next connection on.

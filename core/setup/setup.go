@@ -78,6 +78,10 @@ const (
 // open Orrery's page through Tailscale.
 const tvRule = "Orrery: answers from TVs at home"
 
+// screenConf makes a device one more screen, and the main one. The engine only
+// checks that layout, unless it is told to prepare the screen.
+var screenConf = [][2]string{{"virtual_display_layout", "extended_primary"}, {"dd_configuration_option", "ensure_active"}}
+
 // AdminUser is the engine admin account setup creates for Orrery.
 const AdminUser = "orrery"
 
@@ -460,6 +464,21 @@ func SetupPlan(h Host, r *Run) []Step {
 			return r.writeConfig(h, confSet(h.Config.Text, "system_tray", "disabled"))
 		},
 	}, Step{
+		ID: "engine.screens", Title: "Leave this PC's screens on while a device is connected",
+		Done:     h.Config.Values["virtual_display_mode"] != "" || slices.ContainsFunc(screenConf, func(kv [2]string) bool { return h.Config.Values[kv[0]] != "" }), // the owner's own choice stays
+		Detail:   "A device then becomes one more screen, and the main one. Each device can be set to something else.",
+		elevated: true,
+		apply: func(context.Context) error {
+			if err := h.save(func(st *state.State) { st.ScreensStayOn = true }); err != nil {
+				return err
+			}
+			conf := h.Config.Text
+			for _, kv := range screenConf {
+				conf = confSet(conf, kv[0], kv[1])
+			}
+			return r.writeConfig(h, conf)
+		},
+	}, Step{
 		ID: "engine.menu", Title: "Leave the engine out of the Start menu",
 		Done:     h.EngineLink == "" || h.EngineLinkHidden,
 		Detail:   "Its entry opens the same page. The engine runs by itself, and Orrery restarts it.",
@@ -815,12 +834,12 @@ func UninstallPlan(h Host, r *Run) []Step {
 	if h.Config.Path != "" {
 		conf := h.Config.Text
 		hooked := hasHook(conf, "")
-		origin, tray := h.State.PreviousWebUIOrigin, h.State.PreviousTray
+		origin, tray, screens := h.State.PreviousWebUIOrigin, h.State.PreviousTray, h.State.ScreensStayOn
 		// Setup turned IPv6 on only if its firewall rule is there.
 		ipv6 := h.FirewallRule && h.Config.IPv6()
 		steps = append(steps, Step{
 			ID: "engine.config", Title: "Remove Orrery's hook and restore the engine's settings",
-			Done: !hooked && origin == nil && tray == nil && !ipv6, elevated: true,
+			Done: !hooked && origin == nil && tray == nil && !screens && !ipv6, elevated: true,
 			apply: func(context.Context) error {
 				if hooked {
 					var err error
@@ -834,8 +853,17 @@ func UninstallPlan(h Host, r *Run) []Step {
 				if tray != nil {
 					conf = confSet(conf, "system_tray", *tray)
 				}
-				if origin != nil || tray != nil {
-					if err := h.save(func(st *state.State) { st.PreviousWebUIOrigin, st.PreviousTray = nil, nil }); err != nil {
+				if screens {
+					for _, kv := range screenConf {
+						if h.Config.Values[kv[0]] == kv[1] { // or the owner has changed it since
+							conf = confSet(conf, kv[0], "")
+						}
+					}
+				}
+				if origin != nil || tray != nil || screens {
+					if err := h.save(func(st *state.State) {
+						st.PreviousWebUIOrigin, st.PreviousTray, st.ScreensStayOn = nil, nil, false
+					}); err != nil {
 						return err
 					}
 				}

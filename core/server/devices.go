@@ -292,7 +292,7 @@ func (s *Server) postPair(r *http.Request, req pairing) (any, error) {
 	// A PC that may only look is meant as an extra screen. It also works
 	// without this, so a failure does not undo the pairing.
 	if _, ok := c.Screen(); ok && pair.Role == "monitor" {
-		admin.SetScreen(r.Context(), c.UUID, engine.ScreenExtend)
+		admin.SetScreen(r.Context(), c.UUID, engine.ScreenBeside)
 	}
 	return s.changeState(func(st *state.State) error {
 		// A refresh of the panel may have seen it already.
@@ -365,12 +365,12 @@ func (s *Server) postType(r *http.Request, req struct {
 func (s *Server) postRole(r *http.Request, req struct {
 	Role string `json:"role"`
 }) (any, error) {
-	perm, err := engine.RolePerm(req.Role)
-	if err != nil {
+	if _, err := engine.RolePerm(req.Role); err != nil {
 		return nil, fail(http.StatusBadRequest, err)
 	}
 	return req, s.changeClient(r, func(ctx context.Context, admin *engine.Admin, c engine.Client) error {
-		return admin.SetPerm(ctx, c.UUID, perm)
+		_, err := admin.SetRole(ctx, c, req.Role)
+		return err
 	})
 }
 

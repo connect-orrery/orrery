@@ -74,8 +74,7 @@ func runRole(ctx context.Context, pos []string, out output) int {
 	if len(pos) != 2 {
 		return out.fail(fmt.Errorf("usage: orrery role <client name> <%s>", strings.Join(engine.RoleNames(), "|")))
 	}
-	perm, err := engine.RolePerm(pos[1])
-	if err != nil {
+	if _, err := engine.RolePerm(pos[1]); err != nil {
 		return out.fail(err)
 	}
 	admin, err := state.OpenAdmin()
@@ -90,7 +89,8 @@ func runRole(ctx context.Context, pos []string, out output) int {
 		if c.Name != pos[0] {
 			continue
 		}
-		if err := admin.SetPerm(ctx, c.UUID, perm); err != nil {
+		perm, err := admin.SetRole(ctx, c, pos[1])
+		if err != nil {
 			return out.fail(err)
 		}
 		if *out.json {

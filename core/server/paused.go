@@ -16,12 +16,14 @@ import (
 // often the main one, which leaves the owner at the PC without a taskbar.
 const (
 	pausedPoll = 10 * time.Second
-	// streamPoll is the same while a device streams.
+	// streamPoll is the same while a device streams or may come back, so that
+	// even a short stream is seen and its wait starts anew.
 	streamPoll = 5 * time.Second
 	// tryPoll is the same just after a stream got more data than before.
 	tryPoll = time.Second
 	// pausedGrace is how long a device whose connection dropped has to come
-	// back to the desktop.
+	// back to the desktop while somebody uses the PC. It has resumeTime if
+	// nobody does: ending the desktop just as a device comes back cuts it off.
 	pausedGrace = 20 * time.Second
 )
 
@@ -32,10 +34,10 @@ type paused struct {
 	since time.Time
 }
 
-// see takes what the engine runs now and reports whether to end it: the
-// desktop loses nothing, while any other app may have unsaved work and is the
-// owner's to end.
-func (p *paused) see(r engine.Running, now time.Time) bool {
+// see takes what the engine runs now and when the mouse or keyboard was last
+// used, and reports whether to end it: the desktop loses nothing, while any
+// other app may have unsaved work and is the owner's to end.
+func (p *paused) see(r engine.Running, used, now time.Time) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if !r.Paused {
@@ -45,7 +47,23 @@ func (p *paused) see(r engine.Running, now time.Time) bool {
 	if p.app != r.App {
 		p.app, p.since = r.App, now
 	}
-	return r.App == engine.DesktopApp && now.Sub(p.since) >= pausedGrace
+	grace := resumeTime
+	if used.After(p.since) {
+		grace = pausedGrace
+	}
+	if r.App != engine.DesktopApp || now.Sub(p.since) < grace {
+		return false
+	}
+	// A device that connects next looks paused, too, until its picture starts.
+	p.app = ""
+	return true
+}
+
+// open reports whether the engine held anything open at the last look.
+func (p *paused) open() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.app != ""
 }
 
 // waiting returns the app the owner may want to end, if any.
@@ -66,7 +84,7 @@ func (s *Server) watchPaused(ctx context.Context, logger *log.Logger) {
 		switch {
 		case s.trying:
 			wait = tryPoll
-		case s.Sessions.streaming():
+		case s.Sessions.streaming(), s.paused.open():
 			wait = streamPoll
 		}
 		select {
@@ -86,7 +104,7 @@ func (s *Server) watchPaused(ctx context.Context, logger *log.Logger) {
 		if err != nil {
 			continue
 		}
-		if !s.paused.see(running, time.Now()) {
+		if !s.paused.see(running, lastInput(), time.Now()) {
 			continue
 		}
 		if err := admin.CloseApp(ctx); err != nil {
@@ -140,7 +158,7 @@ func (s *Server) postEnd(r *http.Request) (any, error) {
 		err = admin.CloseApp(r.Context())
 	}
 	if err == nil {
-		s.paused.see(engine.Running{}, time.Now())
+		s.paused.see(engine.Running{}, time.Time{}, time.Now())
 	}
 	return done, fail(http.StatusServiceUnavailable, err)
 }

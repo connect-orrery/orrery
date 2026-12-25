@@ -96,6 +96,9 @@ type State struct {
 	PreviousWebUIOrigin *string `json:"previousWebUIOrigin,omitempty"`
 	// PreviousTray is the same for its system_tray.
 	PreviousTray *string `json:"previousTray,omitempty"`
+	// ScreensStayOn means that setup set what the engine does with the PC's
+	// screens, which was unset before.
+	ScreensStayOn bool `json:"screensStayOn,omitempty"`
 	// ReplacingEngine means that setup has begun to put another engine in the
 	// place of the one that was there, and has not finished.
 	ReplacingEngine bool `json:"replacingEngine,omitempty"`

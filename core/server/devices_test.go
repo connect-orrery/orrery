@@ -471,13 +471,20 @@ func TestScreen(t *testing.T) {
 	if got := ask(t, s, "GET", "/v1/devices", "", http.StatusOK); got[0].Screen == nil || *got[0].Screen != "" {
 		t.Fatalf("a device without its own setting: %+v", got[0])
 	}
-	for _, want := range []engine.Screen{engine.ScreenMirror, engine.ScreenOnly, engine.ScreenExtend} {
+	for _, want := range []engine.Screen{engine.ScreenBeside, engine.ScreenOnly} {
+		ask(t, s, "POST", "/v1/devices/u-tv/role", `{"role":"monitor"}`, http.StatusOK)
+		if got := ask(t, s, "GET", "/v1/devices", "", http.StatusOK); *got[0].Screen != want {
+			t.Fatalf("a device that may only look now: %s, not %s", *got[0].Screen, want)
+		}
+		ask(t, s, "POST", "/v1/devices/u-tv/screen", `{"screen":"only"}`, http.StatusOK)
+	}
+	for _, want := range []engine.Screen{engine.ScreenMirror, engine.ScreenOnly, engine.ScreenBeside, engine.ScreenExtend} {
 		ask(t, s, "POST", "/v1/devices/u-tv/screen", `{"screen":"`+string(want)+`"}`, http.StatusOK)
 		if got := ask(t, s, "GET", "/v1/devices", "", http.StatusOK); got[0].Screen == nil || *got[0].Screen != want {
 			t.Fatalf("set %s, got %+v", want, got[0])
 		}
 	}
-	if e.clients[0]["hdr_profile"] != "keep me" || e.clients[0]["virtual_display_layout"] != "extended" {
+	if e.clients[0]["hdr_profile"] != "keep me" || e.clients[0]["virtual_display_layout"] != "extended_primary" {
 		t.Fatalf("client after the change: %v", e.clients[0])
 	}
 	ask(t, s, "POST", "/v1/devices/u-tv/screen", `{"screen":"upside-down"}`, http.StatusConflict)

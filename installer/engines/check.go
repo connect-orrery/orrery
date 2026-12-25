@@ -269,7 +269,7 @@ func (c *checker) changes(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, s := range []engine.Screen{engine.ScreenOnly, engine.ScreenExtend, engine.ScreenMirror} {
+	for _, s := range []engine.Screen{engine.ScreenOnly, engine.ScreenExtend, engine.ScreenBeside, engine.ScreenMirror} {
 		if err := a.SetScreen(ctx, before.UUID, s); err != nil {
 			return err
 		}
