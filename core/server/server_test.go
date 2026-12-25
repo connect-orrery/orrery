@@ -424,6 +424,32 @@ func TestChecksAreTranslated(t *testing.T) {
 	}
 }
 
+// TestNews shows news once, and none before setup.
+func TestNews(t *testing.T) {
+	s, _ := newDeviceServer(t)
+	shown := func() bool {
+		st, err := s.getStatus(httptest.NewRequest(http.MethodGet, "/v1/status", nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, ok := st.(map[string]any)["news"]
+		return ok
+	}
+	if shown() {
+		t.Error("news before setup")
+	}
+	if err := s.editState(func(st *state.State) error { st.Engine = &state.Engine{}; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if !shown() {
+		t.Error("no news after an update")
+	}
+	ask(t, s, "POST", "/v1/news", "", http.StatusOK)
+	if shown() {
+		t.Error("the same news again")
+	}
+}
+
 // TestPartialSettings leaves out most settings, which must keep their values.
 func TestPartialSettings(t *testing.T) {
 	s, _ := newDeviceServer(t)

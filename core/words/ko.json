@@ -823,5 +823,16 @@
   "a device is streaming. Try again when it is done": "스트리밍 중인 기기가 있습니다. 끝난 뒤 다시 시도하세요.",
   "the streaming engine could not be changed. Restart this PC, then try again": "스트리밍 엔진을 바꾸지 못했습니다. 이 PC를 다시 시작한 뒤 다시 시도하세요.",
   "the repair did not work. Run OrrerySetup again": "복구하지 못했습니다. OrrerySetup을 다시 실행하세요.",
-  "Orrery works for the Windows account that installs it, and yours is not an administrator. Sign in to Windows with an administrator account and run OrrerySetup there.": "Orrery는 설치한 Windows 계정에서 작동하는데, 지금 계정은 관리자가 아닙니다. 관리자 계정으로 Windows에 로그인한 뒤 OrrerySetup을 실행하세요."
+  "Orrery works for the Windows account that installs it, and yours is not an administrator. Sign in to Windows with an administrator account and run OrrerySetup there.": "Orrery는 설치한 Windows 계정에서 작동하는데, 지금 계정은 관리자가 아닙니다. 관리자 계정으로 Windows에 로그인한 뒤 OrrerySetup을 실행하세요.",
+  "New in {name} {version}": "{name} {version}의 새로운 점",
+  "New": "새 기능",
+  "Safer": "더 안전하게",
+  "Fixed": "해결된 문제",
+  "All changes": "모든 변경 사항",
+  "The PC's own screens stay on while you use another device. You can change that for each device.": "다른 기기를 쓰는 동안에도 PC 화면이 켜져 있습니다. 기기마다 바꿀 수 있습니다.",
+  "An iPhone with AmneziaWG can manage Orrery.": "AmneziaWG를 쓰는 iPhone에서도 Orrery를 관리할 수 있습니다.",
+  "A lost device can reach less of your PC.": "잃어버린 기기가 PC에서 접근할 수 있는 범위가 줄었습니다.",
+  "If you lock Orrery at the PC, no phone can unlock it.": "PC에서 Orrery를 잠그면 휴대폰으로는 풀 수 없습니다.",
+  "Connecting again right after you left could fail.": "연결을 끊은 직후 다시 연결되지 않을 때가 있던 문제를 해결했습니다.",
+  "Some Android TVs were missing from the list.": "일부 Android TV가 목록에 나오지 않던 문제를 해결했습니다."
 }

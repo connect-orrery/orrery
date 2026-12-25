@@ -311,6 +311,9 @@ func TestSetupAndUninstall(t *testing.T) {
 	if !fileExists(filepath.Join(m.dir, "Orrery.lnk")) {
 		t.Fatal("setup did not add the Start menu shortcut")
 	}
+	if h.State.News != update.Latest.Version {
+		t.Fatal("a new owner would be told what is new")
+	}
 	// Orrery's login no longer opens an engine that was installed anew. Setup
 	// makes another one and keeps the rest.
 	if err := h.save(func(st *state.State) { st.Devices = []state.Device{{ID: "1", Name: "TV"}} }); err != nil {

@@ -109,6 +109,8 @@ type State struct {
 	// LockedAtPC means that the PC was locked by whoever is at it, so that no
 	// phone can unlock it.
 	LockedAtPC bool `json:"lockedAtPC,omitempty"`
+	// News is the version whose news the owner has seen, or began with.
+	News string `json:"news,omitempty"`
 	// Devices are the paired devices, with what the engine does not know
 	// about them.
 	Devices []Device `json:"devices,omitempty"`

@@ -823,5 +823,16 @@
   "a device is streaming. Try again when it is done": "Ein Gerät streamt gerade. Versuche es danach noch einmal.",
   "the streaming engine could not be changed. Restart this PC, then try again": "Die Streaming-Engine konnte nicht geändert werden. Starte diesen PC neu und versuche es noch einmal.",
   "the repair did not work. Run OrrerySetup again": "Die Reparatur hat nicht geklappt. Führe OrrerySetup erneut aus.",
-  "Orrery works for the Windows account that installs it, and yours is not an administrator. Sign in to Windows with an administrator account and run OrrerySetup there.": "Orrery arbeitet für das Windows-Konto, das es installiert, und deines ist kein Administrator. Melde dich bei Windows mit einem Administratorkonto an und starte OrrerySetup dort."
+  "Orrery works for the Windows account that installs it, and yours is not an administrator. Sign in to Windows with an administrator account and run OrrerySetup there.": "Orrery arbeitet für das Windows-Konto, das es installiert, und deines ist kein Administrator. Melde dich bei Windows mit einem Administratorkonto an und starte OrrerySetup dort.",
+  "New in {name} {version}": "Neu in {name} {version}",
+  "New": "Neu",
+  "Safer": "Sicherer",
+  "Fixed": "Behoben",
+  "All changes": "Alle Änderungen",
+  "The PC's own screens stay on while you use another device. You can change that for each device.": "Die Bildschirme am PC bleiben an, während du ein anderes Gerät benutzt. Das kannst du für jedes Gerät ändern.",
+  "An iPhone with AmneziaWG can manage Orrery.": "Ein iPhone mit AmneziaWG kann Orrery verwalten.",
+  "A lost device can reach less of your PC.": "Ein verlorenes Gerät kommt an weniger auf deinem PC heran.",
+  "If you lock Orrery at the PC, no phone can unlock it.": "Wenn du Orrery am PC sperrst, kann kein Handy es entsperren.",
+  "Connecting again right after you left could fail.": "Gleich nach dem Trennen klappte das Verbinden manchmal nicht.",
+  "Some Android TVs were missing from the list.": "Manche Android-Fernseher fehlten in der Liste."
 }

@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/connect-orrery/orrery/core/state"
+	"github.com/connect-orrery/orrery/core/update"
 	"github.com/connect-orrery/orrery/core/words"
 )
 
@@ -30,6 +31,14 @@ func (s *Server) getSettings(*http.Request) (any, error) {
 		out.Autostart = s.Autostart.Enabled()
 	}
 	return out, nil
+}
+
+// postNews saves that the owner has seen the latest news.
+func (s *Server) postNews(*http.Request) (any, error) {
+	return s.changeState(func(st *state.State) error {
+		st.News = update.Latest.Version
+		return nil
+	})
 }
 
 func (s *Server) postSettings(_ *http.Request, body json.RawMessage) (any, error) {
