@@ -1,0 +1,64 @@
+name: Nightly
+
+# Has a real Moonlight leave this PC and come back after pauses of any length, on
+# several machines at once. Each night tries other pauses than the one before.
+on:
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # GitHub stops the schedule of a repository in which nothing happened for 60
+  # days, unless its workflow is turned on again.
+  stay:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow enable nightly.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  pauses:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      ORRERY_TEST_PAUSES: "10"
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # The engine runs on this machine, so nothing of it is kept.
+          cache: false
+      - uses: ./.github/actions/installation-check
+
+  report:
+    needs: pauses
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The nightly check failed
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --state open --author "github-actions[bot]" --search "in:title $TITLE" --json number --jq '.[0].number // empty')
+          if [ "$open" ]; then
+            gh issue comment "$open" --body "Again: $RUN"
+          else
+            gh issue create --title "$TITLE" --body "What failed, and after which pause: $RUN"
+          fi

@@ -49,6 +49,8 @@ func TestInstalled(t *testing.T) {
 	}{
 		{"the installer sets this PC up", p.install},
 		{"devices pair", p.pairDevices},
+		{"a real Moonlight pairs", p.pairMoonlight},
+		{"it shows this PC, also after leaving", func(ctx context.Context) error { return p.picture(ctx, pauses()...) }},
 		{"every command answers", p.commands},
 		{"an AI sees the devices", p.assistant},
 		{"the window shows the devices", p.window},
@@ -59,6 +61,7 @@ func TestInstalled(t *testing.T) {
 		{"a repair brings back what is missing", p.repair},
 		{"Orrery updates itself to the latest release", p.updateItself},
 		{"the installer updates the latest release", p.updateLatest},
+		{"the real Moonlight still shows this PC", func(ctx context.Context) error { return p.picture(ctx, 0, 0) }},
 		{"nothing stays behind", func(ctx context.Context) error { return p.uninstall(ctx) }},
 		{"it can be installed and removed again", p.again},
 	} {
@@ -74,6 +77,7 @@ func TestInstalled(t *testing.T) {
 type installation struct {
 	checker
 	installer, folder, program string
+	moonlight                  string // the program of the real one
 	// version is that of the installer.
 	version string
 }
@@ -251,6 +255,9 @@ func (p *installation) lock(ctx context.Context) error {
 		if in, _ := m.apps(); in {
 			return fmt.Errorf("%s is still let in", name)
 		}
+	}
+	if p.watch(ctx) == nil {
+		return errors.New("the real Moonlight still shows this PC")
 	}
 	if err := server.Call(ctx, http.MethodPost, "/v1/unlock", nil, nil); err != nil {
 		return err
