@@ -33,22 +33,33 @@ func AndroidTVs(ctx context.Context, wait time.Duration) ([]Device, error) {
 	if err != nil {
 		return nil, err
 	}
-	query := buildQuery(service)
 	found := make(chan Device)
 	var sockets []*net.UDPConn
-	for _, ip := range homeAddresses() {
-		// Binding to one address sends the question out of its network.
-		conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: ip.AsSlice()})
-		if err != nil {
-			continue
-		}
-		defer conn.Close()
+	ask := func(conn *net.UDPConn, multicast bool) {
 		conn.SetDeadline(time.Now().Add(wait))
+		query := buildQuery(service, multicast)
 		// Wi-Fi often drops a message that goes to everyone, so ask again.
 		for i := range 3 {
 			time.AfterFunc(time.Duration(i)*wait/4, func() { conn.WriteToUDP(query, to) })
 		}
 		sockets = append(sockets, conn)
+	}
+	joined := make(map[int]bool)
+	for _, home := range homeAddresses() {
+		// Binding to one address sends the question out of its network.
+		if conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: home.ip.AsSlice()}); err == nil {
+			defer conn.Close()
+			ask(conn, false)
+		}
+		// Some TVs only answer a question that comes from port 5353.
+		if joined[home.nic.Index] {
+			continue
+		}
+		if conn, err := net.ListenMulticastUDP("udp4", home.nic, to); err == nil {
+			defer conn.Close()
+			joined[home.nic.Index] = true
+			ask(conn, true)
+		}
 	}
 	if len(sockets) == 0 {
 		return nil, errors.New("this PC is not on a home network")
@@ -82,9 +93,14 @@ func AndroidTVs(ctx context.Context, wait time.Duration) ([]Device, error) {
 	return devices, ctx.Err()
 }
 
+type homeAddress struct {
+	nic *net.Interface
+	ip  netip.Addr
+}
+
 // homeAddresses lists this host's private IPv4 addresses.
-func homeAddresses() []netip.Addr {
-	var out []netip.Addr
+func homeAddresses() []homeAddress {
+	var out []homeAddress
 	interfaces, _ := net.Interfaces()
 	for _, i := range interfaces {
 		if i.Flags&net.FlagUp == 0 || i.Flags&net.FlagMulticast == 0 || i.Flags&net.FlagLoopback != 0 {
@@ -93,7 +109,7 @@ func homeAddresses() []netip.Addr {
 		addrs, _ := i.Addrs()
 		for _, a := range addrs {
 			if p, err := netip.ParsePrefix(a.String()); err == nil && p.Addr().Is4() && p.Addr().IsPrivate() {
-				out = append(out, p.Addr())
+				out = append(out, homeAddress{nic: &i, ip: p.Addr()})
 			}
 		}
 	}
@@ -107,20 +123,25 @@ const (
 	wantUnicast = 1 << 15
 )
 
-func buildQuery(name string) []byte {
+func buildQuery(name string, multicast bool) []byte {
 	msg := []byte{0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0}
 	for label := range strings.SplitSeq(name, ".") {
 		msg = append(append(msg, byte(len(label))), label...)
 	}
 	msg = append(msg, 0)
 	msg = binary.BigEndian.AppendUint16(msg, typePTR)
-	return binary.BigEndian.AppendUint16(msg, classIN|wantUnicast)
+	class := uint16(classIN)
+	if !multicast {
+		class |= wantUnicast
+	}
+	return binary.BigEndian.AppendUint16(msg, class)
 }
 
 // instanceName returns the name of the first instance of service in a DNS
-// answer, such as "Living room TV".
+// answer, such as "Living room TV". A question from another device can list
+// answers that it already knows, which say nothing about that device.
 func instanceName(msg []byte, service string) (string, bool) {
-	if len(msg) < 12 {
+	if len(msg) < 12 || msg[2]&0x80 == 0 {
 		return "", false
 	}
 	questions := int(binary.BigEndian.Uint16(msg[4:]))

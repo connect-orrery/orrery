@@ -8,6 +8,7 @@ The newest version comes first. Its part becomes the text of the release.
 - When you add a phone or TV for streaming away from home, Orrery now tells you that it runs only one VPN at a time. If you turn on another VPN or a proxy app, Tailscale or AmneziaWG disconnects until you turn it on again.
 - When you choose “Disconnect all and lock” at the PC, only the PC can unlock it again. Until now, any phone that opens Orrery's page could do that, also one that you lost. Orrery's page on phones is closed until then. If you lock the PC from a phone with Tailscale, you can still unlock it from there.
 - An iPhone that uses AmneziaWG can now also open Orrery's page, so you can add devices or lock the PC from it, as phones with Tailscale could already. It is off at first. Choose the phone in Orrery on the PC, then “Manage Orrery from this phone”. The phone shows four digits once, which you compare and confirm at the PC. Locking the PC disconnects this iPhone, too, so you then have to unlock it at the PC.
+- Orrery now also finds Android TVs that send their answer to the whole network instead of only to the PC that asked. Until now, these TVs were missing from the list.
 
 ## 0.8.1
 
