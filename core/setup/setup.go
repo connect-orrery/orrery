@@ -806,8 +806,8 @@ func UninstallPlan(h Host, r *Run) []Step {
 				r.Sys.Exec(ctx, "net", "start", h.Service) // fails when it already runs
 			}
 			// The engine may still be starting. Until it answers devices, it says
-			// that it has none. The rest has to go even if it never does.
-			waitFor(ctx, 90*time.Second, func() (bool, error) {
+			// that it has none.
+			block := func() (bool, error) {
 				if _, err := engine.Probe(ctx, h.Config.Port()); err != nil {
 					return false, nil
 				}
@@ -826,7 +826,14 @@ func UninstallPlan(h Host, r *Run) []Step {
 					}
 				}
 				return err == nil || errors.Is(err, engine.ErrUnauthorized) || errors.Is(err, engine.ErrCertMismatch), nil
-			})
+			}
+			if waitFor(ctx, patience, block) != nil && h.Service != "" {
+				// One that hangs answers after another start. The rest has to go
+				// even if it never does.
+				r.Sys.Exec(ctx, "net", "stop", h.Service)
+				r.Sys.Exec(ctx, "net", "start", h.Service)
+				waitFor(ctx, patience, block)
+			}
 			return nil
 		},
 	}}
@@ -1068,8 +1075,7 @@ func (r *Run) startEngine(ctx context.Context, h Host) error {
 }
 
 func waitForEngine(ctx context.Context, port int) error {
-	// A slow PC takes a while to try out its graphics card.
-	return waitFor(ctx, 90*time.Second, func() (bool, error) {
+	return waitFor(ctx, patience, func() (bool, error) {
 		_, err := engine.Probe(ctx, port)
 		return err == nil, nil
 	})
@@ -1085,10 +1091,14 @@ func restartEngine(ctx context.Context, sys System, service string, port int) er
 	return waitForEngine(ctx, port)
 }
 
+// patience is how long the engine may take to start. A slow PC takes a while to try
+// out its graphics card.
+var patience = 90 * time.Second
+
 // waitFor asks once a second whether the engine is ready, but not longer than
-// patience.
-func waitFor(ctx context.Context, patience time.Duration, ready func() (bool, error)) error {
-	deadline := time.Now().Add(patience)
+// limit.
+func waitFor(ctx context.Context, limit time.Duration, ready func() (bool, error)) error {
+	deadline := time.Now().Add(limit)
 	for {
 		if ok, err := ready(); ok || err != nil {
 			return err

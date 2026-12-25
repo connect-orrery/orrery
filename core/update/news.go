@@ -16,7 +16,7 @@ type NewsGroup struct {
 
 // Latest is the newest news. Each line says in a few words what the owner
 // notices, without technical details, which are in CHANGELOG.md.
-var Latest = News{Version: "0.9.0", Groups: []NewsGroup{
+var Latest = News{Version: "0.9.1", Groups: []NewsGroup{
 	{"New", []string{
 		"The PC's own screens stay on while you use another device. You can change that for each device.",
 		"An iPhone with AmneziaWG can manage Orrery.",

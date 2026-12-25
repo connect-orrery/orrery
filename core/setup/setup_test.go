@@ -39,6 +39,7 @@ type fakeMachine struct {
 	calls              []string
 	gamestreamPort     int
 	answered           atomic.Bool // the engine has started
+	hangs              atomic.Bool // the engine does not answer until it is started again
 	autostart          bool
 	adminCert          []byte
 	firewallRule       bool
@@ -108,6 +109,8 @@ func (m *fakeMachine) Exec(_ context.Context, name string, args ...string) error
 		}
 		m.installs++
 		return fmt.Errorf("installer: %w", exitCode(3010))
+	case name == "net" && args[0] == "stop":
+		m.hangs.Store(false)
 	case name == "netsh" && m.noFirewall:
 		return errors.New("netsh: exit status 1")
 	case name == "netsh" && args[4] == "name="+tailnetRule:
@@ -231,10 +234,11 @@ func TestSetupAndUninstall(t *testing.T) {
 		t.Skip("setup stores secrets with the Windows Data Protection API")
 	}
 	m := &fakeMachine{t: t, dir: t.TempDir(), elevated: true, slow: 3, busy: 2}
+	defer func(d time.Duration) { patience = d }(patience)
 
 	var starting atomic.Bool // the engine does not answer devices the next time
 	gamestream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if starting.CompareAndSwap(true, false) {
+		if m.hangs.Load() || starting.CompareAndSwap(true, false) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
@@ -371,6 +375,9 @@ func TestSetupAndUninstall(t *testing.T) {
 	if err := state.Save(h.StatePath, h.State); err != nil {
 		t.Fatal(err)
 	}
+	// The engine hangs, and takes a moment once it was started again.
+	patience = time.Second
+	m.hangs.Store(true)
 	starting.Store(true)
 	if _, err := Execute(ctx, &Run{Sys: m}, observe, UninstallPlan, Options{}); err != nil {
 		t.Fatalf("uninstall: %v", err)

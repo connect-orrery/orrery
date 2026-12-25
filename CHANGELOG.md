@@ -2,7 +2,7 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
-## 0.9.0
+## 0.9.1
 
 **The PC's own screens stay on.** While a device is connected, it is one more screen, and new windows open on it. Until now, the PC's screens all turned off, so nobody could use the PC in the meantime. Windows that were already open stay on the PC's screens.
 
@@ -19,6 +19,7 @@ When you choose “Disconnect all and lock” at the PC, only the PC can unlock 
 Also new:
 
 - Connecting again shortly after you left could fail, because Orrery was just ending the desktop you had left. Orrery now leaves it open for a minute, or for 20 seconds if somebody uses the PC's mouse or keyboard.
+- If you remove Orrery, guests whose access was to end later are now also shut out when the streaming engine hangs at that moment. Orrery starts the engine again and tries once more. Until now, it went on without that, and the guest could still connect.
 - Orrery now also finds Android TVs that send their answer to the whole network instead of only to the PC that asked. Until now, these TVs were missing from the list.
 - When you add a phone or TV for streaming away from home, Orrery now tells you that it runs only one VPN at a time. If you turn on another VPN or a proxy app, Tailscale or AmneziaWG disconnects until you turn it on again.
 - After an update, Orrery shows you once, in a few words, what is new.
