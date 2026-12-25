@@ -626,7 +626,6 @@
   "On. Updates appear on the Devices page, and the Status page can restart streaming.": "Activado. Las actualizaciones aparecen en la página Dispositivos, y en la página Estado se puede reiniciar la transmisión.",
   "The phone can update Orrery and the streaming engine, and restart streaming. Nobody has to be at the PC.": "El móvil puede actualizar Orrery y el motor de transmisión, y reiniciar la transmisión. No hace falta que haya nadie en el PC.",
   "So that you don't have to be at the PC for it. Windows asks for permission when you turn this on.": "Para que no tengas que estar en el PC. Windows pide permiso al activarlo.",
-  "Your devices and settings are as they were.": "Tus dispositivos y ajustes siguen como estaban.",
   "updates and repairs from a phone are off. Turn them on in Orrery's settings on the PC": "actualizar y reparar desde el móvil está desactivado. Actívalo en los ajustes de Orrery en el PC",
   "Update it at the PC, because Windows asks for permission there.": "Actualízalo en el PC, porque Windows pide permiso allí.",
   "A device is streaming. Update when it is done.": "Un dispositivo está transmitiendo. Actualiza cuando termine.",
@@ -709,7 +708,6 @@
   "Updating Orrery": "Actualizando Orrery",
   "This takes a moment.": "Solo es un momento.",
   "Orrery is up to date": "Orrery está actualizado",
-  "Version {version}. Your devices and settings are as before.": "Versión {version}. Tus dispositivos y ajustes siguen igual.",
   "Something went wrong. The details, in English:": "Algo salió mal. Los detalles, en inglés:",
   "The details, in English:": "Los detalles, en inglés:",
   "Open it again from the Start menu.": "Ábrelo de nuevo desde el menú Inicio.",
@@ -826,13 +824,8 @@
   "Orrery works for the Windows account that installs it, and yours is not an administrator. Sign in to Windows with an administrator account and run OrrerySetup there.": "Orrery funciona para la cuenta de Windows que lo instala, y la tuya no es de administrador. Inicia sesión en Windows con una cuenta de administrador y ejecuta OrrerySetup allí.",
   "New in {name} {version}": "Novedades de {name} {version}",
   "New": "Nuevo",
-  "Safer": "Más seguro",
   "Fixed": "Corregido",
   "All changes": "Todos los cambios",
-  "The PC's own screens stay on while you use another device. You can change that for each device.": "Las pantallas del PC siguen encendidas mientras usas otro dispositivo. Puedes cambiarlo en cada dispositivo.",
-  "An iPhone with AmneziaWG can manage Orrery.": "Un iPhone con AmneziaWG puede administrar Orrery.",
-  "A lost device can reach less of your PC.": "Un dispositivo perdido llega a menos cosas de tu PC.",
-  "If you lock Orrery at the PC, no phone can unlock it.": "Si bloqueas Orrery en el PC, ningún móvil puede desbloquearlo.",
-  "Connecting again right after you left could fail.": "A veces no se podía volver a conectar justo después de salir.",
-  "Some Android TVs were missing from the list.": "Algunas teles con Android no aparecían en la lista."
+  "You can check for updates at any time.": "Puedes buscar actualizaciones en cualquier momento.",
+  "An update from the phone could be reported as failed.": "A veces, una actualización desde el móvil aparecía como fallida."
 }
