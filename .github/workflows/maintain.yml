@@ -97,9 +97,12 @@ jobs:
       - run: go test ./...
       - if: runner.os == 'Windows'
         uses: ./.github/actions/inno-setup
+      # It updates itself to the latest release, so it has to be older.
       - if: runner.os == 'Windows'
         shell: bash
-        run: installer/build.sh 0.0.0
+        run: installer/build.sh 0.0.1
+      - if: runner.os == 'Windows'
+        run: go test -c -o dist/check.exe ./installer/engines
       - if: runner.os == 'Windows'
         uses: ./.github/actions/installation-check
 

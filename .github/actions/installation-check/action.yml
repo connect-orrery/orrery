@@ -1,13 +1,14 @@
 name: Installation check
-description: Builds the installer, sets the machine up with it, uses Orrery, updates it and removes it. It takes the machine over.
+description: Sets the machine up with dist/OrrerySetup.exe, uses Orrery, updates it and removes it. It takes the machine over. dist/check.exe is the test of installer/engines.
+inputs:
+  part:
+    description: use, update or remove, for one part of the check
+    default: ""
 runs:
   using: composite
   steps:
-    - uses: ./.github/actions/inno-setup
-    # It updates itself to the latest release, so it has to be older.
     - shell: bash
-      run: installer/build.sh 0.0.1
-    - shell: bash
-      run: go test -v -count=1 -timeout 25m -run TestInstalled ./installer/engines
+      run: dist/check.exe -test.v -test.timeout 25m -test.run TestInstalled
       env:
         ORRERY_TEST_INSTALLER: ${{ github.workspace }}\dist\OrrerySetup.exe
+        ORRERY_TEST_PART: ${{ inputs.part }}
