@@ -2,6 +2,11 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## 0.9.2
+
+- The page “Versions and updates” now always has the button “Check now”. Until now it was missing as soon as Orrery had found an update, so the page could still offer an older version than the newest one.
+- When you updated Orrery from a phone and the phone lost its connection for a moment, Orrery said “That did not work”, although the update went on and was installed. The phone now waits for the real result.
+
 ## 0.9.1
 
 **The PC's own screens stay on.** While a device is connected, it is one more screen, and new windows open on it. Until now, the PC's screens all turned off, so nobody could use the PC in the meantime. Windows that were already open stay on the PC's screens.
