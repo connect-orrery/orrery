@@ -20,7 +20,7 @@
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-66717f" alt="License"></a>
 </p>
 
-Orrery envoie l’image de votre PC, en direct, sur la télé, la tablette, le portable et le téléphone. La partie en pause, le texte inachevé, la conversation avec votre IA : changez d’écran, et continuez.
+Orrery envoie l’image de votre PC, en direct, sur la télé, la tablette, le portable et le téléphone. Vos jeux, vos fichiers, la conversation avec votre IA : ouvrez-les sur l’écran que vous avez devant vous.
 
 Le Studio PC, c’est votre meilleur ordinateur sous Windows. Côté écrans, presque tout ce que vous avez déjà fait l’affaire.
 
@@ -45,7 +45,7 @@ Jusqu’à 4K à 120 images par seconde, avec HDR.
 
 - **Chez vous, par votre réseau local (LAN).** En Wi-Fi ou par câble, et rien ne sort de la maison.
 - **Ailleurs, par internet.** Chiffré par Tailscale, sans ouvrir de port sur votre routeur. Les iPhone de Chine continentale, où l’App Store ne propose pas Tailscale, utilisent AmneziaWG.
-- **L’affichage que vous voulez.** Reprenez l’image du PC, dupliquez-la ou ajoutez un écran. À la déconnexion, le bureau du PC est comme avant.
+- **L’affichage que vous voulez.** L’appareil est un écran de plus, et ceux du PC restent allumés. Vous pouvez aussi n’utiliser que cet écran, ou voir la même chose que sur le PC. À la déconnexion, le bureau du PC est comme avant.
 - **Des droits pour chaque écran.** Voir seulement, manette, tactile ou contrôle total, avec une date de fin si vous voulez.
 - **Votre téléphone sert de télécommande.** Voyez chaque appareil, verrouillez le PC ou utilisez le téléphone comme pavé tactile et clavier.
 - **Compatible avec ce que vous avez.** Android TV, Google TV, Apple TV, iOS, Android, Windows, macOS et Linux.

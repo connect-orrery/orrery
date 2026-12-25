@@ -20,7 +20,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-66717f" alt="License"></a>
 </p>
 
-Orrery streams your PC to your TV, tablet, laptop and phone, live. The game you paused, the draft you left open, the chat with your AI: switch screens and carry on.
+Orrery streams your PC to your TV, tablet, laptop and phone, live. Your games, your files, the chat with your AI: open them on whichever screen you're at.
 
 The Studio PC is the best computer in your house, running Windows. As for the screens, almost anything you already own will do.
 
@@ -45,7 +45,7 @@ Up to 4K at 120 frames per second, with HDR.
 
 - **At home, over your local network (LAN).** Wi-Fi or cable, and the picture never leaves the house.
 - **Away, over the internet.** Encrypted by Tailscale, with no open ports on your router. iPhones from mainland China, where the App Store has no Tailscale, use AmneziaWG.
-- **Three ways to show the PC.** Use only this screen, show the same as the PC, or add one more screen. Disconnect, and the PC's screens go back to the way they were.
+- **Three ways to show the PC.** The device is one more screen, and the PC's own stay on. You can also use only this screen, or show the same as the PC. Disconnect, and the PC's screens go back to the way they were.
 - **Permissions for each device.** View only, gamepad, touch or full control, until whatever day you pick.
 - **Your phone is the remote.** See what's connected, lock the PC, or use the phone as a touchpad and keyboard.
 - **Works with what you have.** Android TV, Google TV, Apple TV, iOS, Android, Windows, macOS and Linux.

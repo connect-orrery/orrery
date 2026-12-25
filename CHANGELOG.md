@@ -2,15 +2,26 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
-## Next version
+## 0.9.0
 
-- If one of your devices is ever hacked or stolen, it can now try less on your PC. Until now, the Tailscale that comes with Orrery let your devices reach every program on the PC that waits for connections. Now they reach streaming, Orrery's page, and whatever you let through Windows' firewall yourself, such as remote desktop, a shared folder or a game server. If something else worked away from home and no longer does, choose “Allow an app through firewall” in Windows and add it there. A Tailscale that you installed yourself stays as it is.
-- When you add a phone or TV for streaming away from home, Orrery now tells you that it runs only one VPN at a time. If you turn on another VPN or a proxy app, Tailscale or AmneziaWG disconnects until you turn it on again.
-- When you choose “Disconnect all and lock” at the PC, only the PC can unlock it again. Until now, any phone that opens Orrery's page could do that, also one that you lost. Orrery's page on phones is closed until then. If you lock the PC from a phone with Tailscale, you can still unlock it from there.
-- An iPhone that uses AmneziaWG can now also open Orrery's page, so you can add devices or lock the PC from it, as phones with Tailscale could already. It is off at first. Choose the phone in Orrery on the PC, then “Manage Orrery from this phone”. The phone shows four digits once, which you compare and confirm at the PC. Locking the PC disconnects this iPhone, too, so you then have to unlock it at the PC.
-- Orrery now also finds Android TVs that send their answer to the whole network instead of only to the PC that asked. Until now, these TVs were missing from the list.
-- While a device is connected, the PC's own screens now stay on. Until now, they all turned off, so nobody could use the PC in the meantime. The device is one more screen, and new windows open on it. Windows that were already open stay on the PC's screens. If you want everything on the device, for example when you are away from home, choose the device in Orrery, then “Only this screen”. If you use a tablet beside your PC and want new windows to open on the PC, turn off “Use it as the main screen” on the same page. What you have already chosen for a device stays as it is.
+**The PC's own screens stay on.** While a device is connected, it is one more screen, and new windows open on it. Until now, the PC's screens all turned off, so nobody could use the PC in the meantime. Windows that were already open stay on the PC's screens.
+
+- If you want everything on the device, for example when you are away from home, choose the device in Orrery, then “Only this screen”.
+- If you use a tablet beside your PC and want new windows to open on the PC, turn off “Use it as the main screen” on the same page.
+- What you have already chosen for a device stays as it is.
+
+**A lost or hacked device can do less.** Until now, the Tailscale that comes with Orrery let your devices reach every program on the PC that waits for connections. Now they reach streaming, Orrery's page, and whatever you let through Windows' firewall yourself, such as remote desktop, a shared folder or a game server. If something else worked away from home and no longer does, choose “Allow an app through firewall” in Windows and add it there. A Tailscale that you installed yourself stays as it is.
+
+When you choose “Disconnect all and lock” at the PC, only the PC can unlock it again. Until now, any phone that opens Orrery's page could do that, also one that you lost. Orrery's page on phones is closed until then. If you lock the PC from a phone with Tailscale, you can still unlock it from there.
+
+**An iPhone with AmneziaWG can manage Orrery.** It can now open Orrery's page, so you can add devices or lock the PC from it, as phones with Tailscale could already. It is off at first. Choose the phone in Orrery on the PC, then “Manage Orrery from this phone”. The phone shows four digits once, which you compare and confirm at the PC. Locking the PC disconnects this iPhone, too, so you then have to unlock it at the PC. We tested this with a simulated phone, not yet with a real iPhone, so please [tell us](https://github.com/connect-orrery/orrery/issues) if something does not work.
+
+Also new:
+
 - Connecting again shortly after you left could fail, because Orrery was just ending the desktop you had left. Orrery now leaves it open for a minute, or for 20 seconds if somebody uses the PC's mouse or keyboard.
+- Orrery now also finds Android TVs that send their answer to the whole network instead of only to the PC that asked. Until now, these TVs were missing from the list.
+- When you add a phone or TV for streaming away from home, Orrery now tells you that it runs only one VPN at a time. If you turn on another VPN or a proxy app, Tailscale or AmneziaWG disconnects until you turn it on again.
+- After an update, Orrery shows you once, in a few words, what is new.
 
 ## 0.8.1
 

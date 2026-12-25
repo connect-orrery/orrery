@@ -34,7 +34,7 @@ Android TV、Google TV 和 Apple TV，從應用程式商店安裝 Moonlight 就�
 
 ### 平板或舊筆電能當第二台螢幕嗎？
 
-能。在上面安裝 Moonlight，在 Orrery 裡新增它，然後選**多一個螢幕**。Windows 會把它當作旁邊多出來的一台螢幕，不用接線。
+能。在上面安裝 Moonlight，在 Orrery 裡新增它就行。Windows 會把它當作旁邊多出來的一台螢幕，不用接線。新視窗會開在它上面。想讓新視窗開在電腦上，就在 Orrery 裡打開這台裝置，關掉**當作主螢幕**。
 
 ### 出門在外怎麼用家裡的電腦？
 

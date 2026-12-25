@@ -20,7 +20,7 @@
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-66717f" alt="License"></a>
 </p>
 
-O Orrery leva a imagem do seu PC, ao vivo, para a TV, o tablet, o notebook e o celular. O jogo em pausa, o texto pela metade, a conversa com a sua IA: troque de tela e continue.
+O Orrery leva a imagem do seu PC, ao vivo, para a TV, o tablet, o notebook e o celular. Seus jogos, seus arquivos, a conversa com a sua IA: abra tudo na tela que estiver na sua frente.
 
 O Studio PC é o seu melhor computador com Windows. Como tela, serve quase tudo o que você já tem.
 
@@ -45,7 +45,7 @@ Até 4K a 120 quadros por segundo, com HDR.
 
 - **Em casa, pela sua rede local (LAN).** Por Wi-Fi ou cabo, e nada sai de casa.
 - **Fora, pela internet.** Criptografado pelo Tailscale, sem abrir portas no roteador. iPhones da China continental, onde a App Store não tem o Tailscale, usam o AmneziaWG.
-- **A exibição que você quiser.** Assuma a imagem do PC, espelhe ou acrescente mais uma tela. Ao desconectar, a área de trabalho do PC volta a ser como era.
+- **A exibição que você quiser.** O dispositivo vira uma tela a mais, e as do PC continuam ligadas. Você também pode usar só esta tela ou ver o mesmo que no PC. Ao desconectar, a área de trabalho do PC volta a ser como era.
 - **Permissões para cada tela.** Só ver, controle, toque ou controle total, com data para acabar, se quiser.
 - **Seu celular é o controle remoto.** Veja todos os dispositivos, bloqueie o PC ou use o celular como touchpad e teclado.
 - **Funciona com o que você já tem.** Android TV, Google TV, Apple TV, iOS, Android, Windows, macOS e Linux.

@@ -34,7 +34,7 @@ Orrery también ayuda por su cuenta. Si la red pierde datos, envía datos extra 
 
 ### ¿Puede una tableta o un portátil viejo ser un segundo monitor?
 
-Sí. Instala Moonlight, añade el dispositivo en Orrery y elige **Una pantalla más**. Windows lo trata como un monitor más junto al tuyo, sin cable.
+Sí. Instala Moonlight y añade el dispositivo en Orrery. Windows lo trata como un monitor más junto al tuyo, sin cable. Las ventanas nuevas se abren en él. Si prefieres que se abran en el PC, abre el dispositivo en Orrery y desactiva **Usarlo como pantalla principal**.
 
 ### ¿Cómo uso el PC de casa desde otro lugar?
 
