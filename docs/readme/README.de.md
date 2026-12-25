@@ -20,7 +20,7 @@
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-66717f" alt="License"></a>
 </p>
 
-Orrery bringt das Bild deines PCs live auf Fernseher, Tablet, Laptop und Handy. Das angefangene Spiel, der halbfertige Text, das Gespräch mit deiner KI: Bildschirm wechseln, weitermachen.
+Orrery bringt das Bild deines PCs live auf Fernseher, Tablet, Laptop und Handy. Deine Spiele, deine Dateien, das Gespräch mit deiner KI: Öffne sie auf dem Bildschirm, vor dem du gerade sitzt.
 
 Der Studio PC ist der beste Windows-Computer, den du hast. Als Bildschirm taugt fast alles, was schon da ist.
 
@@ -45,7 +45,7 @@ Bis zu 4K mit 120 Bildern pro Sekunde und HDR.
 
 - **Zu Hause über dein lokales Netzwerk (LAN).** Per WLAN oder Kabel, und nichts verlässt das Haus.
 - **Unterwegs über das Internet.** Verschlüsselt von Tailscale, ohne einen Port am Router zu öffnen. iPhones aus Festlandchina, wo es Tailscale im App Store nicht gibt, nutzen AmneziaWG.
-- **Die Anzeige, die du willst.** Übernimm das Bild des PCs, spiegle es oder füge einen Bildschirm hinzu. Nach dem Trennen ist der Desktop wie zuvor.
+- **Die Anzeige, die du willst.** Das Gerät ist ein Bildschirm mehr, und die am PC bleiben an. Du kannst auch nur diesen Bildschirm nutzen oder dasselbe wie am PC sehen. Nach dem Trennen ist der Desktop wie zuvor.
 - **Rechte für jeden Bildschirm.** Nur sehen, Gamepad, Touch oder volle Kontrolle, auf Wunsch mit Enddatum.
 - **Dein Handy ist die Fernbedienung.** Sieh jedes Gerät, sperre den PC oder nutze das Handy als Touchpad und Tastatur.
 - **Läuft mit dem, was du hast.** Android TV, Google TV, Apple TV, iOS, Android, Windows, macOS und Linux.

@@ -20,7 +20,7 @@
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-66717f" alt="License"></a>
 </p>
 
-Orrery lleva la imagen de tu PC, en directo, a la tele, la tableta, el portátil y el móvil. La partida en pausa, el texto a medias, la charla con tu IA: cambias de pantalla y sigues.
+Orrery lleva la imagen de tu PC, en directo, a la tele, la tableta, el portátil y el móvil. Tus juegos, tus archivos, la charla con tu IA: ábrelos en la pantalla que tengas delante.
 
 El Studio PC es tu mejor ordenador con Windows. Como pantalla sirve casi cualquier cosa que ya tengas.
 
@@ -45,7 +45,7 @@ Hasta 4K a 120 fotogramas por segundo, con HDR.
 
 - **En casa, por tu red local (LAN).** Por Wi-Fi o cable, y nada sale de casa.
 - **Fuera, por internet.** Cifrado por Tailscale, sin abrir ningún puerto del router. Los iPhone de China continental, donde la App Store no tiene Tailscale, usan AmneziaWG.
-- **La pantalla que quieras.** Toma la imagen del PC, duplícala o añade una pantalla más. Al desconectar, el escritorio del PC queda como estaba.
+- **La pantalla que quieras.** El dispositivo es una pantalla más, y las del PC siguen encendidas. También puedes usar solo esta pantalla o ver lo mismo que en el PC. Al desconectar, el escritorio del PC queda como estaba.
 - **Permisos para cada pantalla.** Solo ver, mando, táctil o control total, con fecha de fin si quieres.
 - **Tu móvil es el mando a distancia.** Mira todos los dispositivos, bloquea el PC o usa el móvil como panel táctil y teclado.
 - **Funciona con lo que ya tienes.** Android TV, Google TV, Apple TV, iOS, Android, Windows, macOS y Linux.

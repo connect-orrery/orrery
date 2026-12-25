@@ -34,7 +34,7 @@ Orrery aide aussi de lui-même. Si le réseau perd des données, il en envoie en
 
 ### Une tablette ou un vieux portable peut-il servir de second moniteur ?
 
-Oui. Installez-y Moonlight, ajoutez l’appareil dans Orrery et choisissez **Un écran de plus**. Windows le traite alors comme un moniteur de plus à côté du vôtre, sans câble.
+Oui. Installez-y Moonlight et ajoutez l’appareil dans Orrery. Windows le traite alors comme un moniteur de plus à côté du vôtre, sans câble. Les nouvelles fenêtres s’ouvrent dessus. Si vous préférez qu’elles s’ouvrent sur le PC, ouvrez l’appareil dans Orrery et désactivez **En faire l’écran principal**.
 
 ### Comment utiliser le PC de la maison depuis ailleurs ?
 

@@ -34,7 +34,7 @@ Orrery also helps by itself. If the network loses data, it sends extra data for 
 
 ### Can a tablet or an old laptop be a second monitor?
 
-Yes. Install Moonlight on it, add it in Orrery and choose **One more screen**. Windows treats it like an extra monitor next to your own, with no cable.
+Yes. Install Moonlight on it and add it in Orrery. Windows treats it like an extra monitor next to your own, with no cable. New windows open on it. If you want them to open on the PC instead, open the tablet in Orrery and turn off **Use it as the main screen**.
 
 ### How do I use my home PC from somewhere else?
 

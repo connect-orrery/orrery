@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orrery · {{.T "Stream your PC to your TV, tablet and phone"}}</title>
-<meta name="description" content="{{.T "Orrery streams your PC to your TV, tablet, laptop and phone, live. The game you paused, the draft you left open, the chat with your AI: switch screens and carry on."}}">
+<meta name="description" content="{{.T "Orrery streams your PC to your TV, tablet, laptop and phone, live. Your games, your files, the chat with your AI: open them on whichever screen you're at."}}">
 <meta property="og:title" content="Orrery · {{.T "Stream your PC to your TV, tablet and phone"}}">
 <meta property="og:description" content="{{.T "Your PC stays home. Everything on it comes along."}} {{.T "Every screen you meet, made new."}}">
 <link rel="canonical" href="{{.Address}}{{.Path .Language.Code}}">
@@ -16,7 +16,7 @@
     <img class="planet" src="{{.Root}}images/planet.svg" alt="" width="1280" height="420">
     <h1>{{range .Sentences "Your PC stays home. Everything on it comes along."}}<span>{{.}}</span> {{end}}<span>{{.T "Every screen you meet, made new."}}</span></h1>
     <p class="subtitle"><span>{{.T "Your Studio goes where you go."}}</span> <span>{{.T "Behind every screen, your best PC and your AI."}}</span></p>
-    <p class="lead">{{.T "Orrery streams your PC to your TV, tablet, laptop and phone, live. The game you paused, the draft you left open, the chat with your AI: switch screens and carry on."}}</p>
+    <p class="lead">{{.T "Orrery streams your PC to your TV, tablet, laptop and phone, live. Your games, your files, the chat with your AI: open them on whichever screen you're at."}}</p>
     <p class="actions">
       <a class="btn" href="{{.Repository}}/releases/latest/download/OrrerySetup.exe">{{.T "Download for Windows"}}</a>
       <button class="btn quiet" type="button" popovertarget="with-ai">{{.T "Let your AI install it"}}</button>
@@ -51,9 +51,9 @@
 
     <div class="modes">
       <div role="radiogroup" aria-label="{{.T "Display mode"}}" class="choices">
-        <label><input type="radio" name="mode" value="only" checked><span><b>{{.T "Only this screen"}}</b>{{.T "Everything opens here, and the PC's own screens go dark."}}</span></label>
+        <label><input type="radio" name="mode" value="extend" checked><span><b>{{.T "One more screen"}}</b>{{.T "It sits beside the PC's screens and gives you more desktop."}}</span></label>
+        <label><input type="radio" name="mode" value="only"><span><b>{{.T "Only this screen"}}</b>{{.T "Everything opens here, and the PC's own screens go dark."}}</span></label>
         <label><input type="radio" name="mode" value="mirror"><span><b>{{.T "Same as the PC"}}</b>{{.T "Whatever is on the PC's main screen is here, too."}}</span></label>
-        <label><input type="radio" name="mode" value="extend"><span><b>{{.T "One more screen"}}</b>{{.T "It sits beside the PC's screens and gives you more desktop."}}</span></label>
       </div>
       <svg viewBox="0 0 520 250" role="img" aria-label="{{.T "What the PC and the device show in this mode"}}">
         <g class="pc"><rect class="frame" x="20" y="50" width="220" height="136" rx="10"/><g class="windows"><rect class="a" x="38" y="68" width="112" height="66" rx="6"/><rect class="b" x="112" y="100" width="110" height="68" rx="6"/></g><text x="130" y="214">{{.T "PC"}}</text></g>

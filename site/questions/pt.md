@@ -34,7 +34,7 @@ O Orrery também ajuda sozinho. Se a rede perde dados, ele envia dados extras pa
 
 ### Um tablet ou um notebook antigo pode ser um segundo monitor?
 
-Sim. Instale o Moonlight nele, adicione-o no Orrery e escolha **Uma tela a mais**. O Windows passa a tratá-lo como mais um monitor ao lado do seu, sem cabo.
+Sim. Instale o Moonlight nele e adicione-o no Orrery. O Windows passa a tratá-lo como mais um monitor ao lado do seu, sem cabo. As novas janelas se abrem nele. Se preferir que elas se abram no PC, abra o dispositivo no Orrery e desative **Usar como tela principal**.
 
 ### Como uso o PC de casa quando estou em outro lugar?
 

@@ -34,7 +34,7 @@ Orrery hilft auch von selbst. Gehen im Netzwerk Daten verloren, schickt es zusä
 
 ### Kann ein Tablet oder ein alter Laptop ein zweiter Monitor sein?
 
-Ja. Installiere Moonlight darauf, füge das Gerät in Orrery hinzu und wähle **Ein Bildschirm mehr**. Windows behandelt es dann wie einen weiteren Monitor neben deinem eigenen, ohne Kabel.
+Ja. Installiere Moonlight darauf und füge das Gerät in Orrery hinzu. Windows behandelt es dann wie einen weiteren Monitor neben deinem eigenen, ohne Kabel. Neue Fenster öffnen sich darauf. Sollen sie sich lieber am PC öffnen, öffne das Gerät in Orrery und schalte **Als Hauptbildschirm verwenden** aus.
 
 ### Wie nutze ich meinen PC zu Hause von unterwegs?
 
