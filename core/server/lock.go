@@ -1,14 +1,19 @@
 package server
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"time"
 
 	"github.com/connect-orrery/orrery/core/engine"
 	"github.com/connect-orrery/orrery/core/state"
 )
+
+var errLockedAtPC = errors.New("this PC was locked by someone at the PC. Only there can it be unlocked")
 
 // LockResult reports what Lock or Unlock changed.
 type LockResult struct {
@@ -18,8 +23,17 @@ type LockResult struct {
 
 // Lock blocks every enabled client and ends its session. The clients it
 // blocks are saved so Unlock re-enables exactly those and leaves clients the
-// owner disabled by hand alone.
+// owner disabled by hand alone. It is for whoever is at this PC, whose lock no
+// phone can undo.
 func Lock(ctx context.Context, admin *engine.Admin, statePath string) (LockResult, error) {
+	return lock(ctx, admin, statePath, true)
+}
+
+func lockFromPhone(ctx context.Context, admin *engine.Admin, statePath string) (LockResult, error) {
+	return lock(ctx, admin, statePath, false)
+}
+
+func lock(ctx context.Context, admin *engine.Admin, statePath string, atPC bool) (LockResult, error) {
 	st, err := state.Load(statePath)
 	if err != nil {
 		return LockResult{}, err
@@ -48,6 +62,7 @@ func Lock(ctx context.Context, admin *engine.Admin, statePath string) (LockResul
 	if st.Locked == nil && len(res.Problems) == 0 {
 		st.Locked = []string{} // there was nobody to block
 	}
+	st.LockedAtPC = st.LockedAtPC || atPC && st.Locked != nil
 	// Nobody can come back to the desktop now, so the PC gets its screens back
 	// at once. The engine may not offer this, and the lock holds without it.
 	if running, err := admin.Running(ctx); err == nil && running.App == engine.DesktopApp {
@@ -87,5 +102,28 @@ func Unlock(ctx context.Context, admin *engine.Admin, statePath string) (LockRes
 		res.Clients = append(res.Clients, name)
 	}
 	st.Locked = still
+	st.LockedAtPC = st.LockedAtPC && still != nil
 	return res, state.Save(statePath, st)
+}
+
+func unlockFromPhone(ctx context.Context, admin *engine.Admin, statePath string) (LockResult, error) {
+	if st, err := state.Load(statePath); err != nil || st.LockedAtPC {
+		return LockResult{}, cmp.Or(err, errLockedAtPC)
+	}
+	return Unlock(ctx, admin, statePath)
+}
+
+// unlessLockedAtPC keeps phones away from everything while this PC is locked by
+// whoever is at it. Their page then only learns that.
+func (s *Server) unlessLockedAtPC(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case !s.state().LockedAtPC || slices.Contains([]string{"/", "/icon.png", "/worker.js"}, r.URL.Path):
+			next.ServeHTTP(w, r)
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/status":
+			writeJSON(w, http.StatusOK, map[string]bool{"locked": true, "lockedAtPC": true})
+		default:
+			writeError(w, http.StatusLocked, errLockedAtPC)
+		}
+	})
 }

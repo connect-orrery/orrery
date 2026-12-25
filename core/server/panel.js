@@ -296,10 +296,17 @@ let steady = false;
 // work holds the last run of each connection check and add-on command.
 const work = new Map();
 
+// shut reports whether somebody at the PC locked it, which closes this page on
+// phones.
+const shut = () => !onHost && !!status && !!status.lockedAtPC;
+
 // A phone that comes with AmneziaWG sees nothing before it was confirmed at the PC,
 // and locking the PC disconnects it, too.
 const unconfirmed = () => !!status && !!status.confirm;
 let lockedHere = false;
+
+// alone is whether this page has nothing to show but one message.
+const alone = () => shut() || unconfirmed() || lockedHere;
 
 async function load() {
   const before = JSON.stringify([status, devices, deviceError, addons, offline, lockedHere]);
@@ -317,7 +324,7 @@ async function load() {
     offline = offline || steady || ++missed > 5 || e.name === "TimeoutError";
     if (!offline) setTimeout(load, 1000);
   }
-  if (status && !offline && !unconfirmed()) {
+  if (status && !offline && !alone()) {
     try {
       devices = (await get("/v1/devices")).devices;
       deviceError = "";
@@ -332,7 +339,7 @@ async function load() {
   }
   if (before !== JSON.stringify([status, devices, deviceError, addons, offline, lockedHere])) draw();
   offerHelp();
-  if (status && !offline && !unconfirmed() && !looked) loadStatusPage();
+  if (status && !offline && !alone() && !looked) loadStatusPage();
 }
 
 // follow waits for a run to end, showing it under key as it goes.
@@ -394,13 +401,12 @@ function keepFocus(change) {
 }
 
 function draw() {
-  const alone = unconfirmed() || lockedHere;
-  if (alone) {
+  if (alone()) {
     place = { page: "home" };
     if (sheet) closeSheet();
     sheet = null;
   }
-  document.getElementById("nav").hidden = alone;
+  document.getElementById("nav").hidden = alone();
   const pages = { home, device, add, status: statusPage, settings, software: softwarePage, control: controlPage };
   const main = document.getElementById("main"), key = JSON.stringify(place);
   // Keep a form the owner is filling in, and what their fingers are on.
@@ -452,6 +458,7 @@ function home() {
   }
   if (!status) return [hero(t("Connecting…"), "")];
   if (unconfirmed()) return [hero(t("Confirm this phone at the PC"), t("Orrery on the PC shows a number, too. If it is this one, let the phone in there.")), el("p", "exact big", status.confirm)];
+  if (shut()) return [hero(t("Locked at the PC"), t("No device can connect until somebody at the PC unlocks it."))];
   const out = [];
   if (status.locked) {
     out.push(hero(t("Locked"), t("No device can connect to this PC until you unlock it."), button("Unlock", "", "lock", () => setLock(false))));
@@ -593,7 +600,8 @@ function lasted(s) {
 function askLock() {
   const busy = devices.filter(d => d.active).map(d => d.name);
   ask(t("Disconnect all and lock?"), (busy.length ? fill("Streaming stops at once on: {names}.", { names: busy.join(", ") }) + gap : "")
-    + t(overLine() ? say("This phone will be disconnected, too. Only at the PC can you unlock it.") : say("No device can connect to this PC until you unlock it.")), say("Disconnect and lock"), () => setLock(true));
+    + t(onHost ? say("No device can connect until you unlock it at this PC. A phone cannot do that.") : overLine() ? say("This phone will be disconnected, too. Only at the PC can you unlock it.")
+      : say("No device can connect to this PC until you unlock it.")), say("Disconnect and lock"), () => setLock(true));
 }
 
 async function setLock(on) {

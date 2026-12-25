@@ -103,6 +103,9 @@ type State struct {
 	// exactly those. The PC is locked until it is nil: an empty list is a lock
 	// whose devices are gone.
 	Locked []string `json:"locked,omitzero"`
+	// LockedAtPC means that the PC was locked by whoever is at it, so that no
+	// phone can unlock it.
+	LockedAtPC bool `json:"lockedAtPC,omitempty"`
 	// Devices are the paired devices, with what the engine does not know
 	// about them.
 	Devices []Device `json:"devices,omitempty"`

@@ -94,6 +94,8 @@ func (s *Server) LocalHandler() http.Handler {
 	mux := s.routes()
 	mux.HandleFunc("POST /v1/events", answerTo(s.postEvent))
 	mux.HandleFunc("POST /v1/usage", answerTo(s.postUsage))
+	mux.HandleFunc("POST /v1/lock", s.postLock(Lock))
+	mux.HandleFunc("POST /v1/unlock", s.postLock(Unlock))
 	if s.Control != nil {
 		mux.HandleFunc("POST /v1/control", answerTo(s.postControl))
 	}
@@ -122,7 +124,7 @@ func (s *Server) LocalHandler() http.Handler {
 // name one of hosts in the Host header, come from an owner, and not be
 // cross-site.
 func (s *Server) RemoteHandler(hosts []string) http.Handler {
-	return checkHost(hosts, s.requireOwner(http.NewCrossOriginProtection().Handler(finish(s.phoneRoutes()))))
+	return checkHost(hosts, s.requireOwner(http.NewCrossOriginProtection().Handler(s.unlessLockedAtPC(finish(s.phoneRoutes())))))
 }
 
 // phoneRoutes are what the owner's other devices may use, whichever way they
@@ -132,6 +134,8 @@ func (s *Server) phoneRoutes() *http.ServeMux {
 	mux.HandleFunc("GET /{$}", s.getPanel)
 	mux.HandleFunc("GET /icon.png", getIcon)
 	mux.HandleFunc("GET /worker.js", getWorker)
+	mux.HandleFunc("POST /v1/lock", s.postLock(lockFromPhone))
+	mux.HandleFunc("POST /v1/unlock", s.postLock(unlockFromPhone))
 	if s.Control != nil {
 		mux.HandleFunc("GET /v1/control", s.getControl)
 	}
@@ -167,8 +171,6 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /v1/status", answer(s.getStatus))
 	mux.HandleFunc("GET /v1/doctor", answer(s.getDoctor))
 	mux.HandleFunc("GET /v1/report", answer(s.getReport))
-	mux.HandleFunc("POST /v1/lock", s.postLock(Lock))
-	mux.HandleFunc("POST /v1/unlock", s.postLock(Unlock))
 	mux.HandleFunc("POST /v1/end", answer(s.postEnd))
 	mux.HandleFunc("GET /v1/guide", answer(s.getGuide))
 	mux.HandleFunc("GET /v1/settings", answer(s.getSettings))

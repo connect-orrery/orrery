@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -58,6 +59,52 @@ func TestLockGoesOnWithoutThePhone(t *testing.T) {
 	s.RemoteHandler([]string{"host"}).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || len(s.state().Locked) != 2 {
 		t.Errorf("got %d, and these are locked: %q", rec.Code, s.state().Locked)
+	}
+}
+
+// Whoever is at the PC has the last word: a phone cannot undo a lock made there,
+// and Orrery's page is closed to it until then.
+func TestLockedAtPC(t *testing.T) {
+	s, _ := newDeviceServer(t)
+	phone := func(method, path string) (int, string) {
+		req := httptest.NewRequest(method, path, nil)
+		req.Host, req.RemoteAddr = "host", "100.64.0.2:1000"
+		rec := httptest.NewRecorder()
+		s.RemoteHandler([]string{"host"}).ServeHTTP(rec, req)
+		return rec.Code, rec.Body.String()
+	}
+	ask(t, s, "GET", "/v1/devices", "", http.StatusOK)
+
+	if code, body := phone("POST", "/v1/lock"); code != http.StatusOK {
+		t.Fatalf("locking from the phone: %d %s", code, body)
+	}
+	if code, body := phone("POST", "/v1/unlock"); code != http.StatusOK || s.state().Locked != nil {
+		t.Fatalf("a phone cannot undo its own lock: %d %s", code, body)
+	}
+
+	phone("POST", "/v1/lock")
+	ask(t, s, "POST", "/v1/lock", "", http.StatusOK) // takes the phone's lock over
+	for _, call := range [][2]string{{"POST", "/v1/unlock"}, {"POST", "/v1/lock"}, {"GET", "/v1/devices"}, {"GET", "/v1/settings"}, {"GET", "/v1/doctor"}, {"POST", "/v1/devices/u-tv/remove"}, {"GET", "/v1/control"}} {
+		if code, _ := phone(call[0], call[1]); code != http.StatusLocked {
+			t.Errorf("%s from the phone: %d", call, code)
+		}
+	}
+	if code, body := phone("GET", "/v1/status"); code != http.StatusOK || strings.TrimSpace(body) != `{"locked":true,"lockedAtPC":true}` {
+		t.Errorf("the phone learns more than that the PC is locked: %d %s", code, body)
+	}
+	if code, _ := phone("GET", "/"); code != http.StatusOK {
+		t.Errorf("the page does not open to say that the PC is locked: %d", code)
+	}
+	// A phone's request that was let through just before the lock.
+	admin, _ := s.Admin()
+	path, _ := s.StatePath()
+	if _, err := unlockFromPhone(t.Context(), admin, path); err == nil || s.state().Locked == nil {
+		t.Errorf("a late request unlocked the PC: %v", err)
+	}
+
+	ask(t, s, "POST", "/v1/unlock", "", http.StatusOK)
+	if code, body := phone("GET", "/v1/devices"); code != http.StatusOK || s.state().LockedAtPC {
+		t.Errorf("after unlocking at the PC: %d %s", code, body)
 	}
 }
 

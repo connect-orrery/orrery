@@ -74,7 +74,8 @@ turns it on at the PC for that one phone. A device with a time limit cannot have
 - While AmneziaWG is off, that address can belong to somebody else, such as the
   owner of a foreign Wi-Fi, who could show a false page. Open it only while
   AmneziaWG is on.
-- Locking the PC disconnects the phone completely. Only the PC can unlock it then.
+- Locking the PC disconnects the phone completely. It cannot unlock the PC, even if
+  it was the one that locked it.
 - Turning this off, setting a time limit or taking the key back closes the page at
   once.
 
@@ -92,7 +93,10 @@ roles:
 
 No role grants access to the clipboard, file transfer or server commands.
 **Disconnect all and lock** ends every session at once and keeps all devices out
-until the owner unlocks the PC.
+until the owner unlocks the PC. Whoever is at the PC has the last word: a lock made
+there also closes Orrery's page on phones, and only the PC can undo it. A lock made
+from a phone can also be undone from a phone with Tailscale, so that nobody who is
+away from home locks themselves out.
 
 ## A phone as touchpad and keyboard
 
