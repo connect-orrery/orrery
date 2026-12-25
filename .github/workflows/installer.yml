@@ -1,0 +1,36 @@
+name: Installer
+
+# Builds the installer and the program that checks it, once for all PCs that try
+# it out. Nobody else gets it: a release has a workflow of its own.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # The same as in ci.yml, whose cache from the main branch this uses.
+          cache-dependency-path: "**/go.sum"
+      - uses: ./.github/actions/inno-setup
+      # It updates itself to the latest release, so it has to be older.
+      - shell: bash
+        run: installer/build.sh 0.0.1
+      - run: go test -c -o dist/check.exe ./installer/engines
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: |
+            dist/OrrerySetup.exe
+            dist/check.exe
+          compression-level: 0
+          retention-days: 1

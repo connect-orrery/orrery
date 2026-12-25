@@ -26,7 +26,8 @@ import (
 // TestInstalled goes through the life of an installation with the installer that
 // ORRERY_TEST_INSTALLER names. It takes the PC over, so it only runs on one that
 // has neither an engine nor Orrery yet. The installer has to be older than the
-// latest release, to which it updates itself.
+// latest release, to which it updates itself. ORRERY_TEST_PART is one of the parts
+// below and leaves out the others, so that several PCs can share the work.
 func TestInstalled(t *testing.T) {
 	installer := os.Getenv("ORRERY_TEST_INSTALLER")
 	if installer == "" {
@@ -43,28 +44,38 @@ func TestInstalled(t *testing.T) {
 	p := &installation{installer: installer, folder: filepath.Join(os.Getenv("ProgramFiles"), "Orrery"),
 		checker: checker{statePath: statePath, devices: map[string]*moonlight{}}}
 	p.program = filepath.Join(p.folder, "orrery.exe")
+	const use, update, remove = "use", "update", "remove"
+	every := []string{use, update, remove}
+	part := os.Getenv("ORRERY_TEST_PART")
+	if part != "" && !slices.Contains(every, part) {
+		t.Fatalf("ORRERY_TEST_PART is %q, not one of %v", part, every)
+	}
 	for _, step := range []struct {
-		name string
-		do   func(context.Context) error
+		parts []string
+		name  string
+		do    func(context.Context) error
 	}{
-		{"the installer sets this PC up", p.install},
-		{"devices pair", p.pairDevices},
-		{"a real Moonlight pairs", p.pairMoonlight},
-		{"it shows this PC, also after leaving", func(ctx context.Context) error { return p.picture(ctx, pauses()...) }},
-		{"every command answers", p.commands},
-		{"an AI sees the devices", p.assistant},
-		{"the window shows the devices", p.window},
-		{"names, permissions and settings can be changed", p.change},
-		{"locking keeps every device out", p.lock},
-		{"the engine restarts", p.restart},
-		{"phones on mobile data are let in", p.mobileData},
-		{"a repair brings back what is missing", p.repair},
-		{"Orrery updates itself to the latest release", p.updateItself},
-		{"the installer updates the latest release", p.updateLatest},
-		{"the real Moonlight still shows this PC", func(ctx context.Context) error { return p.picture(ctx, 0, 0) }},
-		{"nothing stays behind", func(ctx context.Context) error { return p.uninstall(ctx) }},
-		{"it can be installed and removed again", p.again},
+		{every, "the installer sets this PC up", p.install},
+		{every, "devices pair", p.pairDevices},
+		{[]string{use, update}, "a real Moonlight pairs", p.pairMoonlight},
+		{[]string{use}, "it shows this PC, also after leaving", func(ctx context.Context) error { return p.picture(ctx, pauses()...) }},
+		{[]string{use}, "every command answers", p.commands},
+		{[]string{use}, "an AI sees the devices", p.assistant},
+		{[]string{use}, "the window shows the devices", p.window},
+		{every, "names, permissions and settings can be changed", p.change},
+		{[]string{use}, "locking keeps every device out", p.lock},
+		{[]string{use}, "the engine restarts", p.restart},
+		{every, "phones on mobile data are let in", p.mobileData},
+		{[]string{use}, "a repair brings back what is missing", p.repair},
+		{[]string{update}, "Orrery updates itself to the latest release", p.updateItself},
+		{[]string{update}, "the installer updates the latest release", p.updateLatest},
+		{[]string{update}, "the real Moonlight still shows this PC", func(ctx context.Context) error { return p.picture(ctx, 0, 0) }},
+		{[]string{update, remove}, "nothing stays behind", func(ctx context.Context) error { return p.uninstall(ctx) }},
+		{[]string{remove}, "it can be installed and removed again", p.again},
 	} {
+		if part != "" && !slices.Contains(step.parts, part) {
+			continue
+		}
 		start := time.Now()
 		if err := step.do(t.Context()); err != nil {
 			t.Fatalf("%s: %v", step.name, err)

@@ -105,6 +105,7 @@ read -r url sum < <(go run ./installer/engines pinned)
 fetch "$url" "$sum" dist/engine/VibepolloSetup.exe
 
 export MSYS_NO_PATHCONV=1
-"$iscc" /Q "/DVersion=$version" 'installer\orrery.iss'
+"$iscc" /Q "/DVersion=$version" 'installer\orrery.iss' &
 "$iscc" /Q "/DVersion=$version" /DSmall 'installer\orrery.iss'
+wait $!
 (cd dist && sha256sum OrrerySetup.exe OrreryUpdate.exe)
