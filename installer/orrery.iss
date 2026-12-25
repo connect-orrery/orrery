@@ -151,6 +151,7 @@ Type: filesandordirs; Name: "{app}\update-engine"
 Type: filesandordirs; Name: "{app}\restart-engine"
 Type: dirifempty; Name: "{userappdata}\Orrery"
 Type: files; Name: "{%USERPROFILE}\.orrery\orrery.sock"
+Type: files; Name: "{%USERPROFILE}\.orrery\line.sock"
 Type: dirifempty; Name: "{%USERPROFILE}\.orrery"
 
 [Code]
