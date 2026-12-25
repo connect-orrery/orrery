@@ -17,6 +17,7 @@ version.
 | Orrery's local API | A socket in the user's folder. It has no port, so web pages and other computers cannot reach it. |
 | Orrery's page on a phone | The owner's tailnet, over HTTPS, when it is turned on. Orrery verifies the caller's identity with Tailscale and never relies on request headers. |
 | The streaming engine | The home network and the tailnet, for paired devices. A firewall rule blocks IPv6 addresses from the internet. |
+| Orrery's search for TVs | The home network, on UDP port 5353, and only for the few seconds in which the owner looks for a TV. |
 | The engine's settings page | The PC itself. |
 | The way in for phones without Tailscale | The internet, for phones with a key, and only while there is one. It is closed until the owner gives a phone its key. |
 

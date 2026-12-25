@@ -78,7 +78,7 @@ function enginePage() {
 const parts = [
   ["tailscale.", say("Set up Tailscale")],
   ["engine.install engine.ready", say("Install the streaming engine")],
-  ["engine.admin-page engine.tray engine.menu engine.ipv6 tailnet.ports engine.hook engine.account", say("Secure the streaming engine")],
+  ["engine.admin-page engine.tray engine.menu engine.ipv6 tailnet.ports tv.search engine.hook engine.account", say("Secure the streaming engine")],
   ["engine.restart engine.token", say("Connect Orrery to the streaming engine")],
   ["desktop.", say("Add Orrery to the Start menu")],
 ];
