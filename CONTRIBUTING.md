@@ -73,9 +73,11 @@ The installer also needs Git Bash and
 installer/build.sh 1.2.3
 ```
 
-For every pull request, GitHub also installs Orrery on an empty PC, uses it, updates
-it and removes it. This takes a PC over, so `go test ./...` leaves it out. To run
-it, use a virtual machine that you can throw away:
+For every pull request, GitHub also installs Orrery on an empty PC, connects a real
+Moonlight to it, updates it and removes it. Each night, Moonlight leaves and comes
+back many more times, and GitHub opens an issue if that fails. This takes a PC over,
+so `go test ./...` leaves it out. To run it, use a virtual machine that you can
+throw away:
 
 ```
 installer/build.sh 0.0.1
