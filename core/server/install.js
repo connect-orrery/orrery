@@ -110,7 +110,7 @@ function failedPage() {
 
 function donePage() {
   if (setup.update) {
-    return [el("h1", "", t("Orrery is up to date")), el("p", "lead", fill("Version {version}. Your devices and settings are as before.", { version: setup.version })),
+    return [el("h1", "", t("Orrery is up to date")), el("p", "lead", fill("Version {version}", { version: setup.version })),
       el("div", "foot", button("Close", "quiet", () => window.orreryFinish("later")), button("Open Orrery", "", () => window.orreryFinish("open")))];
   }
   return [el("h1", "", t("Orrery is ready")), el("p", "lead", t("Add your first device now. It takes about 3 minutes, and Orrery guides you through it.")),

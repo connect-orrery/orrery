@@ -14,19 +14,10 @@ type NewsGroup struct {
 	Lines []string `json:"lines"`
 }
 
-// Latest is the newest news. Each line says in a few words what the owner
-// notices, without technical details, which are in CHANGELOG.md.
-var Latest = News{Version: "0.9.1", Groups: []NewsGroup{
-	{"New", []string{
-		"The PC's own screens stay on while you use another device. You can change that for each device.",
-		"An iPhone with AmneziaWG can manage Orrery.",
-	}},
-	{"Safer", []string{
-		"A lost device can reach less of your PC.",
-		"If you lock Orrery at the PC, no phone can unlock it.",
-	}},
-	{"Fixed", []string{
-		"Connecting again right after you left could fail.",
-		"Some Android TVs were missing from the list.",
-	}},
+// Latest is the news of the release that CHANGELOG.md begins with. Each line says
+// in a few words what the owner notices, without technical details, which are
+// there.
+var Latest = News{Version: "0.9.2", Groups: []NewsGroup{
+	{"New", []string{"You can check for updates at any time."}},
+	{"Fixed", []string{"An update from the phone could be reported as failed."}},
 }}
