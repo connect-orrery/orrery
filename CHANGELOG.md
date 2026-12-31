@@ -2,6 +2,10 @@
 
 The newest version comes first. Its part becomes the text of the release.
 
+## 0.9.3
+
+- After every update, a small window now shows once what is new and what was fixed, on the phone or the PC, wherever you open Orrery first. Every version brings its own short list. After the update to 0.9.2, Orrery only said that your devices and settings had not changed.
+
 ## 0.9.2
 
 - The page “Versions and updates” now always has the button “Check now”. Until now it was missing as soon as Orrery had found an update, so the page could still offer an older version than the newest one.

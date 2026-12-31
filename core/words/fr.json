@@ -827,5 +827,6 @@
   "Fixed": "Corrigé",
   "All changes": "Tous les changements",
   "You can check for updates at any time.": "Vous pouvez rechercher des mises à jour à tout moment.",
-  "An update from the phone could be reported as failed.": "Une mise à jour lancée depuis le téléphone était parfois signalée comme échouée."
+  "An update from the phone could be reported as failed.": "Une mise à jour lancée depuis le téléphone était parfois signalée comme échouée.",
+  "Sometimes you could not see what an update had changed.": "Après une mise à jour, on ne voyait pas toujours ce qui avait changé."
 }
