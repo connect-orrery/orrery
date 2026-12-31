@@ -827,5 +827,6 @@
   "Fixed": "修复",
   "All changes": "全部改动",
   "You can check for updates at any time.": "随时可以检查更新",
-  "An update from the phone could be reported as failed.": "用手机更新时误报失败"
+  "An update from the phone could be reported as failed.": "用手机更新时误报失败",
+  "Sometimes you could not see what an update had changed.": "更新后有时看不到改了什么"
 }

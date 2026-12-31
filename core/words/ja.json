@@ -827,5 +827,6 @@
   "Fixed": "修正",
   "All changes": "すべての変更点",
   "You can check for updates at any time.": "いつでも更新を確認できます。",
-  "An update from the phone could be reported as failed.": "スマホから更新すると、失敗と表示されることがありました。"
+  "An update from the phone could be reported as failed.": "スマホから更新すると、失敗と表示されることがありました。",
+  "Sometimes you could not see what an update had changed.": "更新したあと、何が変わったのか表示されないことがありました。"
 }
