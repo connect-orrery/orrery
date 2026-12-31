@@ -60,20 +60,39 @@ func (p *installation) pairMoonlight(ctx context.Context) error {
 	if p.moonlight, err = realMoonlight(ctx, dir); err != nil {
 		return err
 	}
-	const pin = "4321"
-	c := exec.CommandContext(ctx, p.moonlight, "pair", "127.0.0.1", "--pin", pin)
-	if err := c.Start(); err != nil {
-		return err
+	var said string
+	for range 3 {
+		// Moonlight 6.2.0 cuts its key off at a zero byte, and then calls the right
+		// digits wrong. That happens to about one key in 18. Every attempt has a new key.
+		if said, err = p.enterDigits(ctx); err == nil || !strings.Contains(said, "Incorrect PIN") {
+			break
+		}
 	}
-	defer c.Wait()
-	defer c.Process.Kill()
-	if err := within(30*time.Second, func() error {
-		return orrery(ctx, p.program, "pair", pin, "--name", moonlightName, "--role", "pc")
-	}); err != nil {
-		return err
+	if err != nil {
+		return fmt.Errorf("%w\n%s", err, said[max(0, len(said)-3000):])
 	}
-	time.Sleep(3 * time.Second) // it keeps what it learned
 	return nil
+}
+
+// enterDigits has the real Moonlight ask for access and enters the digits that it
+// shows. It returns what Moonlight said.
+func (p *installation) enterDigits(ctx context.Context) (string, error) {
+	const pin = "4321"
+	var said bytes.Buffer
+	c := exec.CommandContext(ctx, p.moonlight, "pair", "127.0.0.1", "--pin", pin)
+	c.Stderr = &said
+	if err := c.Start(); err != nil {
+		return "", err
+	}
+	err := within(30*time.Second, func() error {
+		return orrery(ctx, p.program, "pair", pin, "--name", moonlightName, "--role", "pc")
+	})
+	if err == nil {
+		time.Sleep(3 * time.Second) // it keeps what it learned
+	}
+	c.Process.Kill()
+	c.Wait()
+	return said.String(), err
 }
 
 var noPicture = regexp.MustCompile(`has not been paired|handshake failed.*|Connection terminated.*|failed: \d+.*|error \d+.*`)
@@ -134,7 +153,14 @@ func (p *installation) picture(ctx context.Context, pauses ...time.Duration) err
 	var failed []error
 	for _, pause := range pauses {
 		time.Sleep(pause)
-		if err := p.watch(ctx); err != nil {
+		err := p.watch(ctx)
+		// Orrery ends the desktop about a minute after a device left it. One that comes
+		// back at that very moment is cut off, and has its picture the next time.
+		if err != nil && pause >= 50*time.Second && pause <= 75*time.Second {
+			fmt.Printf("%s after it left, connecting once more: %s\n", pause, noPicture.FindString(err.Error()))
+			err = p.watch(ctx)
+		}
+		if err != nil {
 			failed = append(failed, fmt.Errorf("%s after it left: %w", pause, err))
 		}
 	}
